@@ -172,9 +172,9 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
     }
 
     try {
-      const { compressImageToDataUrl } = await import('../utils/imageCompressor');
-      const result = await compressImageToDataUrl(file, 256, 256, 0.72);
-      setEditData((prev) => ({ ...prev, avatarUrl: result }));
+      const { compressImage, IMAGE_COMPRESSION_PRESETS } = await import('../utils/imageCompressor');
+      const result = await compressImage(file, IMAGE_COMPRESSION_PRESETS.avatar);
+      setEditData((prev) => ({ ...prev, avatarUrl: result.dataUrl }));
     } catch {
       setImageError('Failed to process image file. Please try again.');
     }

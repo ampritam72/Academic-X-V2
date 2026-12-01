@@ -536,26 +536,33 @@ function AIVivaPrep() {
     setIsGenerating(true);
     try {
       let sourceContent = topicInput.trim();
+      let base64Image: string | undefined = undefined;
       if (file) {
-        const extracted = await extractDocumentContent(file);
-        if (extracted.text) {
-          sourceContent = `${sourceContent}\n${extracted.text}`.trim();
-        } else if (!sourceContent) {
-          showToast(extracted.error || 'Could not extract readable text from attached file.', 'error');
-          setIsGenerating(false);
-          return;
+        if (file.type.startsWith('image/')) {
+          const { compressImage, IMAGE_COMPRESSION_PRESETS } = await import('../utils/imageCompressor');
+          const compressed = await compressImage(file, IMAGE_COMPRESSION_PRESETS.aiAnalysis);
+          base64Image = compressed.dataUrl;
+        } else {
+          const extracted = await extractDocumentContent(file);
+          if (extracted.text) {
+            sourceContent = `${sourceContent}\n${extracted.text}`.trim();
+          } else if (!sourceContent) {
+            showToast(extracted.error || 'Could not extract readable text from attached file.', 'error');
+            setIsGenerating(false);
+            return;
+          }
         }
       }
 
       const { generateContent } = await import('../services/geminiService');
-      const prompt = `Based on this Computer Science / academic topic or material:
+      const prompt = `Based on this Computer Science / academic topic or attached study material:
 ---
-${sourceContent}
+${sourceContent || 'Analyze the attached academic slide/photo.'}
 ---
 Generate 5 realistic university Viva (oral exam) questions.
 Return ONLY the 5 questions, one per line, without numbering or extra commentary.`;
 
-      const text = await generateContent(prompt);
+      const text = await generateContent(prompt, base64Image);
       const lines =
         text
           .split('\n')

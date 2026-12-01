@@ -28,7 +28,7 @@ import { getRoutineForDay, getRoutineForSemester } from '../services/routineServ
 import { useAuth } from '../context/AuthContext';
 import { getDhakaNowParts, normalizeSection, normalizeSemester } from '../utils/academicUtils';
 import { SafeMarkdown } from './SafeMarkdown';
-import { compressImageToDataUrl } from '../utils/imageCompressor';
+import { compressImage, IMAGE_COMPRESSION_PRESETS } from '../utils/imageCompressor';
 import { showToast } from './Toast';
 
 interface Message {
@@ -254,7 +254,7 @@ export function AskAIModal({ isOpen, onClose }: AskAIModalProps) {
       return;
     }
     try {
-      const compressed = await compressImageToDataUrl(file, 1400, 1400, 0.82);
+      const { dataUrl: compressed } = await compressImage(file, IMAGE_COMPRESSION_PRESETS.aiAnalysis);
       setAttachedVideo(null);
       setAttachedImage(compressed);
       setInput((prev) => (prev ? prev : 'Explain what is shown in this image.'));

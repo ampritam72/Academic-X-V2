@@ -50,6 +50,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const VALID_ROLES: UserRole[] = ['Student', 'CR', 'Club Leader', 'Admin'];
+const BOOTSTRAP_ADMIN_EMAILS = new Set(['abirmahmudpritam001@gmail.com', 'admin@academicx.net']);
 const STUDENT_ID_REGEX = /^[a-zA-Z0-9_-]{3,24}$/;
 const OWNER_EDITABLE_PROFILE_FIELDS = new Set<keyof UserProfile | 'photoUrl'>([
   'fullName',
@@ -172,7 +173,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
 
-        // Check /admins/{uid} authoritative marker
+        // Check /admins/{uid} authoritative marker or verified bootstrap admin email
+        const normalizedAuthEmail = (firebaseUser.email || '').trim().toLowerCase();
+        if (
+          !effectiveRoles.includes('Admin') &&
+          firebaseUser.emailVerified &&
+          BOOTSTRAP_ADMIN_EMAILS.has(normalizedAuthEmail)
+        ) {
+          effectiveRoles = Array.from(new Set([...effectiveRoles, 'Admin'])) as UserRole[];
+        }
         if (!effectiveRoles.includes('Admin')) {
           try {
             const adminSnap = await getDoc(doc(db, 'admins', uid));
@@ -306,8 +315,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        await signInWithEmailAndPassword(auth, cleanIdentifier.toLowerCase(), pass);
+        const credential = await signInWithEmailAndPassword(auth, cleanIdentifier.toLowerCase(), pass);
+        const firebaseUser = credential.user;
+
+        // Auto-provision Firestore profile if the account was added directly in Firebase Console
+        const userRef = doc(db, 'users', firebaseUser.uid);
+        const docSnap = await getDoc(userRef);
+        if (!docSnap.exists()) {
+          const email = (firebaseUser.email || cleanIdentifier).trim().toLowerCase();
+          const isBootstrapAdmin = firebaseUser.emailVerified && BOOTSTRAP_ADMIN_EMAILS.has(email);
+          const initialRoles: UserRole[] = isBootstrapAdmin ? ['Admin'] : ['Student'];
+          const fullName = (
+            firebaseUser.displayName ||
+            (email === 'admin@academicx.net' ? 'Academic X Admin' : email.split('@')[0] || 'Student')
+          )
+            .trim()
+            .slice(0, 120);
+
+          const batch = writeBatch(db);
+          batch.set(userRef, {
+            fullName,
+            email,
+            roles: initialRoles,
+            studentId: '',
+            batch: '',
+            section: '',
+            semester: '',
+            points: 0,
+            streakDays: 0,
+            cgpa: 0,
+            myClubs: [],
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          batch.set(doc(db, 'publicProfiles', firebaseUser.uid), {
+            uid: firebaseUser.uid,
+            fullName,
+            studentId: '',
+            avatarUrl: firebaseUser.photoURL || '',
+            batch: '',
+            section: '',
+            semester: '',
+            roles: initialRoles,
+            updatedAt: serverTimestamp(),
+          });
+          await batch.commit();
+        }
       } catch (error: any) {
+        if (error.code === 'auth/operation-not-allowed') {
+          throw new Error(
+            'Email/Password sign-in is not enabled yet in Firebase Console. Enable it under Authentication → Sign-in method, or sign in with Google.'
+          );
+        }
         if (
           error.code === 'auth/invalid-credential' ||
           error.code === 'auth/wrong-password' ||

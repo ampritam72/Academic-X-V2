@@ -3,17 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import axBannerQbank from '../assets/images/ax_banner_qbank_1796082283952.jpg';
-import axBannerClubs from '../assets/images/ax_banner_clubs_1796082286083.jpg';
-import axBannerTools from '../assets/images/ax_banner_tools_1796082285832.jpg';
-import axBannerNotices from '../assets/images/ax_banner_notices_1796082287480.jpg';
-import axBannerStudySuite from '../assets/images/ax_banner_study_suite_1796082287947.jpg';
-import axBannerCampusHub from '../assets/images/ax_banner_campus_hub_1796082289718.jpg';
+import axBannerQbank from '../assets/images/ax_banner_qbank_1796082283952.webp';
+import axBannerClubs from '../assets/images/ax_banner_clubs_1796082286083.webp';
+import axBannerTools from '../assets/images/ax_banner_tools_1796082285832.webp';
+import axBannerNotices from '../assets/images/ax_banner_notices_1796082287480.webp';
+import axBannerStudySuite from '../assets/images/ax_banner_study_suite_1796082287947.webp';
+import axBannerCampusHub from '../assets/images/ax_banner_campus_hub_1796082289718.webp';
 
-const DEMO_WELCOME_BANNER =
-  '/assets/aistudio/file_00000000f90c8211ab535beb594deffd_279b841d.png';
-const DEMO_FUTURE_BANNER =
-  '/assets/aistudio/file_00000000b09882119bf0017fe6b0f132_35b7c7a5.png';
+const DEMO_WELCOME_BANNER = '/assets/images/banner_welcome_academicx.webp';
+const DEMO_FUTURE_BANNER = '/assets/images/banner_future_starts_today.webp';
 
 export interface FeatureBannerConfig {
   id: string;

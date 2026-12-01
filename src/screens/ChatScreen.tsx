@@ -46,7 +46,7 @@ import { db, auth } from '../lib/firebase';
 import { ensureUserJoinedSectionGroup } from '../lib/chatService';
 import { getCachedPublicDirectory } from '../lib/directoryCache';
 import { useAuth } from '../context/AuthContext';
-import { compressImageToDataUrl } from '../utils/imageCompressor';
+import { compressImage, IMAGE_COMPRESSION_PRESETS } from '../utils/imageCompressor';
 import { isSafeChatMediaUrl } from '../utils/academicUtils';
 import { showToast } from '../components/Toast';
 import { ChatListSkeleton } from '../components/SkeletonLoaders';
@@ -997,7 +997,8 @@ function ChatWindow({
     try {
       let resultDataUrl: string;
       if (isImage) {
-        resultDataUrl = await compressImageToDataUrl(file, 720, 720, 0.7);
+        const compressed = await compressImage(file, IMAGE_COMPRESSION_PRESETS.chatPhoto);
+        resultDataUrl = compressed.dataUrl;
       } else {
         resultDataUrl = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();

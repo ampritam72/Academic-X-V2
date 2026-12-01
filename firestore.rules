@@ -57,10 +57,12 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/roleGrants/$(request.auth.uid)).data;
     }
 
-    // Authoritative Admin check: custom claim OR /admins/{uid} OR /roleGrants/{uid}
+    // Authoritative Admin check: custom claim OR verified bootstrap admin email OR /admins/{uid} OR /roleGrants/{uid}
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.get('admin', false) == true ||
+        (request.auth.token.email == 'abirmahmudpritam001@gmail.com' && request.auth.token.email_verified == true) ||
+        (request.auth.token.email == 'admin@academicx.net' && request.auth.token.email_verified == true) ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
         (roleGrantExists() && 'Admin' in roleGrantData().get('roles', []))
       );
@@ -96,6 +98,17 @@ service cloud.firestore {
         && (url == '' || url.matches('^https?://.*'));
     }
 
+    function isSafeImageUrl(url) {
+      return url is string
+        && url.size() <= 200000
+        && (
+          url == '' ||
+          url.matches('^https?://.*') ||
+          url.matches('^/assets/[^\\s]+$') ||
+          url.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\\s]+$')
+        );
+    }
+
     function isSafeChatFileUrl(url) {
       return url is string
         && url.size() <= 750000
@@ -115,21 +128,25 @@ service cloud.firestore {
           'avatarUrl', 'photoUrl', 'streakDays', 'points', 'savedNotesCount',
           'myClubs', 'createdAt', 'updatedAt', 'lastLoginAt'
         ])
+        && data.get('uid', '') is string && data.get('uid', '').size() <= 128
         && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.get('displayName', '') is string && data.get('displayName', '').size() <= 120
         && data.email is string && data.email.size() <= 200
         && data.get('studentId', '') is string && data.get('studentId', '').size() <= 24
         && data.get('batch', '') is string && data.get('batch', '').size() <= 20
         && data.get('section', '') is string && data.get('section', '').size() <= 10
         && data.get('semester', '') is string && data.get('semester', '').size() <= 20
         && data.get('department', '') is string && data.get('department', '').size() <= 50
-        && data.get('avatarUrl', '') is string && data.get('avatarUrl', '').size() <= 200000
-        && data.get('photoUrl', '') is string && data.get('photoUrl', '').size() <= 200000
+        && isSafeImageUrl(data.get('avatarUrl', ''))
+        && isSafeImageUrl(data.get('photoUrl', ''))
         && isValidRoleList(data.get('roles', ['Student']))
         && (data.get('points', 0) is int || data.get('points', 0) is float)
         && (data.get('streakDays', 0) is int || data.get('streakDays', 0) is float)
+        && (data.get('savedNotesCount', 0) is int || data.get('savedNotesCount', 0) is float)
         && (data.get('cgpa', 0) is int || data.get('cgpa', 0) is float)
         && data.get('myClubs', []) is list
-        && data.get('myClubs', []).size() <= 50;
+        && data.get('myClubs', []).size() <= 50
+        && (data.get('myClubs', []).size() == 0 || data.get('myClubs', [])[0] is string);
     }
 
     function isValidPublicProfile(data) {
@@ -140,7 +157,7 @@ service cloud.firestore {
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
         && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
         && data.get('studentId', '') is string && data.get('studentId', '').size() <= 24
-        && data.get('avatarUrl', '') is string && data.get('avatarUrl', '').size() <= 200000
+        && isSafeImageUrl(data.get('avatarUrl', ''))
         && data.get('batch', '') is string && data.get('batch', '').size() <= 20
         && data.get('section', '') is string && data.get('section', '').size() <= 10
         && data.get('semester', '') is string && data.get('semester', '').size() <= 20
@@ -154,7 +171,17 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
         && data.content is string && data.content.size() <= 50000
         && data.get('type', '') is string && data.get('type', '').size() <= 60
-        && data.get('sourceUrl', '') is string && data.get('sourceUrl', '').size() <= 1000;
+        && isSafeExternalUrl(data.get('sourceUrl', ''));
+    }
+
+    function isValidNotice(data) {
+      return data.keys().hasAll(['title', 'content'])
+        && data.keys().hasOnly(['title', 'content', 'type', 'authorId', 'batch', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 5000
+        && data.get('type', 'Dept') in ['Uni', 'Batch', 'Dept']
+        && data.get('authorId', '') is string && data.get('authorId', '').size() <= 128
+        && data.get('batch', '') is string && data.get('batch', '').size() <= 20;
     }
 
     function isValidSectionNotice(data) {
@@ -174,6 +201,7 @@ service cloud.firestore {
         && data.keys().hasOnly(['title', 'date', 'link', 'authorId', 'createdAt'])
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
         && data.date is string && data.date.size() >= 1 && data.date.size() <= 50
+        && data.get('authorId', '') is string && data.get('authorId', '').size() <= 128
         && isSafeExternalUrl(data.get('link', ''));
     }
 
@@ -189,7 +217,10 @@ service cloud.firestore {
         && data.get('type', 'assignment') in ['assignment', 'ct']
         && data.get('semester', '') is string && data.get('semester', '').size() <= 20
         && data.get('section', '') is string && data.get('section', '').size() <= 10
-        && data.get('completedBy', []) is list && data.get('completedBy', []).size() <= 500;
+        && data.get('authorId', '') is string && data.get('authorId', '').size() <= 128
+        && data.get('completedBy', []) is list
+        && data.get('completedBy', []).size() <= 500
+        && (data.get('completedBy', []).size() == 0 || data.get('completedBy', [])[0] is string);
     }
 
     function isValidSlide(data) {
@@ -200,7 +231,15 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 250
         && data.get('course', '') is string && data.get('course', '').size() <= 80
         && data.get('courseCode', '') is string && data.get('courseCode', '').size() <= 40
-        && (data.get('semester', '') is string || data.get('semester', 0) is int)
+        && (
+          (data.get('semester', '') is string && data.get('semester', '').size() <= 20) ||
+          (data.get('semester', 0) is int && data.get('semester', 0) >= 0 && data.get('semester', 0) <= 12)
+        )
+        && data.get('size', '') is string && data.get('size', '').size() <= 30
+        && data.get('date', '') is string && data.get('date', '').size() <= 30
+        && data.get('uploadedBy', '') is string && data.get('uploadedBy', '').size() <= 120
+        && data.get('fileType', '') is string && data.get('fileType', '').size() <= 30
+        && data.get('authorId', '') is string && data.get('authorId', '').size() <= 128
         && isSafeExternalUrl(data.get('fileUrl', ''))
         && isSafeExternalUrl(data.get('driveUrl', ''));
     }
@@ -214,8 +253,9 @@ service cloud.firestore {
         && data.description is string && data.description.size() <= 1000
         && data.get('about', '') is string && data.get('about', '').size() <= 5000
         && data.get('iconColor', '') is string && data.get('iconColor', '').size() <= 120
-        && data.get('bannerUrl', '') is string && data.get('bannerUrl', '').size() <= 200000
-        && data.get('logoUrl', '') is string && data.get('logoUrl', '').size() <= 200000;
+        && data.get('leaderUid', '') is string && data.get('leaderUid', '').size() <= 128
+        && isSafeImageUrl(data.get('bannerUrl', ''))
+        && isSafeImageUrl(data.get('logoUrl', ''));
     }
 
     function isValidClubEvent(data, clubId) {
@@ -224,12 +264,18 @@ service cloud.firestore {
           'clubId', 'clubName', 'title', 'description', 'date', 'location', 'imageUrl', 'type', 'details', 'guests', 'interestedUids', 'updatedAt'
         ])
         && data.clubId == clubId
+        && data.get('clubName', '') is string && data.get('clubName', '').size() <= 120
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
         && data.description is string && data.description.size() <= 4000
         && data.date is string && data.date.size() <= 60
         && data.location is string && data.location.size() <= 200
-        && data.get('imageUrl', '') is string && data.get('imageUrl', '').size() <= 200000
-        && data.get('interestedUids', []) is list && data.get('interestedUids', []).size() <= 1000;
+        && data.get('type', 'Upcoming') in ['Upcoming', 'Previous', '']
+        && data.get('details', '') is string && data.get('details', '').size() <= 4000
+        && data.get('guests', []) is list && data.get('guests', []).size() <= 50
+        && isSafeImageUrl(data.get('imageUrl', ''))
+        && data.get('interestedUids', []) is list
+        && data.get('interestedUids', []).size() <= 1000
+        && (data.get('interestedUids', []).size() == 0 || data.get('interestedUids', [])[0] is string);
     }
 
     function isValidChatCreate(data) {
@@ -241,8 +287,14 @@ service cloud.firestore {
         && data.participants is list
         && data.participants.size() >= 1
         && data.participants.size() <= 500
+        && data.participants[0] is string
         && data.get('lastMessage', '') is string && data.get('lastMessage', '').size() <= 500
-        && data.get('name', '') is string && data.get('name', '').size() <= 150;
+        && data.get('name', '') is string && data.get('name', '').size() <= 150
+        && data.get('section', '') is string && data.get('section', '').size() <= 10
+        && data.get('batch', '') is string && data.get('batch', '').size() <= 20
+        && data.get('semester', '') is string && data.get('semester', '').size() <= 20
+        && data.get('targetSemester', '') is string && data.get('targetSemester', '').size() <= 20
+        && isSafeImageUrl(data.get('avatarUrl', ''));
     }
 
     function isValidChatMessage(data) {
@@ -251,10 +303,24 @@ service cloud.firestore {
           'chatId', 'senderId', 'senderName', 'senderAvatarUrl', 'text', 'fileUrl', 'fileType', 'replyToText', 'replyToSender', 'createdAt'
         ])
         && data.senderId == request.auth.uid
+        && data.get('chatId', '') is string && data.get('chatId', '').size() <= 128
         && data.text is string && data.text.size() >= 1 && data.text.size() <= 5000
         && data.get('senderName', '') is string && data.get('senderName', '').size() <= 120
+        && isSafeImageUrl(data.get('senderAvatarUrl', ''))
         && isSafeChatFileUrl(data.get('fileUrl', ''))
-        && data.get('fileType', '') is string && data.get('fileType', '').size() <= 30;
+        && data.get('fileType', '') is string && data.get('fileType', '').size() <= 30
+        && data.get('replyToText', '') is string && data.get('replyToText', '').size() <= 200
+        && data.get('replyToSender', '') is string && data.get('replyToSender', '').size() <= 120;
+    }
+
+    function isValidSectionConfig(data) {
+      return data.keys().hasAll(['section', 'batch', 'semester'])
+        && data.keys().hasOnly(['section', 'batch', 'semester', 'minId', 'maxId'])
+        && data.section is string && data.section.size() >= 1 && data.section.size() <= 10
+        && data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 20
+        && data.semester is string && data.semester.size() >= 1 && data.semester.size() <= 20
+        && data.get('minId', '') is string && data.get('minId', '').size() <= 24
+        && data.get('maxId', '') is string && data.get('maxId', '').size() <= 24;
     }
 
     function isClubLeaderFor(clubId) {
@@ -323,7 +389,10 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, update: if isAdmin() && isValidId(userId)
         && incoming().keys().hasAll(['uid'])
-        && incoming().uid == userId;
+        && incoming().keys().hasOnly(['uid', 'studentId', 'grantedBy', 'updatedAt'])
+        && incoming().uid == userId
+        && incoming().get('studentId', '') is string && incoming().get('studentId', '').size() <= 24
+        && incoming().get('grantedBy', '') is string && incoming().get('grantedBy', '').size() <= 128;
       allow delete: if isAdmin() && userId != request.auth.uid;
     }
 
@@ -332,7 +401,11 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, update: if isAdmin() && isValidId(userId)
         && incoming().keys().hasAll(['uid', 'roles'])
+        && incoming().keys().hasOnly(['uid', 'studentId', 'fullName', 'roles', 'updatedBy', 'updatedAt'])
         && incoming().uid == userId
+        && incoming().get('studentId', '') is string && incoming().get('studentId', '').size() <= 24
+        && incoming().get('fullName', '') is string && incoming().get('fullName', '').size() <= 120
+        && incoming().get('updatedBy', '') is string && incoming().get('updatedBy', '').size() <= 128
         && isValidRoleList(incoming().roles);
       allow delete: if isAdmin() && userId != request.auth.uid;
     }
@@ -345,6 +418,10 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, update: if isAdmin() && isValidId(studentId)
         && incoming().keys().hasAll(['uid', 'studentId', 'roles'])
+        && incoming().keys().hasOnly(['uid', 'studentId', 'fullName', 'roles', 'updatedAt'])
+        && incoming().uid is string && incoming().uid.size() >= 1 && incoming().uid.size() <= 128
+        && incoming().studentId == studentId
+        && incoming().get('fullName', '') is string && incoming().get('fullName', '').size() <= 120
         && isValidRoleList(incoming().roles);
       allow delete: if isAdmin();
     }
@@ -737,14 +814,27 @@ service cloud.firestore {
     match /notices/{noticeId} {
       allow get: if isSignedIn() && isValidId(noticeId);
       allow list: if isSignedIn();
-      allow create, update: if isCR() && isValidId(noticeId)
-        && incoming().title is string && incoming().title.size() <= 300
-        && incoming().content is string && incoming().content.size() <= 5000;
-      allow delete: if isCR() && isValidId(noticeId);
+      allow create: if isCR()
+        && isValidId(noticeId)
+        && isValidNotice(incoming())
+        && incoming().get('authorId', request.auth.uid) == request.auth.uid;
+      allow update: if isCR()
+        && isValidId(noticeId)
+        && isValidNotice(incoming())
+        && (isAdmin() || existing().get('authorId', request.auth.uid) == request.auth.uid);
+      allow delete: if isCR() && isValidId(noticeId)
+        && (isAdmin() || existing().get('authorId', request.auth.uid) == request.auth.uid);
     }
 
     match /section_notices/{noticeId} {
-      allow get: if isSignedIn() && isValidId(noticeId);
+      allow get: if isSignedIn() && isValidId(noticeId) && (
+        isAdmin() ||
+        (
+          userDocExists() &&
+          resource.data.section == userDoc().section &&
+          resource.data.semester == userDoc().semester
+        )
+      );
       allow list: if isSignedIn() && (
         isAdmin() ||
         (
@@ -1041,6 +1131,9 @@ service cloud.firestore {
           (
             incoming().type == 'personal' &&
             incoming().participants.size() == 2 &&
+            incoming().participants[0] is string &&
+            incoming().participants[1] is string &&
+            incoming().participants[0] != incoming().participants[1] &&
             request.auth.uid in incoming().participants
           ) || (
             incoming().type == 'group' &&
@@ -1063,6 +1156,7 @@ service cloud.firestore {
             isAllowedToJoinGroupChat(chatId) &&
             incoming().diff(existing()).affectedKeys().hasOnly(['participants']) &&
             incoming().participants is list &&
+            incoming().participants.size() <= 500 &&
             incoming().participants.hasAll(existing().get('participants', [])) &&
             incoming().participants.size() == existing().get('participants', []).size() + 1 &&
             request.auth.uid in incoming().participants &&
@@ -1108,7 +1202,8 @@ service cloud.firestore {
     match /sectionConfigs/{configId} {
       allow get: if isSignedIn() && isValidId(configId);
       allow list: if isSignedIn();
-      allow create, update, delete: if isAdmin() && isValidId(configId);
+      allow create, update: if isAdmin() && isValidId(configId) && isValidSectionConfig(incoming());
+      allow delete: if isAdmin() && isValidId(configId);
     }
 
     // ---------- 11. Audit Logs ----------
@@ -1120,7 +1215,11 @@ service cloud.firestore {
         && incoming().keys().hasAll(['actorUid', 'action'])
         && incoming().keys().hasOnly(['actorUid', 'actorName', 'action', 'targetType', 'targetId', 'details', 'createdAt'])
         && incoming().actorUid == request.auth.uid
-        && incoming().action is string && incoming().action.size() >= 1 && incoming().action.size() <= 120;
+        && incoming().get('actorName', '') is string && incoming().get('actorName', '').size() <= 120
+        && incoming().action is string && incoming().action.size() >= 1 && incoming().action.size() <= 120
+        && incoming().get('targetType', '') is string && incoming().get('targetType', '').size() <= 60
+        && incoming().get('targetId', '') is string && incoming().get('targetId', '').size() <= 128
+        && incoming().get('details', '') is string && incoming().get('details', '').size() <= 1000;
       allow update, delete: if false;
     }
   }

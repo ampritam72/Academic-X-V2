@@ -9,7 +9,7 @@ import { useState, ChangeEvent } from 'react';
 import { generateStudyNotesPDF, buildStudyNotesPDFBlob } from '../utils/pdfGenerator';
 import { SaveToDriveButton } from '../components/SaveToDriveButton';
 import { extractDocumentContent, MAX_EXTRACTED_FILE_BYTES } from '../utils/fileExtractor';
-import { compressImageToDataUrl } from '../utils/imageCompressor';
+import { compressImage, IMAGE_COMPRESSION_PRESETS } from '../utils/imageCompressor';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../lib/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -59,7 +59,8 @@ export function SlideAnalyzer({ onBack }: SlideAnalyzerProps) {
       for (const file of files) {
         if (file.type.startsWith('image/')) {
           if (!base64Image) {
-            base64Image = await compressImageToDataUrl(file, 1400, 1400, 0.85);
+            const compressed = await compressImage(file, IMAGE_COMPRESSION_PRESETS.aiAnalysis);
+            base64Image = compressed.dataUrl;
           } else {
             warnings.push(`Additional image "${file.name}" skipped (1 image per request limit).`);
           }

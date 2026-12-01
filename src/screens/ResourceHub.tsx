@@ -38,6 +38,7 @@ import { showToast } from '../components/Toast';
 import { ResourceHubSkeleton } from '../components/SkeletonLoaders';
 import { SEMESTER_LIST, type SemesterId } from '../data/cseCourses';
 import { isValidSafeExternalUrl, normalizeSemester } from '../utils/academicUtils';
+import { compressImageFile, IMAGE_COMPRESSION_PRESETS } from '../utils/imageCompressor';
 import { formatSessionLabel } from '../utils/questionBankUtils';
 import type {
   QuestionPaper,
@@ -428,15 +429,17 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
     }
     setIsUploadingToDrive(true);
     try {
+      const prepared = await compressImageFile(selectedSlideFile, IMAGE_COMPRESSION_PRESETS.documentScan);
+      const fileToUpload = prepared.file;
       const uploaded = await uploadFileToDrive({
         subfolder: 'Class Slides',
-        fileName: selectedSlideFile.name,
-        mimeType: selectedSlideFile.type || 'application/octet-stream',
-        data: selectedSlideFile,
+        fileName: fileToUpload.name,
+        mimeType: fileToUpload.type || 'application/octet-stream',
+        data: fileToUpload,
         makePublicReadable: true,
       });
       const link = uploaded.webViewLink || uploaded.webContentLink || '';
-      const mbSize = `${Math.max(0.1, selectedSlideFile.size / (1024 * 1024)).toFixed(1)} MB`;
+      const mbSize = `${Math.max(0.1, fileToUpload.size / (1024 * 1024)).toFixed(1)} MB`;
       if (link) {
         setNewSlide((prev) => ({
           ...prev,
@@ -445,7 +448,11 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
           title: prev.title || selectedSlideFile.name.replace(/\.[^/.]+$/, ''),
         }));
         setSelectedSlideFile(null);
-        showToast('Slide uploaded to your Google Drive & link attached!', 'success');
+        const savedMsg =
+          prepared.compressed && prepared.savedPercent >= 5
+            ? ` (auto-optimized ${prepared.savedPercent}% smaller)`
+            : '';
+        showToast(`Slide uploaded to your Google Drive${savedMsg}!`, 'success');
         return link;
       }
       throw new Error('Drive did not return a share link.');

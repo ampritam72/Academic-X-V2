@@ -27,6 +27,7 @@ import {
 } from '../../utils/questionBankUtils';
 import { AnimatedCheckmark } from '../InteractivePrimitives';
 import { showToast } from '../Toast';
+import { compressImageFile, IMAGE_COMPRESSION_PRESETS } from '../../utils/imageCompressor';
 
 export interface QuestionPaperPrefill {
   semester?: SemesterId;
@@ -193,11 +194,13 @@ export function AddQuestionPaperSheet({
     }
     setIsUploadingDrive(true);
     try {
+      const prepared = await compressImageFile(pickedFile, IMAGE_COMPRESSION_PRESETS.documentScan);
+      const fileToUpload = prepared.file;
       const uploaded = await uploadFileToDrive({
         subfolder: 'Question Bank',
-        fileName: `${courseCode || 'Paper'}_${sessionTerm}-${sessionYear}_${examType}_${pickedFile.name}`,
-        mimeType: pickedFile.type || 'application/pdf',
-        data: pickedFile,
+        fileName: `${courseCode || 'Paper'}_${sessionTerm}-${sessionYear}_${examType}_${fileToUpload.name}`,
+        mimeType: fileToUpload.type || 'application/pdf',
+        data: fileToUpload,
         makePublicReadable: true,
       });
       const url = uploaded.webViewLink || uploaded.webContentLink || '';
@@ -206,7 +209,11 @@ export function AddQuestionPaperSheet({
       setDriveFileId(uploaded.id || '');
       setPickedFile(null);
       setErrors((prev) => ({ ...prev, fileUrl: '' }));
-      showToast('Uploaded to Google Drive & link attached!', 'success');
+      const savedNote =
+        prepared.compressed && prepared.savedPercent >= 5
+          ? ` (${prepared.savedPercent}% smaller, crisp quality)`
+          : '';
+      showToast(`Uploaded to Google Drive${savedNote}!`, 'success');
       return { url, fileId: uploaded.id || '' };
     } catch (err) {
       const msg =

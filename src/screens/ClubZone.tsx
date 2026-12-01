@@ -46,7 +46,7 @@ import { getCacheData, setCacheData } from '../lib/cacheDB';
 import { recordAuditLog } from '../lib/roleService';
 import { PageFeatureBanner } from '../components/PageFeatureBanner';
 import { PAGE_BANNERS } from '../data/banners';
-import { compressImageToDataUrl } from '../utils/imageCompressor';
+import { compressImage, IMAGE_COMPRESSION_PRESETS } from '../utils/imageCompressor';
 import { showToast } from '../components/Toast';
 import { AnimatedCheckmark } from '../components/InteractivePrimitives';
 
@@ -738,8 +738,8 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
                             const file = e.target.files?.[0];
                             if (file) {
                               try {
-                                const dataUrl = await compressImageToDataUrl(file, 720, 420, 0.72);
-                                setEditFormData((prev) => ({ ...prev, bannerUrl: dataUrl }));
+                                const compressed = await compressImage(file, IMAGE_COMPRESSION_PRESETS.clubBanner);
+                                setEditFormData((prev) => ({ ...prev, bannerUrl: compressed.dataUrl }));
                               } catch {
                                 showToast('Could not process banner image', 'error');
                               }
@@ -771,8 +771,8 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
                             const file = e.target.files?.[0];
                             if (file) {
                               try {
-                                const dataUrl = await compressImageToDataUrl(file, 256, 256, 0.75);
-                                setEditFormData((prev) => ({ ...prev, logoUrl: dataUrl }));
+                                const compressed = await compressImage(file, IMAGE_COMPRESSION_PRESETS.clubLogo);
+                                setEditFormData((prev) => ({ ...prev, logoUrl: compressed.dataUrl }));
                               } catch {
                                 showToast('Could not process logo image', 'error');
                               }
