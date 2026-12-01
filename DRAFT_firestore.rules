@@ -1,0 +1,691 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- 0. Global Safety Net ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- 1. Identity & Request Helpers ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStudentId(id) {
+      return id is string
+        && id.size() >= 3
+        && id.size() <= 24
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function userDocExists() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function roleGrantExists() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/roleGrants/$(request.auth.uid));
+    }
+
+    function roleGrantData() {
+      return get(/databases/$(database)/documents/roleGrants/$(request.auth.uid)).data;
+    }
+
+    // Authoritative Admin check: custom claim OR /admins/{uid} OR /roleGrants/{uid}
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.get('admin', false) == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (roleGrantExists() && 'Admin' in roleGrantData().get('roles', []))
+      );
+    }
+
+    // Authoritative CR check: Admin OR trusted /roleGrants/{uid} containing 'CR'
+    function isCR() {
+      return isAdmin() || (
+        roleGrantExists() &&
+        'CR' in roleGrantData().get('roles', [])
+      );
+    }
+
+    // Authoritative Club Leader check: Admin OR trusted /roleGrants/{uid} containing 'Club Leader'
+    function isClubLeader() {
+      return isAdmin() || (
+        roleGrantExists() &&
+        'Club Leader' in roleGrantData().get('roles', [])
+      );
+    }
+
+    function isValidRoleList(roles) {
+      return roles is list
+        && roles.size() >= 1
+        && roles.size() <= 4
+        && roles[0] is string
+        && roles.hasOnly(['Student', 'CR', 'Club Leader', 'Admin']);
+    }
+
+    // ---------- 2. Validation Blueprints ----------
+    function isValidUserPayload(data) {
+      return data.keys().hasAll(['fullName', 'email', 'studentId'])
+        && data.keys().hasOnly([
+          'uid', 'studentId', 'fullName', 'displayName', 'email', 'roles',
+          'batch', 'section', 'semester', 'department', 'cgpa',
+          'avatarUrl', 'photoUrl', 'streakDays', 'points', 'savedNotesCount',
+          'myClubs', 'createdAt', 'updatedAt', 'lastLoginAt'
+        ])
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && data.get('studentId', '') is string && data.get('studentId', '').size() <= 24
+        && data.get('batch', '') is string && data.get('batch', '').size() <= 20
+        && data.get('section', '') is string && data.get('section', '').size() <= 10
+        && data.get('semester', '') is string && data.get('semester', '').size() <= 20
+        && data.get('department', '') is string && data.get('department', '').size() <= 50
+        && data.get('avatarUrl', '') is string && data.get('avatarUrl', '').size() <= 200000
+        && data.get('photoUrl', '') is string && data.get('photoUrl', '').size() <= 200000
+        && isValidRoleList(data.get('roles', ['Student']))
+        && (data.get('points', 0) is int || data.get('points', 0) is float)
+        && (data.get('streakDays', 0) is int || data.get('streakDays', 0) is float)
+        && (data.get('cgpa', 0) is int || data.get('cgpa', 0) is float)
+        && data.get('myClubs', []) is list
+        && data.get('myClubs', []).size() <= 50;
+    }
+
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll(['uid', 'fullName'])
+        && data.keys().hasOnly([
+          'uid', 'studentId', 'fullName', 'avatarUrl', 'batch', 'section', 'semester', 'roles', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.get('studentId', '') is string && data.get('studentId', '').size() <= 24
+        && data.get('avatarUrl', '') is string && data.get('avatarUrl', '').size() <= 200000
+        && data.get('batch', '') is string && data.get('batch', '').size() <= 20
+        && data.get('section', '') is string && data.get('section', '').size() <= 10
+        && data.get('semester', '') is string && data.get('semester', '').size() <= 20
+        && isValidRoleList(data.get('roles', ['Student']));
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasAll(['userId', 'title', 'content'])
+        && data.keys().hasOnly(['userId', 'title', 'content', 'type', 'sourceUrl', 'createdAt', 'updatedAt'])
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.content is string && data.content.size() <= 50000
+        && data.get('type', '') is string && data.get('type', '').size() <= 60
+        && data.get('sourceUrl', '') is string && data.get('sourceUrl', '').size() <= 1000;
+    }
+
+    function isValidSectionNotice(data) {
+      return data.keys().hasAll(['sender', 'role', 'content', 'authorId'])
+        && data.keys().hasOnly(['sender', 'role', 'content', 'authorId', 'semester', 'section', 'batch', 'createdAt'])
+        && data.sender is string && data.sender.size() >= 1 && data.sender.size() <= 120
+        && data.role in ['CR', 'Admin', 'Student']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 5000
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.get('semester', '') is string && data.get('semester', '').size() <= 20
+        && data.get('section', '') is string && data.get('section', '').size() <= 10
+        && data.get('batch', '') is string && data.get('batch', '').size() <= 20;
+    }
+
+    function isValidDeptNotice(data) {
+      return data.keys().hasAll(['title', 'date'])
+        && data.keys().hasOnly(['title', 'date', 'link', 'authorId', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 50
+        && data.get('link', '') is string && data.get('link', '').size() <= 1000;
+    }
+
+    function isValidAssignment(data) {
+      return data.keys().hasAll(['title', 'course', 'deadline'])
+        && data.keys().hasOnly([
+          'title', 'course', 'deadline', 'status', 'type', 'semester', 'section', 'completedBy', 'authorId', 'createdAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.course is string && data.course.size() >= 1 && data.course.size() <= 50
+        && data.deadline is string && data.deadline.size() >= 1 && data.deadline.size() <= 40
+        && data.get('status', 'pending') in ['pending', 'done']
+        && data.get('type', 'assignment') in ['assignment', 'ct']
+        && data.get('semester', '') is string && data.get('semester', '').size() <= 20
+        && data.get('section', '') is string && data.get('section', '').size() <= 10
+        && data.get('completedBy', []) is list && data.get('completedBy', []).size() <= 500;
+    }
+
+    function isValidSlide(data) {
+      return data.keys().hasAll(['title'])
+        && data.keys().hasOnly([
+          'title', 'course', 'courseCode', 'semester', 'size', 'date', 'uploadedBy', 'fileUrl', 'driveUrl', 'fileType', 'authorId', 'createdAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 250
+        && data.get('course', '') is string && data.get('course', '').size() <= 80
+        && data.get('courseCode', '') is string && data.get('courseCode', '').size() <= 40
+        && (data.get('semester', '') is string || data.get('semester', 0) is int)
+        && data.get('fileUrl', '') is string && data.get('fileUrl', '').size() <= 1000
+        && data.get('driveUrl', '') is string && data.get('driveUrl', '').size() <= 1000;
+    }
+
+    function isValidClubPayload(data) {
+      return data.keys().hasAll(['name', 'description'])
+        && data.keys().hasOnly([
+          'name', 'description', 'about', 'iconColor', 'bannerUrl', 'logoUrl', 'mentor', 'leader', 'leaderUid', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 1000
+        && data.get('about', '') is string && data.get('about', '').size() <= 5000
+        && data.get('iconColor', '') is string && data.get('iconColor', '').size() <= 120
+        && data.get('bannerUrl', '') is string && data.get('bannerUrl', '').size() <= 200000
+        && data.get('logoUrl', '') is string && data.get('logoUrl', '').size() <= 200000;
+    }
+
+    function isValidClubEvent(data, clubId) {
+      return data.keys().hasAll(['clubId', 'title', 'description', 'date', 'location'])
+        && data.keys().hasOnly([
+          'clubId', 'clubName', 'title', 'description', 'date', 'location', 'imageUrl', 'type', 'details', 'guests', 'interestedUids', 'updatedAt'
+        ])
+        && data.clubId == clubId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 4000
+        && data.date is string && data.date.size() <= 60
+        && data.location is string && data.location.size() <= 200
+        && data.get('imageUrl', '') is string && data.get('imageUrl', '').size() <= 200000
+        && data.get('interestedUids', []) is list && data.get('interestedUids', []).size() <= 1000;
+    }
+
+    function isValidChatCreate(data) {
+      return data.keys().hasAll(['type', 'participants'])
+        && data.keys().hasOnly([
+          'type', 'participants', 'lastMessage', 'lastMessageAt', 'name', 'section', 'batch', 'semester', 'targetSemester', 'avatarUrl'
+        ])
+        && data.type in ['personal', 'group']
+        && data.participants is list
+        && data.participants.size() >= 1
+        && data.participants.size() <= 500
+        && data.get('lastMessage', '') is string && data.get('lastMessage', '').size() <= 500
+        && data.get('name', '') is string && data.get('name', '').size() <= 150;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['senderId', 'text'])
+        && data.keys().hasOnly([
+          'chatId', 'senderId', 'senderName', 'senderAvatarUrl', 'text', 'fileUrl', 'fileType', 'replyToText', 'replyToSender', 'createdAt'
+        ])
+        && data.senderId == request.auth.uid
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 5000
+        && data.get('senderName', '') is string && data.get('senderName', '').size() <= 120
+        && data.get('fileUrl', '') is string && data.get('fileUrl', '').size() <= 750000
+        && data.get('fileType', '') is string && data.get('fileType', '').size() <= 30;
+    }
+
+    function isClubLeaderFor(clubId) {
+      let clubData = get(/databases/$(database)/documents/clubs/$(clubId)).data;
+      return isClubLeader() && (
+        clubData.get('leaderUid', '') == request.auth.uid ||
+        (clubData.get('leader', {}) is map && clubData.leader.get('leaderUid', '') == request.auth.uid)
+      );
+    }
+
+    function isAllowedToJoinGroupChat(chatId) {
+      return isAdmin() ||
+        (chatId == 'group_all_crs' && isCR()) ||
+        (chatId == 'group_all_club_leaders' && isClubLeader()) ||
+        (
+          userDocExists() &&
+          userDoc().get('semester', '') != '' &&
+          userDoc().get('section', '') != '' &&
+          chatId == ('group_sem_' + userDoc().semester + '_sec_' + userDoc().section)
+        );
+    }
+
+    function ownerUserUpdateAllowed() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'fullName', 'avatarUrl', 'photoUrl', 'batch', 'section', 'semester',
+        'department', 'cgpa', 'myClubs', 'updatedAt', 'lastLoginAt', 'studentId'
+      ])
+      && incoming().email == existing().email
+      && incoming().get('roles', ['Student']) == existing().get('roles', ['Student'])
+      && incoming().get('points', 0) == existing().get('points', 0)
+      && incoming().get('streakDays', 0) == existing().get('streakDays', 0)
+      && (
+        incoming().get('studentId', '') == existing().get('studentId', '') ||
+        (
+          existing().get('studentId', '') == '' &&
+          isValidStudentId(incoming().get('studentId', '')) &&
+          existsAfter(/databases/$(database)/documents/studentIds/$(incoming().studentId)) &&
+          getAfter(/databases/$(database)/documents/studentIds/$(incoming().studentId)).data.uid == request.auth.uid
+        )
+      );
+    }
+
+    function selfToggleInterestedOnly() {
+      let oldList = existing().get('interestedUids', []);
+      let newList = incoming().get('interestedUids', []);
+      return incoming().diff(existing()).affectedKeys().hasOnly(['interestedUids'])
+        && newList is list
+        && (
+          (
+            !(request.auth.uid in oldList) &&
+            (request.auth.uid in newList) &&
+            newList.hasAll(oldList) &&
+            newList.size() == oldList.size() + 1
+          ) || (
+            (request.auth.uid in oldList) &&
+            !(request.auth.uid in newList) &&
+            oldList.hasAll(newList) &&
+            newList.size() == oldList.size() - 1
+          )
+        );
+    }
+
+    // ---------- 3. Admins & Authoritative Roles ----------
+    match /admins/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId)
+        && incoming().keys().hasAll(['uid'])
+        && incoming().uid == userId;
+      allow delete: if isAdmin() && userId != request.auth.uid;
+    }
+
+    match /roleGrants/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId)
+        && incoming().keys().hasAll(['uid', 'roles'])
+        && incoming().uid == userId
+        && isValidRoleList(incoming().roles);
+      allow delete: if isAdmin() && userId != request.auth.uid;
+    }
+
+    match /userRoles/{studentId} {
+      allow get: if isSignedIn() && isValidId(studentId) && (
+        isAdmin() ||
+        (userDocExists() && userDoc().get('studentId', '') == studentId)
+      );
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(studentId)
+        && incoming().keys().hasAll(['uid', 'studentId', 'roles'])
+        && isValidRoleList(incoming().roles);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- 4. Private Users & Public Directory & Student ID Lock ----------
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if (isOwner(userId) || isAdmin())
+        && isValidId(userId)
+        && incoming().keys().hasAll(['fullName', 'email', 'studentId'])
+        && isValidUserPayload(incoming())
+        && (isAdmin() || incoming().get('roles', ['Student']) == ['Student'])
+        && (request.auth.token.email == null || incoming().email == request.auth.token.email)
+        && (
+          incoming().get('studentId', '') == '' ||
+          (
+            isValidStudentId(incoming().studentId) &&
+            exists(/databases/$(database)/documents/studentIds/$(incoming().studentId)) &&
+            get(/databases/$(database)/documents/studentIds/$(incoming().studentId)).data.uid == userId
+          ) || isAdmin()
+        );
+
+      allow update: if isValidId(userId)
+        && isValidUserPayload(incoming())
+        && (
+          isAdmin() ||
+          (isOwner(userId) && ownerUserUpdateAllowed())
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /publicProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+
+      allow create: if (isOwner(userId) || isAdmin())
+        && isValidId(userId)
+        && isValidPublicProfile(incoming())
+        && (isAdmin() || (incoming().uid == request.auth.uid && incoming().get('roles', ['Student']) == ['Student']));
+
+      allow update: if isValidId(userId)
+        && isValidPublicProfile(incoming())
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().uid == existing().uid &&
+            incoming().get('roles', ['Student']) == existing().get('roles', ['Student']) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'studentId', 'avatarUrl', 'batch', 'section', 'semester', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /studentIds/{studentId} {
+      allow get: if isSignedIn() && isValidStudentId(studentId);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidStudentId(studentId)
+        && incoming().keys().hasAll(['uid', 'studentId'])
+        && incoming().keys().hasOnly(['uid', 'studentId', 'createdAt'])
+        && incoming().uid == request.auth.uid
+        && incoming().studentId == studentId
+        && !exists(/databases/$(database)/documents/studentIds/$(studentId));
+
+      allow update: if false;
+      allow delete: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+    }
+
+    // ---------- 5. Study Notes ----------
+    match /users/{userId}/studyNotes/{noteId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && isValidId(noteId)
+        && isValidNote(incoming());
+
+      allow update: if isOwner(userId)
+        && isValidId(noteId)
+        && isValidNote(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'content', 'type', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+
+    // ---------- 5b. Academic Records (CGPA & Attendance) ----------
+    match /users/{userId}/academicRecords/{recordId} {
+      allow read: if isOwner(userId);
+
+      allow create, update: if isOwner(userId)
+        && recordId in ['cgpa', 'attendance']
+        && incoming().keys().size() <= 10;
+
+      allow delete: if isOwner(userId) && recordId in ['cgpa', 'attendance'];
+    }
+
+    // ---------- 6. Notices & Slides ----------
+    match /notices/{noticeId} {
+      allow get: if isSignedIn() && isValidId(noticeId);
+      allow list: if isSignedIn();
+      allow create, update: if isCR() && isValidId(noticeId)
+        && incoming().title is string && incoming().title.size() <= 300
+        && incoming().content is string && incoming().content.size() <= 5000;
+      allow delete: if isCR() && isValidId(noticeId);
+    }
+
+    match /section_notices/{noticeId} {
+      allow get: if isSignedIn() && isValidId(noticeId);
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        (
+          userDocExists() &&
+          resource.data.section == userDoc().section &&
+          resource.data.semester == userDoc().semester
+        )
+      );
+
+      allow create: if isCR()
+        && isValidId(noticeId)
+        && isValidSectionNotice(incoming())
+        && incoming().authorId == request.auth.uid
+        && (
+          isAdmin() ||
+          (
+            userDocExists() &&
+            incoming().get('section', '') == userDoc().get('section', '') &&
+            incoming().get('semester', '') == userDoc().get('semester', '')
+          )
+        );
+
+      allow update: if isCR()
+        && isValidId(noticeId)
+        && isValidSectionNotice(incoming())
+        && incoming().authorId == existing().authorId
+        && (
+          isAdmin() ||
+          (
+            existing().authorId == request.auth.uid &&
+            userDocExists() &&
+            (existing().get('section', '') == '' || existing().get('section', '') == userDoc().get('section', ''))
+          )
+        );
+
+      allow delete: if isCR() && isValidId(noticeId) && (
+        isAdmin() ||
+        (
+          existing().authorId == request.auth.uid &&
+          userDocExists() &&
+          (existing().get('section', '') == '' || existing().get('section', '') == userDoc().get('section', ''))
+        )
+      );
+    }
+
+    match /dept_notices/{noticeId} {
+      allow get: if isSignedIn() && isValidId(noticeId);
+      allow list: if isSignedIn();
+      allow create, update: if isCR() && isValidId(noticeId) && isValidDeptNotice(incoming());
+      allow delete: if isCR() && isValidId(noticeId);
+    }
+
+    match /slides/{slideId} {
+      allow get: if isSignedIn() && isValidId(slideId);
+      allow list: if isSignedIn();
+      allow create, update: if isCR() && isValidId(slideId) && isValidSlide(incoming());
+      allow delete: if isCR() && isValidId(slideId);
+    }
+
+    // ---------- 7. Assignments & Per-User Completions ----------
+    match /assignments/{assignmentId} {
+      allow get: if isSignedIn() && isValidId(assignmentId);
+      allow list: if isSignedIn();
+
+      allow create: if isCR()
+        && isValidId(assignmentId)
+        && isValidAssignment(incoming())
+        && incoming().get('authorId', request.auth.uid) == request.auth.uid;
+
+      allow update: if isCR()
+        && isValidId(assignmentId)
+        && isValidAssignment(incoming())
+        && (isAdmin() || existing().get('authorId', request.auth.uid) == request.auth.uid);
+
+      allow delete: if isCR() && isValidId(assignmentId)
+        && (isAdmin() || existing().get('authorId', request.auth.uid) == request.auth.uid);
+
+      match /completions/{userId} {
+        allow get: if (isOwner(userId) || isCR()) && isValidId(assignmentId) && isValidId(userId);
+        allow list: if isOwner(userId) || isCR();
+        allow create, update: if isOwner(userId)
+          && isValidId(assignmentId)
+          && isValidId(userId)
+          && exists(/databases/$(database)/documents/assignments/$(assignmentId))
+          && incoming().keys().hasAll(['completed'])
+          && incoming().keys().hasOnly(['completed', 'updatedAt'])
+          && incoming().completed is bool;
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // ---------- 8. Clubs & Events ----------
+    match /clubs/{clubId} {
+      allow get: if isSignedIn() && isValidId(clubId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(clubId) && isValidClubPayload(incoming());
+      allow delete: if isAdmin() && isValidId(clubId);
+
+      allow update: if isValidId(clubId)
+        && isValidClubPayload(incoming())
+        && (
+          isAdmin() ||
+          (
+            isClubLeader() &&
+            (
+              existing().get('leaderUid', '') == request.auth.uid ||
+              (existing().get('leader', {}) is map && existing().leader.get('leaderUid', '') == request.auth.uid)
+            ) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'about', 'bannerUrl', 'logoUrl', 'mentor', 'updatedAt'
+            ])
+          )
+        );
+
+      match /events/{eventId} {
+        allow get: if isSignedIn() && isValidId(clubId) && isValidId(eventId);
+        allow list: if isSignedIn();
+
+        allow create: if isValidId(clubId)
+          && isValidId(eventId)
+          && exists(/databases/$(database)/documents/clubs/$(clubId))
+          && (isAdmin() || isClubLeaderFor(clubId))
+          && isValidClubEvent(incoming(), clubId);
+
+        allow delete: if isValidId(clubId)
+          && isValidId(eventId)
+          && (isAdmin() || isClubLeaderFor(clubId));
+
+        allow update: if isValidId(clubId)
+          && isValidId(eventId)
+          && isValidClubEvent(incoming(), clubId)
+          && (
+            isAdmin() ||
+            isClubLeaderFor(clubId) ||
+            (isSignedIn() && selfToggleInterestedOnly())
+          );
+      }
+    }
+
+    // ---------- 9. Chats & Messages ----------
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && (
+        (resource == null && isAllowedToJoinGroupChat(chatId)) ||
+        (resource != null && (
+          request.auth.uid in existing().get('participants', []) ||
+          (existing().get('type', '') == 'group' && isAllowedToJoinGroupChat(chatId))
+        ))
+      );
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+
+      allow create: if isSignedIn()
+        && isValidId(chatId)
+        && isValidChatCreate(incoming())
+        && (
+          (
+            incoming().type == 'personal' &&
+            incoming().participants.size() == 2 &&
+            request.auth.uid in incoming().participants
+          ) || (
+            incoming().type == 'group' &&
+            incoming().participants == [request.auth.uid] &&
+            isAllowedToJoinGroupChat(chatId)
+          ) || isAdmin()
+        );
+
+      allow update: if isSignedIn()
+        && isValidId(chatId)
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid in existing().get('participants', []) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastMessageAt']) &&
+            incoming().get('lastMessage', '') is string &&
+            incoming().get('lastMessage', '').size() <= 500
+          ) || (
+            existing().get('type', '') == 'group' &&
+            isAllowedToJoinGroupChat(chatId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['participants']) &&
+            incoming().participants is list &&
+            incoming().participants.hasAll(existing().get('participants', [])) &&
+            incoming().participants.size() == existing().get('participants', []).size() + 1 &&
+            request.auth.uid in incoming().participants &&
+            !(request.auth.uid in existing().get('participants', []))
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(chatId);
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+
+        allow list: if isSignedIn()
+          && isValidId(chatId)
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+
+        allow create: if isSignedIn()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && exists(/databases/$(database)/documents/chats/$(chatId))
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.get('participants', [])
+          && isValidChatMessage(incoming());
+
+        allow update: if false;
+
+        allow delete: if isSignedIn()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && (
+            isAdmin() ||
+            (
+              existing().senderId == request.auth.uid &&
+              request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.get('participants', [])
+            )
+          );
+      }
+    }
+
+    // ---------- 10. Section Configs ----------
+    match /sectionConfigs/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isSignedIn();
+      allow create, update, delete: if isAdmin() && isValidId(configId);
+    }
+
+    // ---------- 11. Audit Logs ----------
+    match /auditLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && incoming().keys().hasAll(['actorUid', 'action'])
+        && incoming().keys().hasOnly(['actorUid', 'actorName', 'action', 'targetType', 'targetId', 'details', 'createdAt'])
+        && incoming().actorUid == request.auth.uid
+        && incoming().action is string && incoming().action.size() >= 1 && incoming().action.size() <= 120;
+      allow update, delete: if false;
+    }
+  }
+}

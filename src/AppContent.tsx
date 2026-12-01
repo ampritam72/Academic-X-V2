@@ -1,0 +1,416 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { SplashScreen } from './screens/SplashScreen';
+import { AuthScreen } from './screens/AuthScreen';
+import { Dashboard } from './screens/Dashboard';
+import { BottomNav } from './components/BottomNav';
+import { useAuth } from './context/AuthContext';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { startClassReminderService, stopClassReminderService } from './services/notificationService';
+import { ToastContainer } from './components/Toast';
+import { SkeletonBone } from './components/SkeletonLoaders';
+import { CalendarProvider } from './context/CalendarContext';
+import { SpendingProvider } from './context/SpendingContext';
+import { CalendarModalsHost } from './components/calendar/CalendarModalsHost';
+
+const SlideAnalyzer = lazy(() => import('./screens/SlideAnalyzer').then((m) => ({ default: m.SlideAnalyzer })));
+const CGPACalculator = lazy(() => import('./screens/CGPACalculator').then((m) => ({ default: m.CGPACalculator })));
+const RoutineScreen = lazy(() => import('./screens/RoutineScreen').then((m) => ({ default: m.RoutineScreen })));
+const CodeExplainer = lazy(() => import('./screens/CodeExplainer').then((m) => ({ default: m.CodeExplainer })));
+const ResourceHub = lazy(() => import('./screens/ResourceHub').then((m) => ({ default: m.ResourceHub })));
+const ClubZone = lazy(() => import('./screens/ClubZone').then((m) => ({ default: m.ClubZone })));
+const ProfileScreen = lazy(() => import('./screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen })));
+const ChatScreen = lazy(() => import('./screens/ChatScreen').then((m) => ({ default: m.ChatScreen })));
+const NoticeBoard = lazy(() => import('./screens/NoticeBoard').then((m) => ({ default: m.NoticeBoard })));
+const RecentActivities = lazy(() => import('./screens/RecentActivities').then((m) => ({ default: m.RecentActivities })));
+const AdminDashboard = lazy(() => import('./screens/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const SmartStudySuite = lazy(() => import('./screens/SmartStudySuite').then((m) => ({ default: m.SmartStudySuite })));
+const LRCoverMaker = lazy(() => import('./screens/LRCoverMaker').then((m) => ({ default: m.LRCoverMaker })));
+const AttendanceTracker = lazy(() => import('./screens/AttendanceTracker').then((m) => ({ default: m.AttendanceTracker })));
+const ResumeBuilder = lazy(() => import('./screens/ResumeBuilder').then((m) => ({ default: m.ResumeBuilder })));
+const CampusDirectory = lazy(() => import('./screens/CampusDirectory').then((m) => ({ default: m.CampusDirectory })));
+const AcademicCalendar = lazy(() => import('./screens/AcademicCalendar').then((m) => ({ default: m.AcademicCalendar })));
+const SyllabusExplorer = lazy(() => import('./screens/SyllabusExplorer').then((m) => ({ default: m.SyllabusExplorer })));
+const GradingGuide = lazy(() => import('./screens/GradingGuide').then((m) => ({ default: m.GradingGuide })));
+const HelpSupport = lazy(() => import('./screens/HelpSupport').then((m) => ({ default: m.HelpSupport })));
+const StudyToolsScreen = lazy(() => import('./screens/StudyToolsScreen').then((m) => ({ default: m.StudyToolsScreen })));
+const CalendarScheduleScreen = lazy(() => import('./screens/CalendarScheduleScreen').then((m) => ({ default: m.CalendarScheduleScreen })));
+const SpendingTrackerScreen = lazy(() => import('./screens/SpendingTrackerScreen').then((m) => ({ default: m.SpendingTrackerScreen })));
+const AskAIModal = lazy(() => import('./components/AskAIModal').then((m) => ({ default: m.AskAIModal })));
+
+function ScreenLoadingFallback() {
+  return (
+    <div className="min-h-[100dvh] safe-bottom-scroll" aria-busy="true" aria-label="Loading module">
+      <div className="px-5 safe-top-header clay-header flex items-center gap-3">
+        <SkeletonBone className="w-10 h-10 rounded-full shrink-0" />
+        <div className="flex-1 space-y-1.5">
+          <SkeletonBone className="h-4 w-36 rounded-md" />
+          <SkeletonBone className="h-3 w-24 rounded-md" />
+        </div>
+      </div>
+      <div className="px-5 pt-5 space-y-3.5">
+        <div className="clay-glass rounded-[22px] p-5 space-y-3">
+          <SkeletonBone className="h-5 w-44 rounded-md" />
+          <SkeletonBone className="h-3.5 w-full rounded-md" />
+          <SkeletonBone className="h-3.5 w-4/5 rounded-md" />
+        </div>
+        <div className="clay-glass rounded-[20px] p-4 space-y-3">
+          <SkeletonBone className="h-4 w-32 rounded-md" />
+          <SkeletonBone className="h-20 w-full rounded-xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const TAB_ORDER = ['home', 'tools', 'clubs', 'chat', 'profile'] as const;
+const VALID_TABS = new Set<string>(TAB_ORDER);
+const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
+const VALID_SUBPAGES = new Set([
+  '/slide-analyzer',
+  '/cgpa-calculator',
+  '/routine',
+  '/code-explainer',
+  '/all-slides',
+  '/notices',
+  '/admin',
+  '/smart-study',
+  '/clubs',
+  '/recent-activities',
+  '/lr-cover',
+  '/attendance',
+  '/resume-builder',
+  '/smart-navigation',
+  '/academic-calendar',
+  '/calendar-schedule',
+  '/spending-tracker',
+  '/syllabus',
+  '/grading-guide',
+  '/help-support',
+]);
+
+export default function AppContent() {
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const prefersReduced = useReducedMotion();
+  const [showSplash, setShowSplash] = useState(true);
+  const [activeTab, setActiveTab] = useState('home');
+  const [tabDirection, setTabDirection] = useState(1);
+  const [currentSubPage, setCurrentSubPage] = useState<string | null>(null);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const prevTabRef = useRef('home');
+  const subPageScrollRef = useRef<HTMLDivElement>(null);
+
+  // Restore valid route on initial load / handle browser Back button cleanly
+  useEffect(() => {
+    const syncFromLocation = () => {
+      const path = window.location.pathname;
+      if (path === '/' || path === '/index.html') {
+        setCurrentSubPage(null);
+        setActiveTab('home');
+        return;
+      }
+      if (VALID_SUBPAGES.has(path)) {
+        setCurrentSubPage(path);
+        return;
+      }
+      const tabCandidate = path.replace(/^\//, '');
+      if (VALID_TABS.has(tabCandidate)) {
+        setCurrentSubPage(null);
+        setActiveTab(tabCandidate);
+        return;
+      }
+      // Unknown route fallback cleanly restores dashboard root
+      window.history.replaceState({ tab: 'home', subPage: null }, '', '/');
+      setCurrentSubPage(null);
+      setActiveTab('home');
+    };
+
+    syncFromLocation();
+    const handlePopState = (e: PopStateEvent) => {
+      if (e.state && typeof e.state === 'object') {
+        setActiveTab(VALID_TABS.has(e.state.tab) ? e.state.tab : 'home');
+        setCurrentSubPage(VALID_SUBPAGES.has(e.state.subPage) ? e.state.subPage : null);
+      } else {
+        syncFromLocation();
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (!user?.id) {
+      stopClassReminderService();
+      return;
+    }
+    startClassReminderService({ semester: user.semester, section: user.section });
+    return () => {
+      stopClassReminderService();
+    };
+  }, [user?.id, user?.semester, user?.section]);
+
+  // Reset scroll to top on tab or subpage selection
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as any });
+    document.documentElement.scrollTo({ top: 0, behavior: 'instant' as any });
+    document.body.scrollTo({ top: 0, behavior: 'instant' as any });
+    if (subPageScrollRef.current) {
+      subPageScrollRef.current.scrollTop = 0;
+    }
+  }, [activeTab, currentSubPage]);
+
+  const selectTab = (tab: string) => {
+    const nextTab = VALID_TABS.has(tab) ? tab : 'home';
+    const prevIdx = TAB_ORDER.indexOf(prevTabRef.current as (typeof TAB_ORDER)[number]);
+    const nextIdx = TAB_ORDER.indexOf(nextTab as (typeof TAB_ORDER)[number]);
+    if (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx) {
+      setTabDirection(nextIdx > prevIdx ? 1 : -1);
+    }
+    prevTabRef.current = nextTab;
+    setActiveTab(nextTab);
+    setCurrentSubPage(null);
+    const nextUrl = nextTab === 'home' ? '/' : `/${nextTab}`;
+    if (window.location.pathname !== nextUrl) {
+      window.history.pushState({ tab: nextTab, subPage: null }, '', nextUrl);
+    }
+  };
+
+  const closeSubPage = () => {
+    setCurrentSubPage(null);
+    const baseUrl = activeTab === 'home' ? '/' : `/${activeTab}`;
+    if (window.location.pathname !== baseUrl) {
+      window.history.pushState({ tab: activeTab, subPage: null }, '', baseUrl);
+    }
+  };
+
+  const handleNavigate = (path: string) => {
+    if (path === '/ask-ai') {
+      setIsAiModalOpen(true);
+      return;
+    }
+    if (path === '/profile') {
+      selectTab('profile');
+    } else if (path === '/tools') {
+      selectTab('tools');
+    } else if (path === '/chat') {
+      selectTab('chat');
+    } else if (VALID_SUBPAGES.has(path)) {
+      setCurrentSubPage(path);
+      if (window.location.pathname !== path) {
+        window.history.pushState({ tab: activeTab, subPage: path }, '', path);
+      }
+    } else {
+      selectTab('home');
+    }
+  };
+
+  useEffect(() => {
+    if (!isAuthLoading) {
+      const timer = setTimeout(() => setShowSplash(false), 1600);
+      return () => clearTimeout(timer);
+    }
+  }, [isAuthLoading]);
+
+  if (showSplash || isAuthLoading) {
+    return <SplashScreen onComplete={() => setShowSplash(false)} />;
+  }
+
+  if (!user) {
+    return (
+      <>
+        <ToastContainer />
+        <AuthScreen />
+      </>
+    );
+  }
+
+  const tabVariants = {
+    enter: (dir: number) =>
+      prefersReduced
+        ? { opacity: 0 }
+        : { opacity: 0, x: dir * 26, scale: 0.985 },
+    center: {
+      opacity: 1,
+      x: 0,
+      scale: 1,
+      transition: prefersReduced
+        ? { duration: 0.12 }
+        : { duration: 0.24, ease: EASE_OUT_EXPO },
+    },
+    exit: (dir: number) =>
+      prefersReduced
+        ? { opacity: 0, transition: { duration: 0.1 } }
+        : {
+            opacity: 0,
+            x: dir * -22,
+            scale: 0.985,
+            transition: { duration: 0.18, ease: EASE_OUT_EXPO },
+          },
+  };
+
+  const navActiveTab =
+    currentSubPage === '/clubs'
+      ? 'clubs'
+      : currentSubPage === '/spending-tracker'
+      ? 'tools'
+      : activeTab;
+
+  return (
+    <CalendarProvider>
+    <SpendingProvider>
+    <div className="relative min-h-[100dvh] transition-colors overflow-x-hidden">
+      <ToastContainer />
+
+      {/* Main Tab Views with Directional Spatial Transitions */}
+      <motion.div
+        animate={{
+          scale: currentSubPage && !prefersReduced ? 0.968 : 1,
+          opacity: currentSubPage ? 0.88 : 1,
+        }}
+        transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+        className="origin-top will-change-transform"
+        aria-hidden={Boolean(currentSubPage)}
+      >
+        <AnimatePresence mode="wait" custom={tabDirection}>
+          <motion.div
+            key={activeTab}
+            custom={tabDirection}
+            variants={tabVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            className="will-change-transform"
+          >
+            {activeTab === 'home' && <Dashboard onNavigate={handleNavigate} />}
+            {activeTab !== 'home' && (
+              <Suspense fallback={<ScreenLoadingFallback />}>
+                {activeTab === 'tools' && (
+                  <StudyToolsScreen
+                    onNavigate={handleNavigate}
+                    onOpenAI={() => setIsAiModalOpen(true)}
+                  />
+                )}
+                {activeTab === 'clubs' && <ClubZone onBack={() => selectTab('home')} />}
+                {activeTab === 'chat' && (
+                  <ChatScreen
+                    onBack={() => selectTab('home')}
+                    onOpenAI={() => setIsAiModalOpen(true)}
+                  />
+                )}
+                {activeTab === 'profile' && <ProfileScreen onNavigate={handleNavigate} />}
+              </Suspense>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </motion.div>
+
+      {/* Subpage Push Overlay Transition */}
+      <AnimatePresence>
+        {currentSubPage && (
+          <motion.div
+            key={currentSubPage}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 32, scale: 0.985 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 28, scale: 0.985 }}
+            transition={
+              prefersReduced
+                ? { duration: 0.12 }
+                : { duration: 0.26, ease: EASE_OUT_EXPO }
+            }
+            ref={subPageScrollRef}
+            className="fixed inset-x-0 top-0 bottom-0 max-w-[440px] mx-auto h-[100dvh] z-40 overflow-y-auto no-scrollbar ax-subpage-surface will-change-transform"
+          >
+            <Suspense fallback={<ScreenLoadingFallback />}>
+              {currentSubPage === '/slide-analyzer' && (
+                <SlideAnalyzer onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/cgpa-calculator' && (
+                <CGPACalculator onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/routine' && (
+                <RoutineScreen onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/code-explainer' && (
+                <CodeExplainer onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/all-slides' && (
+                <ResourceHub onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/notices' && (
+                <NoticeBoard onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/admin' && (
+                <AdminDashboard onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/smart-study' && (
+                <SmartStudySuite onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/clubs' && (
+                <ClubZone onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/recent-activities' && (
+                <RecentActivities onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/lr-cover' && (
+                <LRCoverMaker onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/attendance' && (
+                <AttendanceTracker onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/resume-builder' && (
+                <ResumeBuilder onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/smart-navigation' && (
+                <CampusDirectory onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/academic-calendar' && (
+                <AcademicCalendar onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/calendar-schedule' && (
+                <CalendarScheduleScreen onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/spending-tracker' && (
+                <SpendingTrackerScreen onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/syllabus' && (
+                <SyllabusExplorer onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/grading-guide' && (
+                <GradingGuide onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/help-support' && (
+                <HelpSupport onBack={closeSubPage} />
+              )}
+            </Suspense>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Persistent Mobile Bottom Navigation Bar Across Every Authenticated Page */}
+      <motion.div
+        key="bottom-nav-bar"
+        initial={prefersReduced ? { opacity: 0 } : { y: 18, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+      >
+        <BottomNav activeTab={navActiveTab} onTabChange={selectTab} />
+      </motion.div>
+
+      <AnimatePresence>
+        {isAiModalOpen && (
+          <Suspense fallback={null}>
+            <AskAIModal isOpen={isAiModalOpen} onClose={() => setIsAiModalOpen(false)} />
+          </Suspense>
+        )}
+      </AnimatePresence>
+
+      <CalendarModalsHost />
+    </div>
+    </SpendingProvider>
+    </CalendarProvider>
+  );
+}

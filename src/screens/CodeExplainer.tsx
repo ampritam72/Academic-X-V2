@@ -1,0 +1,232 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { ChevronLeft, Code, Sparkles, Trash2, Copy, Check } from 'lucide-react';
+import { useState } from 'react';
+import { CodeExplainerSkeleton } from '../components/SkeletonLoaders';
+import { SafeMarkdown } from '../components/SafeMarkdown';
+import { showToast } from '../components/Toast';
+import { SaveToDriveButton } from '../components/SaveToDriveButton';
+import { buildGenericAcademicPDFBlob } from '../utils/pdfGenerator';
+
+interface CodeExplainerProps {
+  onBack: () => void;
+}
+
+const LANGUAGES = ['C', 'C++', 'Java', 'Python', 'JavaScript'];
+
+export function CodeExplainer({ onBack }: CodeExplainerProps) {
+  const [activeLang, setActiveLang] = useState('Python');
+  const [activeTab, setActiveTab] = useState('Code');
+  const [copied, setCopied] = useState(false);
+  const [code, setCode] = useState(`def binary_search(arr, target):
+    left, right = 0, len(arr) - 1
+    while left <= right:
+        mid = (left + right) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+    return -1`);
+  const [isExplaining, setIsExplaining] = useState(false);
+  const [explanation, setExplanation] = useState<string | null>(null);
+
+  const handleExplain = async () => {
+    const trimmedCode = code.trim();
+    if (!trimmedCode) {
+      showToast('Paste source code first before analyzing.', 'error');
+      return;
+    }
+    if (trimmedCode.length > 15000) {
+      showToast('Code exceeds 15,000 characters limit. Please split into smaller snippets.', 'error');
+      return;
+    }
+    setIsExplaining(true);
+    setExplanation(null);
+    setActiveTab('Explanation');
+    try {
+      const { generateContent } = await import('../services/geminiService');
+      const prompt = `Analyze the following ${activeLang} code via static code review (do not claim verified runtime execution).
+1. Explain step-by-step logic in clear student-friendly headings and bullet points.
+2. State estimated theoretical time/space complexity clearly as static analysis.
+3. Include a clearly formatted "Flowchart Steps" section tracing control flow.
+
+Code (${activeLang}):
+\`\`\`${activeLang.toLowerCase()}
+${trimmedCode}
+\`\`\``;
+      const result = await generateContent(prompt);
+      setExplanation(result || 'Failed to generate explanation.');
+    } catch (error: any) {
+      console.error(error);
+      showToast(error.message || 'Failed to explain code.', 'error');
+    } finally {
+      setIsExplaining(false);
+    }
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      showToast('Could not copy code to clipboard.', 'error');
+    }
+  };
+
+  return (
+    <div className="min-h-[100dvh] bg-transparent flex flex-col transition-colors">
+      <header className="px-5 safe-top-header clay-header flex items-center gap-3.5">
+        <button
+          onClick={onBack}
+          className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform"
+        >
+          <ChevronLeft size={20} />
+        </button>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 clay-glass-blue rounded-[12px] flex items-center justify-center text-white">
+            <Code size={19} />
+          </div>
+          <div>
+            <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">Code Explainer</h1>
+            <p className="text-[11px] text-[#1A64F0] dark:text-[#60A5FA] font-semibold">Paste code → Get explanation + flowchart</p>
+          </div>
+        </div>
+      </header>
+
+      <div className="p-5 flex-1 flex flex-col safe-bottom-scroll">
+        {/* Language Selector */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          {LANGUAGES.map((lang) => (
+            <button
+              key={lang}
+              onClick={() => setActiveLang(lang)}
+              className={`px-3.5 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all ${
+                activeLang === lang
+                  ? 'clay-glass-blue text-white'
+                  : 'clay-glass clay-hover text-[#475569] dark:text-slate-400'
+              }`}
+            >
+              {lang}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 flex flex-col">
+          {/* Segmented Tabs */}
+          <div className="clay-glass p-1.5 rounded-[16px] flex gap-1 mb-4 transition-colors">
+            {['Code', 'Explanation', 'Flowchart'].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`flex-1 py-2.5 px-2 rounded-[11px] text-[11px] font-bold transition-all ${
+                  activeTab === tab
+                    ? 'clay-glass-blue text-white'
+                    : 'text-[#475569] dark:text-slate-400'
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+
+          {/* Container */}
+          <div className="flex-1 clay-glass rounded-[22px] p-4 flex flex-col relative overflow-hidden">
+            {activeTab === 'Code' ? (
+              <>
+                <div className="flex items-center justify-between px-3 py-2 bg-[#070D1F] rounded-t-[14px] border-b border-slate-800">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
+                    <span className="ml-2 text-[10px] font-mono text-slate-400 font-semibold">{activeLang}</span>
+                  </div>
+                  <button
+                    onClick={handleCopy}
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-[10px] font-bold flex items-center gap-1 transition-colors"
+                  >
+                    {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                    {copied ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+
+                <textarea
+                  className="flex-1 min-h-[260px] w-full font-mono text-xs text-slate-100 bg-[#070D1F] p-4 rounded-b-[14px] resize-none focus:outline-none leading-relaxed placeholder:text-slate-500"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="Paste your source code here..."
+                />
+
+                <div className="mt-4 flex items-center gap-3">
+                  <button
+                    onClick={handleExplain}
+                    disabled={isExplaining}
+                    className="flex-1 gradient-btn py-3.5 rounded-[14px] flex items-center justify-center gap-2 text-xs uppercase tracking-wider disabled:opacity-50"
+                  >
+                    {isExplaining ? (
+                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <>
+                        <Sparkles size={16} />
+                        Explain Logic
+                      </>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => setCode('')}
+                    className="p-3.5 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 text-rose-500 rounded-[14px] transition-colors active:scale-95"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                </div>
+              </>
+            ) : isExplaining ? (
+              <CodeExplainerSkeleton mode={activeTab} />
+            ) : explanation ? (
+              <div className="flex-1 overflow-y-auto no-scrollbar text-left p-2">
+                <div className="flex items-center gap-2 mb-4">
+                  <Sparkles className="text-[#1A64F0] dark:text-[#60A5FA]" size={16} />
+                  <h4 className="text-[11px] font-extrabold text-[#0F172A] dark:text-slate-200 uppercase tracking-wider">
+                    Logic Breakdown
+                  </h4>
+                </div>
+                <div className="text-sm leading-relaxed text-[#334155] dark:text-slate-300 mb-4">
+                  <SafeMarkdown content={explanation} />
+                </div>
+                <SaveToDriveButton
+                  className="w-full"
+                  label="Save Explanation PDF to Google Drive"
+                  getPayload={() => ({
+                    subfolder: 'Study Notes',
+                    fileName: `${activeLang.replace(/[^a-z0-9]+/gi, '_')}_Code_Explanation_${new Date().toISOString().split('T')[0]}.pdf`,
+                    mimeType: 'application/pdf',
+                    data: buildGenericAcademicPDFBlob(
+                      `${activeLang} Code Explanation & Flowchart`,
+                      'Academic X Code Explainer',
+                      `${explanation}\n\n## Source Code (${activeLang})\n\n\`\`\`\n${code}\n\`\`\``
+                    ),
+                  })}
+                />
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center text-center p-6 min-h-[280px]">
+                <div className="w-16 h-16 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 rounded-[18px] flex items-center justify-center mb-5 animate-pulse">
+                  <Sparkles className="text-[#1A64F0] dark:text-[#60A5FA]" size={30} />
+                </div>
+                <h3 className="text-base font-extrabold text-[#0F172A] dark:text-slate-100 mb-1.5">AI Analysis</h3>
+                <p className="text-[#64748B] dark:text-slate-400 text-xs font-medium max-w-xs">
+                  {`Tap "Explain Logic" on the Code tab to generate your ${activeTab.toLowerCase()}.`}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

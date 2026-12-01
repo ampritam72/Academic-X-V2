@@ -1,0 +1,1191 @@
+ACADEMIC X v2.0
+
+MASTER UI/UX IMPLEMENTATION PROMPT
+
+Official Pearl White + Decemd Blue Design System
+
+You are a Senior Product Designer, UI/UX Architect, and Expert React/TypeScript Frontend Engineer.
+
+Your task is to build a complete, professional, mobile-first Progressive Web App named Academic X v2.0.
+
+Academic X is an AI-powered academic management, study, routine, and campus companion application for students of the Department of Computer Science and Engineering at Varendra University, Bangladesh.
+
+IMPORTANT: I am providing an uploaded reference image containing five Academic X screens in a white and blue design. This image is the official and authoritative visual reference for the entire application.
+
+Study the uploaded image carefully before generating or modifying any UI.
+
+The application must follow this design consistently across all 24 screens, nested pages, dialogs, drawers, navigation elements, and reusable components.
+
+Do not independently redesign the application into a different visual style.
+
+---
+
+PART 1: OFFICIAL VISUAL IDENTITY
+
+1.1 Theme name
+
+Academic X Pearl White + Decemd Blue.
+
+This is the official light theme.
+
+The visual direction is:
+
+- Clean, modern, professional university application.
+- Premium white and blue interface.
+- Pearl-white background.
+- Deep navy typography.
+- Bright, controlled blue accents.
+- Soft blue gradient surfaces.
+- Subtle glassmorphism.
+- Gentle shadows and rounded cards.
+- Spacious and organized layouts.
+- Clear information hierarchy.
+- Minimal visual noise.
+
+The application must look like a carefully designed production mobile application, not a generic AI-generated dashboard.
+
+Avoid unnecessary decorative elements, oversized glowing borders, excessive gradients, and repetitive card patterns.
+
+1.2 Exact color system
+
+Use the following colors as the initial design tokens.
+
+Background colors
+
+Token| Hex
+Main app background| #F8FAFF
+Secondary background| #F1F6FF
+Card background| #FFFFFF
+Elevated surface| #FFFFFF
+Soft blue surface| #EFF6FF
+Input background| #FFFFFF
+Bottom navigation| #FFFFFF
+
+Primary blue colors
+
+Token| Hex
+Primary Blue| #0866F5
+Primary Hover| #0755D4
+Primary Pressed| #0648B5
+Electric Blue| #1683FF
+Light Blue| #60B8FF
+Soft Blue| #DBECFF
+Pale Blue| #EFF6FF
+
+Typography colors
+
+Token| Hex
+Primary Text| #0F172A
+Secondary Text| #475569
+Muted Text| #64748B
+Disabled Text| #94A3B8
+White Text| #FFFFFF
+Interactive Link| #0866F5
+
+Semantic colors
+
+Purpose| Hex
+Success| #10B981
+Warning| #F59E0B
+Error| #EF4444
+Information| #0866F5
+Lab Indicator| #10B981
+Theory Indicator| #8B5CF6
+
+Borders and shadows
+
+Default border: #E2E8F0
+
+Blue-tinted border: #D8E8FF
+
+Subtle shadow:
+0 4px 16px rgba(15, 23, 42, 0.05)
+
+Elevated card shadow:
+0 8px 24px rgba(15, 23, 42, 0.08)
+
+Floating button shadow:
+0 8px 24px rgba(8, 102, 245, 0.22)
+
+Do not apply blue glowing borders to every card.
+
+Use borders and shadows selectively to establish depth.
+
+1.3 Gradient system
+
+Primary button:
+
+linear-gradient(135deg, #1683FF 0%, #0866F5 100%)
+
+Smart Study Suite hero:
+
+linear-gradient(120deg, #E5F4FF 0%, #CBE8FF 55%, #E8E4FF 100%)
+
+Soft background decoration:
+
+linear-gradient(145deg, #FFFFFF 0%, #F1F7FF 100%)
+
+The blue gradient must be visually consistent with the uploaded reference image.
+
+Avoid replacing the blue with teal, cyan, violet, or purple as the primary light-theme accent.
+
+Other colors may be used only for meaningful semantic indicators and secondary decorative details.
+
+---
+
+PART 2: TYPOGRAPHY AND SPACING
+
+2.1 Typography
+
+Use Inter or a comparable modern sans-serif font.
+
+For Bengali text, use a well-rendered Bengali font such as Noto Sans Bengali.
+
+Typography scale:
+
+- App title: 26–30px, bold.
+- Page title: 20–22px, semibold.
+- Section heading: 16–18px, semibold.
+- Card title: 14–16px, semibold.
+- Body text: 13–14px.
+- Secondary information: 12–13px.
+- Metadata: 11–12px.
+- Micro-labels: 10–11px, only when appropriate.
+
+Use a consistent line-height of approximately 1.4–1.6 for normal text.
+
+Avoid unnecessarily bold text throughout the interface.
+
+Do not use uppercase lettering for entire paragraphs.
+
+Avoid extremely small labels, excessive letter spacing, and cramped text.
+
+2.2 Spacing system
+
+Use an 8px-based spacing system with 4px intermediate steps.
+
+- Screen horizontal padding: 16–20px.
+- Section spacing: 20–24px.
+- Card internal padding: 14–18px.
+- Card gap: 10–14px.
+- Form field gap: 12–16px.
+- Button height: 44–48px.
+- Input height: 46–50px.
+- Touch targets: minimum 44×44px where practical.
+
+Maintain comfortable spacing between elements.
+
+Every section must have a clear beginning and ending.
+
+Avoid squeezing too much information into a single viewport.
+
+2.3 Corner radius
+
+- Main cards: 16–20px.
+- Hero cards: 20–24px.
+- Buttons: 12–16px.
+- Input fields: 12–14px.
+- Small badges: 8–10px.
+- Bottom sheets: 24px top corners.
+- Bottom navigation: 20–24px.
+
+Do not use extremely rounded pill shapes for every component.
+
+---
+
+PART 3: MOBILE-FIRST APPLICATION SHELL
+
+3.1 Responsive layout
+
+The application is a mobile-first PWA.
+
+On mobile devices:
+
+- Use the available viewport width.
+- Respect safe-area insets.
+- Prevent horizontal overflow.
+- Support common Android and iPhone screen sizes.
+- Keep primary navigation accessible.
+
+On desktop:
+
+- Center the mobile application container.
+- Maximum application width: 440px.
+- Preserve the mobile-app experience.
+- Use a subtle neutral background outside the app container.
+
+Do not stretch mobile screens into desktop-width dashboards.
+
+3.2 Global navigation
+
+Implement a persistent bottom navigation dock with four tabs:
+
+1. Home
+2. Clubs
+3. Chat
+4. Profile
+
+The bottom navigation must match the uploaded reference image.
+
+Design details:
+
+- White surface.
+- Subtle top border.
+- Gentle elevation.
+- Blue active tab.
+- Clear icons and labels.
+- Consistent icon size.
+- Smooth active-state transitions.
+- Safe-area padding.
+
+Do not use an oversized floating dock that covers page content.
+
+3.3 Subpage navigation
+
+All academic tools and utility pages should have:
+
+- Top-left back button.
+- Clear page title.
+- Optional secondary subtitle.
+- Contextual action button when needed.
+- Consistent header spacing.
+
+Subpages should return users to their previous location.
+
+Avoid inconsistent back-button styles between screens.
+
+3.4 Global AI Assistant
+
+Add a floating Ask AI button.
+
+Appearance:
+
+- Circular blue gradient button.
+- White AI/sparkles icon.
+- Subtle elevation.
+- Optional small "Ask AI" label.
+- Consistent size across pages.
+
+Behavior:
+
+- Draggable within safe viewport bounds.
+- Opens a bottom-sheet AI Assistant.
+- Does not obstruct important buttons.
+- Remembers its position when appropriate.
+- Supports touch and mouse input.
+
+---
+
+PART 4: CORE UI COMPONENT LIBRARY
+
+Create reusable components instead of independently styling every page.
+
+Required components:
+
+1. AppHeader
+2. BackHeader
+3. BottomNavigation
+4. PrimaryButton
+5. SecondaryButton
+6. IconButton
+7. GlassCard
+8. StatCard
+9. HeroCard
+10. AcademicPulseCard
+11. RadialGauge
+12. AnimatedCounter
+13. StatusBadge
+14. CourseBadge
+15. SemesterSelector
+16. SectionSelector
+17. DayTab
+18. RoutineSlotCard
+19. NoticeCard
+20. AssignmentCard
+21. SearchInput
+22. TextInput
+23. PasswordInput
+24. SelectField
+25. SegmentedControl
+26. TabBar
+27. Modal
+28. BottomSheet
+29. ConfirmationDialog
+30. ToastNotification
+31. EmptyState
+32. LoadingSkeleton
+33. ErrorState
+34. UserAvatar
+35. DigitalStudentID
+36. ResourceCard
+37. ClubCard
+38. EventCard
+39. ChatBubble
+40. AIResponseCard
+41. FileUploadZone
+42. PDFPreview
+43. FloatingAIButton
+44. ThemeToggle
+45. AccentColorPicker
+
+All components must use shared design tokens.
+
+A card on the Attendance page should look like it belongs to the same application as a card on the Dashboard.
+
+---
+
+PART 5: SCREEN-BY-SCREEN DESIGN REQUIREMENTS
+
+Build the following 24 screens.
+
+Follow the original Academic X v2.0 product specification for all business logic, fields, permissions, and interactions.
+
+Do not remove functionality simply to make the UI look cleaner.
+
+SCREEN 01: Splash Screen
+
+Follow the first mobile screen in the reference image.
+
+Requirements:
+
+- Pearl-white background.
+- Soft blue decorative waves.
+- Subtle blue dot pattern.
+- Centered Academic X logo.
+- Academic X title.
+- Version 2.0 badge.
+- VU CSE Companion badge.
+- Short academic tagline.
+- Inspirational quote.
+- Bottom blue loading bar.
+
+Behavior:
+
+- Automatically continue after approximately three seconds.
+- Allow tap-to-skip.
+- Check authentication state before navigation.
+
+Keep the splash screen minimal and visually balanced.
+
+SCREEN 02: Authentication
+
+Follow the second reference screen.
+
+Requirements:
+
+- EN/BN language selector.
+- Light/dark theme toggle.
+- Academic X logo and title.
+- University subtitle.
+- Sign In/Register segmented control.
+- Email or Student ID input.
+- Password input with visibility toggle.
+- Remember Me checkbox.
+- Forgot Password action.
+- Primary blue Sign In button.
+- Google OAuth button.
+
+Registration must include:
+
+- Full Name.
+- Student ID.
+- Batch.
+- Semester.
+- Section.
+- Email.
+- Password.
+
+Implement field validation, clear error messages, loading states, and disabled submission when appropriate.
+
+SCREEN 03: Home Dashboard
+
+This is the primary design reference for all other screens.
+
+Reproduce its overall composition, hierarchy, colors, spacing, and visual language.
+
+Header:
+
+- VU CSE, Semester and Section pill.
+- Personalized greeting.
+- Theme toggle.
+- Notification icon.
+- Profile avatar.
+
+Below header:
+
+- Dismissible PWA installation banner.
+
+Academic Pulse:
+
+Three compact cards:
+
+1. CGPA with radial gauge.
+2. Attendance with radial gauge.
+3. LR Cover PDF shortcut.
+
+Urgent deadline:
+
+- Conditional assignment or class test warning banner.
+- Course code.
+- Deadline information.
+- Navigation action.
+
+Smart Study Suite:
+
+- Blue gradient hero.
+- Graduation cap/books illustration.
+- Clear title.
+- Short supporting description.
+- Open Suite button.
+
+Today's Class Timeline:
+
+- Day indicator.
+- Full Routine link.
+- Next-class countdown.
+- Course information.
+- Room.
+- Time.
+- Lab/Theory badge.
+- Today's remaining class list.
+
+Campus & Study Tools:
+
+Display all 12 tools:
+
+1. Notices & CT
+2. Attendance
+3. LR Cover PDF
+4. Resource Hub
+5. Slide AI
+6. CGPA Calculator
+7. Code Lab
+8. CV Builder
+9. Roadmaps
+10. Faculty & Labs
+11. Class Routine
+12. Smart Study Suite
+
+Use a well-organized responsive grid.
+
+Below the tools:
+
+- Role-Based Command Center when applicable.
+- Recent AI Study Notes.
+
+The page must scroll naturally.
+
+Do not compress all Dashboard content into one screen height.
+
+SCREEN 04: Class Routine
+
+Follow the fourth reference screen.
+
+Requirements:
+
+- Back button.
+- Class Routine title.
+- Sync status badge.
+- Semester selector.
+- Section selector.
+- Sunday–Thursday day tabs.
+- Class slot cards.
+- Lab/Theory indicators.
+- Course code and title.
+- Time range.
+- Room number.
+- Faculty information.
+- Sync Routine button.
+
+Use white cards with subtle borders and a blue accent line.
+
+Use secondary green, violet, or pink indicators only where they communicate meaningful distinctions.
+
+Support:
+
+- Google Sheets data synchronization.
+- IndexedDB offline cache.
+- Loading state.
+- Empty routine state.
+- Synchronization failure state.
+- Last updated information.
+
+SCREEN 05: Notice Board / Varendra Hub
+
+Follow the fifth reference screen.
+
+Requirements:
+
+- Back button.
+- Varendra Hub title.
+- Notices & CT subtitle.
+- CR/Admin Edit Mode toggle.
+- Three tabs: Section Notice, Department, Assignments.
+
+Section Notice:
+
+- Feed-style cards.
+- Author avatar.
+- Author name and role.
+- Timestamp.
+- Notice content.
+- Delete controls for authorized users.
+- Sticky composer for CR/Admin.
+
+Department:
+
+- Official notice cards.
+- Title.
+- Date.
+- Description.
+- Attachment link.
+
+Assignments:
+
+- Assignment/Class Test badge.
+- Course code.
+- Title.
+- Deadline.
+- Urgency state.
+- Per-user Done/Pending toggle.
+- Authorized Add/Delete controls.
+
+Provide the required Add Notice and Add Deadline dialogs.
+
+Do not show management actions to unauthorized students.
+
+SCREEN 06: Attendance Tracker
+
+- Overall attendance percentage hero.
+- 75% collegiate threshold indicator.
+- Radial gauge.
+- Attended/Total statistics.
+- Add Course form.
+- Course-wise attendance cards.
+- Progress bars.
+- Safe absence buffer.
+- Recovery calculation.
+- Present and Absent actions.
+- Delete Course confirmation.
+
+Use blue for the primary interface, green for safe attendance, and red for warnings.
+
+SCREEN 07: CGPA Calculator
+
+- CGPA hero.
+- Animated CGPA value.
+- Radial gauge.
+- Total credits.
+- Academic standing.
+- Sync to Profile.
+- Target CGPA simulator.
+- Semester-wise expandable cards.
+- Dynamic course rows.
+- Credit and grade selectors.
+- Add/Remove actions.
+- Export PDF.
+
+Use the university's configured grading rules.
+
+Do not invent honors classifications without a defined policy.
+
+SCREEN 08: Resource Hub
+
+- Search bar.
+- Semester filter chips.
+- Slides tab.
+- Question Bank tab.
+- Saved tab.
+- Resource cards.
+- Course badges.
+- Open/Download actions.
+- Bookmark actions.
+- Midterm/Final filters.
+- CR/Admin upload modal.
+
+Maintain the same card spacing and blue interaction style.
+
+SCREEN 09: Slide Analyzer AI
+
+- PDF/Image upload area.
+- Drag-and-drop support.
+- Selected file list.
+- File size/type indicators.
+- Analyze with AI button.
+- Structured AI output.
+- Key concepts.
+- Definitions.
+- Exam highlights.
+- Export PDF.
+- Export Markdown.
+
+Provide useful progress and error states.
+
+SCREEN 10: Smart Study Suite
+
+Four modes:
+
+1. PDF to Smart Notes.
+2. AI MCQ Quiz.
+3. Interactive Mock Viva.
+4. AI Study Planner.
+
+Each mode should have its own clean workspace.
+
+Include all specified input controls, output views, progress indicators, scoring interfaces, and actions.
+
+Use the Dashboard Smart Study Suite hero as the visual starting point.
+
+SCREEN 11: Code Lab / Explainer
+
+- Programming language selector.
+- Code editor.
+- Code tab.
+- Explanation tab.
+- Flowchart tab.
+- Explain Logic action.
+- Copy and Clear buttons.
+- Complexity analysis.
+- Bug notes.
+- Visual algorithm flow.
+
+Use a dark code-editor surface even within the light theme, while keeping the surrounding page white.
+
+SCREEN 12: LR Cover & Index Maker
+
+- Cover Page and Index Page modes.
+- Edit/Preview toggle.
+- Course information form.
+- Submitted To section.
+- Submitted By section.
+- Auto-filled profile information.
+- Dynamic index table.
+- Live A4 preview.
+- Print-ready PDF export.
+
+The A4 document itself must remain print-friendly and should not inherit decorative UI gradients.
+
+SCREEN 13: ATS Resume Builder
+
+- Personal details.
+- Contact information.
+- Professional summary.
+- AI Polish.
+- Education.
+- Skills.
+- Dynamic project entries.
+- Clean resume preview.
+- PDF export.
+
+Use a professional, restrained form layout.
+
+SCREEN 14: Skill Roadmap Generator
+
+Six tracks:
+
+- App Development.
+- Web Development.
+- UI/UX Design.
+- AI & Machine Learning.
+- Cyber Security.
+- Competitive Programming.
+
+Include track cards, generation loading state, phased milestones, tools, projects, resources, and regeneration.
+
+SCREEN 15: Faculty & Labs
+
+- Search input.
+- Faculty/Labs segmented tabs.
+- Faculty cards.
+- Designation.
+- Email copy action.
+- Office room.
+- Consultation hours.
+- Lab and classroom cards.
+- Floor and room indicators.
+
+Prioritize readability and quick information retrieval.
+
+SCREEN 16: Recent Activities
+
+- Chronological activity timeline.
+- AI study records.
+- Quiz results.
+- Slide analysis history.
+- Study goals.
+- Code Explainer records.
+- Category icons.
+- Timestamps.
+- Empty and loading states.
+
+SCREEN 17: Club Zone
+
+- My Club.
+- All Clubs.
+- Events.
+- Club directory.
+- Join/Leave actions.
+- Club detail pages.
+- Banner and logo.
+- Leadership and mentors.
+- Event listings.
+- Event detail page.
+- Interested toggle.
+- Admin Add/Delete Club dialogs.
+- Club Leader Edit Club dialog.
+
+Club pages may use banner images but must retain the global blue-and-white application shell.
+
+SCREEN 18: Chat & Messaging
+
+Conversation list:
+
+- Personal and Group tabs.
+- Search conversations.
+- Find User.
+- Conversation rows.
+- Last message.
+- Timestamp.
+- Unread indicators.
+
+Chat window:
+
+- Contact header.
+- Message bubbles.
+- Reply-to preview.
+- Attachments.
+- Voice notes.
+- Emoji picker.
+- Search messages.
+- Audio/Video call interface.
+- Delete permissions.
+- Composer toolbar.
+
+Use clean, readable message bubbles.
+
+Avoid excessive gradients inside the message stream.
+
+SCREEN 19: Profile & Settings
+
+- Digital Student ID.
+- Interactive front/back flip.
+- QR verification.
+- Student identity.
+- Role badges.
+- Batch, semester and section.
+- CGPA and attendance statistics.
+- Edit Profile.
+- Change Password.
+- Install App.
+- Class reminders.
+- Assignment reminders.
+- Theme settings.
+- Accent picker.
+- About Developers.
+- About CSE.
+- Sign Out confirmation.
+
+Use the official blue light theme by default.
+
+Preserve the four configurable accent presets:
+
+- Decemd Blue.
+- Royal Violet.
+- Emerald Matrix.
+- Sunset Rose.
+
+SCREEN 20: About CSE, VU
+
+- Department introduction.
+- Overview link.
+- Official department website.
+- Student portal.
+- University homepage.
+- Footer attribution.
+
+Use simple, professional information cards.
+
+SCREEN 21: About Developers
+
+- Three developer profile cards.
+- Profile photos.
+- Names.
+- Roles.
+- Batch and section.
+- Student ID.
+- Website.
+- GitHub.
+- Closing quote.
+
+Do not invent developer information.
+
+Use placeholders until real details are supplied.
+
+SCREEN 22: Admin Terminal
+
+Protected Admin-only screen.
+
+- Admin header.
+- Total Students.
+- Data Usage.
+- User Management.
+- Elevated role holders.
+- Add User Role dialog.
+- Manage All navigation.
+- Setup Chat Sections.
+- System Actions links.
+
+Non-admin users must receive an Access Denied state.
+
+SCREEN 23: Manage Roles
+
+- Role holder list.
+- User identity.
+- Student ID.
+- Current role.
+- Role dropdown.
+- Demote action.
+- Confirmation dialog.
+- Save Changes.
+
+Enforce authorization on the backend.
+
+SCREEN 24: System Actions
+
+- Setup Chat Sections.
+- Database Configuration.
+- Security Protocol.
+- System Audit Logs.
+
+Each action must have an appropriate route, status, or management interface.
+
+Do not create fake database or security controls that pretend to modify the backend.
+
+---
+
+PART 6: GLOBAL AI ASSISTANT
+
+Build the Ask AI bottom-sheet interface.
+
+The sheet should use:
+
+- White background.
+- Rounded top corners.
+- Blue accent header.
+- Clear AI Assistant title.
+- Close button.
+- Clear Chat action.
+- Message history.
+- Quick help actions.
+- Markdown rendering.
+- Code blocks.
+- Copy buttons.
+- Suggested follow-up chips.
+- Loading indicators.
+- Text composer.
+- Image attachments.
+- Voice recording.
+- Video attachments.
+
+Quick help actions:
+
+1. Explain Topic.
+2. Bug Fixer.
+3. Summarize Text.
+4. Translate.
+
+Include the specified voice recording and video processing states.
+
+Use a professional chat interface with comfortable message spacing.
+
+---
+
+PART 7: INTERACTION AND ANIMATION
+
+Use subtle animations.
+
+Recommended durations:
+
+- Button interaction: 120–180ms.
+- Card hover: 180–220ms.
+- Tab transition: 180–250ms.
+- Modal entrance: 220–300ms.
+- Bottom sheet entrance: 250–350ms.
+
+Include:
+
+- Animated counters.
+- Radial progress animations.
+- Next-class countdown.
+- Digital ID flip.
+- Button press feedback.
+- Modal transitions.
+- Tab indicator transitions.
+- Toast animations.
+- Skeleton loading.
+
+Respect reduced-motion accessibility preferences.
+
+Avoid constant bouncing, unnecessary pulsing, and excessive movement.
+
+The app should feel responsive, not distracting.
+
+---
+
+PART 8: FUNCTIONAL REQUIREMENTS
+
+The application supports four user roles:
+
+Student, CR, Club Leader, and Admin.
+
+Implement appropriate role-based access to all pages and actions.
+
+Use real authorization checks for protected operations.
+
+Student:
+
+- Academic tools.
+- Study tools.
+- Routine.
+- Notices.
+- Chat.
+- Clubs.
+- Profile.
+
+CR:
+
+- Section notices.
+- Assignment/Class Test management.
+- Resource management.
+- Relevant editing permissions.
+
+Club Leader:
+
+- Assigned club management.
+- Club details.
+- Club events.
+
+Admin:
+
+- Role management.
+- Club administration.
+- System management.
+- Moderation.
+- Protected actions.
+
+If a backend feature is not configured, use an explicitly labeled demo state.
+
+Do not fabricate successful authentication, AI responses, database writes, or synchronization results.
+
+---
+
+PART 9: TECHNICAL IMPLEMENTATION
+
+Use a maintainable React + TypeScript architecture.
+
+Preferred frontend:
+
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Lucide React icons.
+- Reusable components.
+- Centralized theme tokens.
+- React Router or an equivalent routing solution.
+- Accessible UI primitives.
+- PWA-compatible layout.
+
+If the existing project uses another compatible framework or routing system, inspect it first and preserve its established architecture.
+
+Create a centralized theme configuration.
+
+Example tokens:
+
+:root {
+  --app-bg: #F8FAFF;
+  --surface: #FFFFFF;
+  --surface-soft: #EFF6FF;
+  --primary: #0866F5;
+  --primary-hover: #0755D4;
+  --primary-light: #DBECFF;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --border: #E2E8F0;
+  --border-blue: #D8E8FF;
+  --radius-card: 18px;
+  --radius-button: 14px;
+}
+
+Do not hardcode unrelated blue values across individual components.
+
+Use theme variables consistently.
+
+Preserve compatibility with the dark theme and other accent presets.
+
+Theme and accent preferences should persist across sessions.
+
+---
+
+PART 10: PROFESSIONAL UI/UX QUALITY RULES
+
+Follow these rules strictly.
+
+1. Do not create crowded screens.
+2. Do not use random font sizes.
+3. Do not use inconsistent card radii.
+4. Do not apply gradients everywhere.
+5. Do not make every card look identical.
+6. Do not use unnecessarily tiny text.
+7. Do not add decorative badges without purpose.
+8. Do not overload cards with icons.
+9. Do not use exaggerated shadows.
+10. Do not replace clear labels with ambiguous icons.
+11. Do not use excessive emojis as interface icons.
+12. Do not introduce different color systems on different pages.
+13. Do not allow content to overlap the bottom navigation.
+14. Do not create horizontal scrolling accidentally.
+15. Do not show inaccessible controls as functional.
+16. Do not invent university records, schedules, faculty, or developer details.
+17. Do not remove important features from the original specification.
+18. Do not redesign the five reference screens into unrelated layouts.
+19. Do not prioritize decorative effects over usability.
+20. Do not produce static mockups when functional components can be implemented.
+
+Every page must feel like part of the same Academic X application.
+
+---
+
+PART 11: IMPLEMENTATION WORKFLOW
+
+Do not attempt to generate the entire application as one enormous component.
+
+Use a phased implementation approach.
+
+Phase 1: Design foundation
+
+- Analyze the uploaded reference image.
+- Establish design tokens.
+- Configure typography.
+- Build reusable UI components.
+- Create the responsive app shell.
+- Implement navigation.
+- Configure the Pearl White + Decemd Blue theme.
+
+Phase 2: Screens 01–05
+
+Implement:
+
+1. Splash Screen.
+2. Authentication.
+3. Dashboard.
+4. Class Routine.
+5. Notice Board.
+
+These five screens must closely match the uploaded image while supporting their complete specified content and states.
+
+Phase 3: Screens 06–10
+
+Implement:
+
+6. Attendance Tracker.
+7. CGPA Calculator.
+8. Resource Hub.
+9. Slide Analyzer AI.
+10. Smart Study Suite.
+
+Phase 4: Screens 11–16
+
+Implement:
+
+11. Code Explainer.
+12. LR Cover Maker.
+13. Resume Builder.
+14. Skill Roadmap.
+15. Campus Directory.
+16. Recent Activities.
+
+Phase 5: Screens 17–21
+
+Implement:
+
+17. Club Zone and its nested views.
+18. Chat and Messaging.
+19. Profile and Settings.
+20. About CSE.
+21. About Developers.
+
+Phase 6: Screens 22–24
+
+Implement:
+
+22. Admin Terminal.
+23. Manage Roles.
+24. System Actions.
+
+Phase 7: Global overlays and final integration
+
+Implement and validate:
+
+- Ask AI Assistant.
+- Required modals.
+- Bottom sheets.
+- Notifications.
+- Loading states.
+- Error states.
+- Empty states.
+- Theme persistence.
+- Role-based navigation.
+- Accessibility.
+- Responsive behavior.
+
+For every phase, preserve the established design system.
+
+Do not recreate the theme from scratch.
+
+---
+
+PART 12: FINAL INSTRUCTIONS
+
+The uploaded light-blue reference image is the official visual design direction.
+
+The third screen, Dashboard, is the most important reference for the overall application design language.
+
+Use its:
+
+- Background colors.
+- Card treatment.
+- Blue accent.
+- Typography hierarchy.
+- Spacing.
+- Navigation style.
+- Rounded components.
+- Icon treatment.
+- Soft shadows.
+- Clean academic presentation.
+
+Apply these principles to every other screen.
+
+However, adapt layouts to the content of each page.
+
+A chat screen should behave like a messaging application.
+
+A PDF maker should behave like a document editor.
+
+A CGPA calculator should behave like a calculation tool.
+
+An Admin Terminal should behave like a management interface.
+
+They must share the same design system without being forced into identical layouts.
+
+Start by analyzing the reference image, establishing the design system, and implementing Screens 01–05 with reusable components.
+
+Make the screens navigable and interactive.
+
+Preserve the architecture for the remaining 19 screens.
+
+Do not claim backend functionality is complete unless it has actually been implemented and verified.
+
+After completing Phase 2, report the files changed, components created, working interactions, remaining integrations, and any unresolved issues.
+
+The final goal is a complete, cohesive, professional Academic X v2.0 application with the Pearl White + Decemd Blue design across all 24 screens and their related interfaces.

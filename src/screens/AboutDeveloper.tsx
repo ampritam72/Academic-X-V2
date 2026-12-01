@@ -1,0 +1,159 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { ChevronLeft, Code, Github, Globe, Award } from 'lucide-react';
+
+interface AboutDeveloperProps {
+  onBack: () => void;
+}
+
+const DEVELOPERS = [
+  {
+    name: 'Abir Mahmud Pritam',
+    role: 'Project Lead, UI/UX Design, Backend & Firebase, AI Integration',
+    batch: '32nd',
+    section: 'B',
+    studentId: '231311070',
+    imageUrl: '/assets/images/profile.png',
+    website: 'https://portfolio-six-psi-d1i7n9gk5l.vercel.app/',
+    github: 'https://github.com/ampritam72',
+  },
+  {
+    name: 'Ahnaf Shakil',
+    role: 'App Logic & Frontend Components',
+    batch: '32nd',
+    section: 'B',
+    studentId: '231311060',
+    imageUrl: '/assets/images/ahnaf.jpeg',
+    website: '#',
+    github: '#',
+  },
+  {
+    name: 'Samiha Farjana',
+    role: 'Documentation & Testing',
+    batch: '32nd',
+    section: 'A',
+    studentId: '231311023',
+    imageUrl: '/assets/images/samiha.jpeg',
+    website: '#',
+    github: '#',
+  },
+];
+
+export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
+  return (
+    <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
+      <header className="px-5 safe-top-header clay-header flex items-center gap-3.5">
+        <button
+          onClick={onBack}
+          className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform"
+        >
+          <ChevronLeft size={20} />
+        </button>
+        <div>
+          <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">About Developers</h1>
+          <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">Academic X Engineering Team</p>
+        </div>
+      </header>
+
+      <div className="p-5 space-y-5">
+        {DEVELOPERS.map((dev, idx) => (
+          <div
+            key={idx}
+            className="clay-glass clay-hover rounded-[24px] p-6 flex flex-col items-center relative overflow-hidden"
+          >
+            <div className="absolute top-0 left-0 w-full h-20 bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] opacity-15" />
+
+            <div className="relative mb-4 mt-2">
+              <div className="w-26 h-26 rounded-full border-4 border-white dark:border-[#1E2E52] shadow-lg overflow-hidden relative z-10">
+                <img
+                  src={dev.imageUrl}
+                  alt={dev.name}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src =
+                      'https://api.dicebear.com/7.x/avataaars/svg?seed=' + encodeURIComponent(dev.name);
+                  }}
+                />
+              </div>
+              <div className="absolute -bottom-1 -right-1 w-9 h-9 bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] rounded-[12px] flex items-center justify-center text-white shadow-md border-2 border-white dark:border-slate-900 z-20">
+                <Code size={15} />
+              </div>
+            </div>
+
+            <h2 className="text-lg font-extrabold text-[#0F172A] dark:text-slate-100 mb-1 text-center">{dev.name}</h2>
+            <p className="text-xs font-bold text-[#1A64F0] dark:text-[#60A5FA] mb-5 text-center px-2 leading-relaxed">
+              {dev.role}
+            </p>
+
+            <div className="grid grid-cols-2 gap-3 w-full mb-4">
+              <div className="bg-[#EBF3FF]/70 dark:bg-slate-800/60 border border-[#D4E4FC]/70 dark:border-slate-700 p-3 rounded-[14px] text-center">
+                <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mb-0.5">Batch</p>
+                <p className="text-sm font-extrabold text-[#0F172A] dark:text-slate-200">{dev.batch}</p>
+              </div>
+              <div className="bg-[#EBF3FF]/70 dark:bg-slate-800/60 border border-[#D4E4FC]/70 dark:border-slate-700 p-3 rounded-[14px] text-center">
+                <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mb-0.5">Section</p>
+                <p className="text-sm font-extrabold text-[#0F172A] dark:text-slate-200">{dev.section}</p>
+              </div>
+            </div>
+
+            <div className="space-y-3 w-full">
+              <div className="bg-[#EBF3FF]/70 dark:bg-slate-800/60 p-3.5 rounded-[14px] border border-[#D4E4FC]/70 dark:border-slate-700 flex items-center gap-3">
+                <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#D4E4FC] clay-icon-well rounded-[12px] flex items-center justify-center text-[#1A64F0]">
+                  <Award size={19} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider">Student ID</p>
+                  <p className="text-sm font-mono font-extrabold text-[#0F172A] dark:text-slate-200">{dev.studentId}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {dev.website !== '#' ? (
+                  <a
+                    href={dev.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="clay-glass clay-hover p-3 rounded-[14px] flex items-center justify-center gap-2 text-[#1A64F0] dark:text-[#60A5FA]"
+                  >
+                    <Globe size={17} />
+                    <span className="text-xs font-bold">Website</span>
+                  </a>
+                ) : (
+                  <div className="bg-[#EDF3FC]/70 dark:bg-slate-800/50 p-3 rounded-[14px] border border-[#DCE8FA]/60 dark:border-[#1E2E52] flex items-center justify-center gap-2 text-[#64748B] opacity-75">
+                    <Globe size={16} />
+                    <span className="text-[11px] font-bold">Website Soon</span>
+                  </div>
+                )}
+                {dev.github !== '#' ? (
+                  <a
+                    href={dev.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="clay-glass clay-hover p-3 rounded-[14px] flex items-center justify-center gap-2 text-[#0F172A] dark:text-slate-200"
+                  >
+                    <Github size={17} />
+                    <span className="text-xs font-bold">GitHub</span>
+                  </a>
+                ) : (
+                  <div className="bg-[#EDF3FC]/70 dark:bg-slate-800/50 p-3 rounded-[14px] border border-[#DCE8FA]/60 dark:border-[#1E2E52] flex items-center justify-center gap-2 text-[#64748B] opacity-75">
+                    <Github size={16} />
+                    <span className="text-[11px] font-bold">GitHub Soon</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+
+        <div className="clay-glass rounded-[20px] p-5 border border-[#D4E4FC] dark:border-[#1E2E52]">
+          <p className="text-xs text-[#1A64F0] dark:text-[#60A5FA] font-bold leading-relaxed italic text-center">
+            &quot;Coding dreams into reality to empower the students of Varendra University.&quot;
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

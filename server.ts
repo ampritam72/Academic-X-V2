@@ -1,0 +1,621 @@
+import express, { Request, Response, NextFunction } from 'express';
+import http from 'http';
+import path from 'path';
+import crypto from 'crypto';
+import dotenv from 'dotenv';
+import { createServer as createViteServer } from 'vite';
+import { GoogleGenAI } from '@google/genai';
+import firebaseConfig from './firebase-applet-config.json';
+import {
+  SlidingWindowRateLimiter,
+  VerifiedAuthUser,
+  validateAiPayload,
+  validateRoutineQuery,
+  verifyFirebaseIdToken,
+} from './server/security.ts';
+
+dotenv.config();
+
+interface RequestWithContext extends Request {
+  requestId?: string;
+  authUser?: VerifiedAuthUser;
+}
+
+const PORT = Number(process.env.PORT) || 3000;
+const FIREBASE_WEB_API_KEY = firebaseConfig.apiKey;
+const GEMINI_PRIMARY_MODEL = 'gemini-4-hydrogen';
+const GEMINI_FALLBACK_MODEL = 'gemini-4-argon';
+const GROQ_PRIMARY_MODEL = 'llama-3.3-70b-versatile';
+const GROQ_VISION_MODEL = 'llama-3.2-11b-vision-preview';
+const GROQ_FALLBACK_MODEL = 'llama-3.1-8b-instant';
+
+const DEFAULT_ROUTINE_SHEET_ID = '1Sdmr60rcZeBCa2ofswUr9mxIreIj71W9HYM1RRhvfMM';
+const APPROVED_ROUTINE_SHEET_IDS = new Set([DEFAULT_ROUTINE_SHEET_ID]);
+const APPROVED_SHEET_NAMES = new Set([
+  '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', 'teachers',
+]);
+
+const aiUserLimiter = new SlidingWindowRateLimiter(20, 5 * 60 * 1000);
+const aiIpLimiter = new SlidingWindowRateLimiter(35, 5 * 60 * 1000);
+const routineLimiter = new SlidingWindowRateLimiter(60, 5 * 60 * 1000);
+
+function getClientIp(req: Request): string {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim();
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
+function logEvent(level: 'info' | 'warn' | 'error', event: string, meta: Record<string, unknown>) {
+  const payload = {
+    ts: new Date().toISOString(),
+    level,
+    event,
+    ...meta,
+  };
+  if (level === 'error') {
+    console.error(JSON.stringify(payload));
+  } else if (level === 'warn') {
+    console.warn(JSON.stringify(payload));
+  } else {
+    console.log(JSON.stringify(payload));
+  }
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+  parentSignal?: AbortSignal
+): Promise<globalThis.Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error('UPSTREAM_TIMEOUT')), timeoutMs);
+  const onParentAbort = () => controller.abort(parentSignal?.reason || new Error('CLIENT_ABORTED'));
+
+  if (parentSignal) {
+    if (parentSignal.aborted) {
+      clearTimeout(timer);
+      throw new Error('CLIENT_ABORTED');
+    }
+    parentSignal.addEventListener('abort', onParentAbort, { once: true });
+  }
+
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    if (parentSignal) {
+      parentSignal.removeEventListener('abort', onParentAbort);
+    }
+  }
+}
+
+async function startServer() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  logEvent('info', 'server_config_checked', {
+    nodeEnv: process.env.NODE_ENV || 'development',
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    groqConfigured: Boolean(process.env.GROQ_API_KEY),
+    projectId: firebaseConfig.projectId,
+  });
+
+  // Request ID & structured API access log
+  app.use((req: RequestWithContext, res: Response, next: NextFunction) => {
+    const reqId = (req.headers['x-request-id'] as string) || crypto.randomUUID();
+    req.requestId = reqId;
+    res.setHeader('X-Request-Id', reqId);
+
+    const start = Date.now();
+    res.on('finish', () => {
+      if (req.path.startsWith('/api/')) {
+        logEvent('info', 'api_request', {
+          requestId: reqId,
+          method: req.method,
+          path: req.path,
+          status: res.statusCode,
+          durationMs: Date.now() - start,
+          uid: req.authUser?.uid || null,
+        });
+      }
+    });
+    next();
+  });
+
+  // Strict JSON payload size (6 MB covers up to 4 MB binary image base64-encoded + prompt)
+  app.use(express.json({ limit: '6mb' }));
+
+  // Health Endpoint
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.json({
+      status: 'ok',
+      uptimeSeconds: Math.round(process.uptime()),
+      environment: process.env.NODE_ENV || 'development',
+      services: {
+        geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+        groqConfigured: Boolean(process.env.GROQ_API_KEY),
+      },
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Student ID Password Login (temporarily disabled while backend service-account secrets are removed)
+  app.post('/api/auth/student-login', (req: RequestWithContext, res: Response) => {
+    const requestId = req.requestId || 'unknown';
+    return res.status(501).json({
+      code: 'STUDENT_ID_LOGIN_DISABLED',
+      error: 'Student ID password sign-in is disabled for now. Please sign in with Email or Google.',
+      requestId,
+    });
+  });
+
+  // Protected AI Endpoint (Firebase ID token required + rate limiting + strict validation)
+  app.post('/api/ai', async (req: RequestWithContext, res: Response) => {
+    const requestId = req.requestId || 'unknown';
+    const ip = getClientIp(req);
+
+    const authUser = await verifyFirebaseIdToken(req.headers.authorization, FIREBASE_WEB_API_KEY);
+    if (!authUser) {
+      return res.status(401).json({
+        code: 'UNAUTHORIZED',
+        error: 'Authentication is required to use AI study tools.',
+        requestId,
+      });
+    }
+    req.authUser = authUser;
+
+    const userLimit = aiUserLimiter.consume(authUser.uid);
+    const ipLimit = aiIpLimiter.consume(ip);
+    if (!userLimit.allowed || !ipLimit.allowed) {
+      const retryAfter = Math.max(userLimit.retryAfterSeconds, ipLimit.retryAfterSeconds);
+      res.setHeader('Retry-After', String(retryAfter));
+      return res.status(429).json({
+        code: 'AI_RATE_LIMITED',
+        error: 'AI request quota reached temporarily. Please wait a short moment before retrying.',
+        requestId,
+      });
+    }
+
+    const validation = validateAiPayload(req.body);
+    if ('error' in validation) {
+      return res.status(validation.status).json({
+        code: validation.code,
+        error: validation.error,
+        requestId,
+      });
+    }
+
+    const { prompt, history, image } = validation.data;
+
+    const geminiKey = process.env.GEMINI_API_KEY || '';
+    const groqKey = process.env.GROQ_API_KEY || '';
+    if (!geminiKey && !groqKey) {
+      return res.status(503).json({
+        code: 'AI_NOT_CONFIGURED',
+        error: 'AI service credentials are not configured on the server.',
+        requestId,
+      });
+    }
+
+    const requestAbortController = new AbortController();
+    const timeoutTimer = setTimeout(() => {
+      requestAbortController.abort(new Error('AI_TIMEOUT'));
+    }, 25000);
+    const onClose = () => requestAbortController.abort(new Error('CLIENT_DISCONNECTED'));
+    res.on('close', onClose);
+
+    try {
+      // 1. Primary: Gemini via @google/genai
+      if (geminiKey) {
+        try {
+          const ai = new GoogleGenAI({
+            apiKey: geminiKey,
+            httpOptions: {
+              headers: {
+                'User-Agent': 'aistudio-build',
+              },
+            },
+          });
+
+          const buildContents = () => {
+            const items = history.map((msg) => ({
+              role: msg.role,
+              parts: msg.parts,
+            }));
+
+            if (image) {
+              items.push({
+                role: 'user',
+                parts: [
+                  {
+                    inlineData: {
+                      mimeType: image.mimeType,
+                      data: image.base64Data,
+                    },
+                  } as any,
+                  { text: prompt || 'Please analyze this image.' },
+                ],
+              });
+            } else if (prompt) {
+              items.push({
+                role: 'user',
+                parts: [{ text: prompt }],
+              });
+            }
+            return items;
+          };
+
+          const callGeminiModel = async (modelName: string) => {
+            if (requestAbortController.signal.aborted) {
+              throw new Error('AI_ABORTED');
+            }
+            return ai.models.generateContent({
+              model: modelName,
+              contents: buildContents(),
+              config: {
+                systemInstruction:
+                  'You are Academic X AI Assistant. Provide accurate, logically rigorous academic answers formatted cleanly in Markdown. Avoid hallucinations.',
+              },
+            });
+          };
+
+          let geminiResponse;
+          try {
+            geminiResponse = await callGeminiModel(GEMINI_PRIMARY_MODEL);
+          } catch (primaryErr: any) {
+            logEvent('warn', 'gemini_primary_fallback', {
+              requestId,
+              primaryModel: GEMINI_PRIMARY_MODEL,
+              fallbackModel: GEMINI_FALLBACK_MODEL,
+              reason: primaryErr?.message || 'primary_failed',
+            });
+            geminiResponse = await callGeminiModel(GEMINI_FALLBACK_MODEL);
+          }
+
+          const text = geminiResponse.text || '';
+          if (text.trim()) {
+            return res.json({ text });
+          }
+        } catch (geminiErr: any) {
+          logEvent('warn', 'gemini_provider_failed', {
+            requestId,
+            reason: geminiErr?.message || 'gemini_failed',
+          });
+          if (!groqKey) {
+            return res.status(502).json({
+              code: 'AI_PROVIDER_ERROR',
+              error: 'AI service could not complete this request right now.',
+              requestId,
+            });
+          }
+        }
+      }
+
+      // 2. Fallback: Groq / Llama (when configured)
+      if (!groqKey) {
+        return res.status(503).json({
+          code: 'AI_PROVIDER_UNAVAILABLE',
+          error: 'No fallback AI provider is configured.',
+          requestId,
+        });
+      }
+
+      const groqMessages: Array<{ role: string; content: unknown }> = [
+        {
+          role: 'system',
+          content:
+            'You are Academic X AI Assistant. Provide detailed, accurate academic answers in structured Markdown.',
+        },
+        ...history.map((m) => ({
+          role: m.role === 'model' ? 'assistant' : 'user',
+          content: m.parts[0]?.text || '',
+        })),
+      ];
+
+      if (image) {
+        const visionMessages = [
+          ...groqMessages,
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt || 'Analyze this image.' },
+              {
+                type: 'image_url',
+                image_url: { url: `data:${image.mimeType};base64,${image.base64Data}` },
+              },
+            ],
+          },
+        ];
+
+        const visionResp = await fetchWithTimeout(
+          'https://api.groq.com/openai/v1/chat/completions',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${groqKey}`,
+            },
+            body: JSON.stringify({
+              model: GROQ_VISION_MODEL,
+              messages: visionMessages,
+              temperature: 0.4,
+              max_tokens: 1536,
+            }),
+          },
+          20000,
+          requestAbortController.signal
+        );
+
+        if (visionResp.ok) {
+          const data = (await visionResp.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const text = data.choices?.[0]?.message?.content || '';
+          if (text.trim()) return res.json({ text });
+        }
+      }
+
+      const textMessages = [...groqMessages];
+      if (prompt) {
+        textMessages.push({ role: 'user', content: prompt });
+      }
+
+      const callGroqText = async (modelName: string) =>
+        fetchWithTimeout(
+          'https://api.groq.com/openai/v1/chat/completions',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${groqKey}`,
+            },
+            body: JSON.stringify({
+              model: modelName,
+              messages: textMessages,
+              temperature: 0.4,
+              max_tokens: 1536,
+            }),
+          },
+          20000,
+          requestAbortController.signal
+        );
+
+      let groqResp = await callGroqText(GROQ_PRIMARY_MODEL);
+      if (!groqResp.ok) {
+        logEvent('warn', 'groq_primary_fallback', {
+          requestId,
+          status: groqResp.status,
+          fallbackModel: GROQ_FALLBACK_MODEL,
+        });
+        groqResp = await callGroqText(GROQ_FALLBACK_MODEL);
+      }
+
+      if (!groqResp.ok) {
+        return res.status(502).json({
+          code: 'AI_PROVIDER_ERROR',
+          error: 'AI provider returned an error while processing your request.',
+          requestId,
+        });
+      }
+
+      const data = (await groqResp.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const text = data.choices?.[0]?.message?.content || '';
+      if (!text.trim()) {
+        return res.status(502).json({
+          code: 'EMPTY_AI_RESPONSE',
+          error: 'AI provider returned an empty response.',
+          requestId,
+        });
+      }
+
+      return res.json({ text });
+    } catch (err: any) {
+      if (res.headersSent || res.writableEnded) return;
+      const isTimeout = err?.message === 'AI_TIMEOUT' || err?.message === 'UPSTREAM_TIMEOUT';
+      logEvent('error', 'ai_proxy_exception', {
+        requestId,
+        isTimeout,
+        message: err?.message || 'unknown',
+      });
+      return res.status(isTimeout ? 504 : 502).json({
+        code: isTimeout ? 'AI_TIMEOUT' : 'AI_PROXY_ERROR',
+        error: isTimeout
+          ? 'The AI request timed out. Please try a shorter prompt.'
+          : 'Failed to generate AI response.',
+        requestId,
+      });
+    } finally {
+      clearTimeout(timeoutTimer);
+      res.off('close', onClose);
+    }
+  });
+
+  // Secured Google Sheets Routine Proxy (strict SSRF allowlist + timeout + response validation)
+  app.get('/api/routine', async (req: RequestWithContext, res: Response) => {
+    const requestId = req.requestId || 'unknown';
+    const ip = getClientIp(req);
+
+    const rate = routineLimiter.consume(ip);
+    if (!rate.allowed) {
+      res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+      return res.status(429).json({
+        code: 'ROUTINE_RATE_LIMITED',
+        error: 'Too many routine sync requests. Please wait a moment.',
+        requestId,
+      });
+    }
+
+    const validation = validateRoutineQuery(
+      req.query.sheet_ID,
+      req.query.sheetName,
+      APPROVED_ROUTINE_SHEET_IDS,
+      APPROVED_SHEET_NAMES
+    );
+    if ('error' in validation) {
+      return res.status(validation.status).json({
+        code: validation.code,
+        error: validation.error,
+        requestId,
+      });
+    }
+
+    const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(
+      validation.sheetId
+    )}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(validation.sheetName)}`;
+
+    try {
+      const response = await fetchWithTimeout(url, { method: 'GET' }, 10000);
+      if (!response.ok) {
+        return res.status(502).json({
+          code: 'ROUTINE_UPSTREAM_ERROR',
+          error: `Routine source is temporarily unavailable (HTTP ${response.status}).`,
+          requestId,
+        });
+      }
+
+      const text = await response.text();
+      if (!text.includes('google.visualization.Query.setResponse') || !text.includes('"table"')) {
+        return res.status(502).json({
+          code: 'INVALID_ROUTINE_FORMAT',
+          error: 'Routine source returned an unexpected response format.',
+          requestId,
+        });
+      }
+
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      return res.send(text);
+    } catch (err: any) {
+      const isTimeout = err?.message === 'UPSTREAM_TIMEOUT';
+      logEvent('error', 'routine_fetch_failed', { requestId, isTimeout, message: err?.message });
+      return res.status(isTimeout ? 504 : 502).json({
+        code: isTimeout ? 'ROUTINE_TIMEOUT' : 'ROUTINE_FETCH_FAILED',
+        error: isTimeout
+          ? 'Routine sync timed out. Falling back to cached schedule if available.'
+          : 'Unable to fetch live routine from university source.',
+        requestId,
+      });
+    }
+  });
+
+  // Reject unmatched /api/* with JSON 404 before Vite SPA fallback
+  app.all('/api/*', (req: RequestWithContext, res: Response) => {
+    res.status(404).json({
+      code: 'API_NOT_FOUND',
+      error: `Endpoint ${req.method} ${req.path} does not exist.`,
+      requestId: req.requestId || 'unknown',
+    });
+  });
+
+  const httpServer = http.createServer(app);
+  let viteServerInstance: Awaited<ReturnType<typeof createViteServer>> | null = null;
+
+  if (process.env.NODE_ENV !== 'production') {
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
+    viteServerInstance = await createViteServer({
+      server: {
+        middlewareMode: true,
+        hmr: hmrDisabled ? false : { server: httpServer },
+        watch: { ignored: ['**/*'] },
+      },
+      appType: 'spa',
+    });
+
+    if (hmrDisabled) {
+      app.get('/@vite/client', async (_req: Request, res: Response, next: NextFunction) => {
+        try {
+          const transformed = await viteServerInstance!.transformRequest('/@vite/client');
+          if (!transformed?.code) return next();
+          const safeCode = transformed.code
+            .replace(
+              'transport.connect(createHMRHandler(handleMessage));',
+              '/* HMR WebSocket disabled via DISABLE_HMR=true */'
+            )
+            .replace(
+              'ws.send(JSON.stringify(data));',
+              'if (ws && ws.readyState === 1) { ws.send(JSON.stringify(data)); }'
+            )
+            .replace(
+              'throw new Error("send was called before connect");',
+              'return;'
+            );
+          res.status(200);
+          res.setHeader('Content-Type', 'text/javascript');
+          res.setHeader('Cache-Control', 'no-cache');
+          return res.send(safeCode);
+        } catch {
+          return next();
+        }
+      });
+    }
+
+    app.use(viteServerInstance.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (_req: Request, res: Response) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  // Centralized error handler (JSON body parse errors, payload-too-large, unexpected runtime faults)
+  app.use((err: any, req: RequestWithContext, res: Response, _next: NextFunction) => {
+    const requestId = req.requestId || 'unknown';
+    if (res.headersSent) return;
+
+    if (err?.type === 'entity.too.large' || err?.status === 413) {
+      return res.status(413).json({
+        code: 'PAYLOAD_TOO_LARGE',
+        error: 'Request payload exceeds the 6 MB maximum limit.',
+        requestId,
+      });
+    }
+
+    if (err instanceof SyntaxError && 'body' in err) {
+      return res.status(400).json({
+        code: 'MALFORMED_JSON',
+        error: 'Invalid JSON request body.',
+        requestId,
+      });
+    }
+
+    logEvent('error', 'unhandled_express_error', {
+      requestId,
+      path: req.path,
+      message: err?.message || 'Internal error',
+    });
+    return res.status(500).json({
+      code: 'INTERNAL_SERVER_ERROR',
+      error: 'An unexpected server error occurred.',
+      requestId,
+    });
+  });
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
+    logEvent('info', 'server_listening', { port: PORT });
+  });
+
+  const shutdown = async (signal: string) => {
+    logEvent('info', 'server_shutting_down', { signal });
+    try {
+      if (viteServerInstance) {
+        await viteServerInstance.close();
+      }
+      httpServer.close(() => {
+        process.exit(0);
+      });
+      setTimeout(() => process.exit(0), 3000).unref();
+    } catch {
+      process.exit(1);
+    }
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+startServer();

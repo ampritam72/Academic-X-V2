@@ -1,0 +1,308 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { getTodayRoutine } from './routineService';
+import { collection, getDocs, limit, query, where } from 'firebase/firestore';
+import { auth, db } from '../lib/firebase';
+import { loadUserCompletionsMap } from '../lib/directoryCache';
+import { getDhakaNowParts, normalizeSection, normalizeSemester } from '../utils/academicUtils';
+import type { UnifiedCalendarEvent } from '../types/calendar';
+import { EVENT_CATEGORY_META } from '../types/calendar';
+import { formatTime12h, getReminderTriggerEpochMs } from '../utils/calendarDateUtils';
+import { showToast } from '../components/Toast';
+
+let classCheckInterval: ReturnType<typeof setInterval> | null = null;
+let lastDeadlineCheck = 0;
+
+function readSettings(): { classReminders: boolean; deadlineReminders: boolean } {
+  try {
+    const settingsStr = localStorage.getItem('userSettings');
+    if (!settingsStr) return { classReminders: true, deadlineReminders: true };
+    const parsed = JSON.parse(settingsStr);
+    return {
+      classReminders: parsed.classReminders !== false,
+      deadlineReminders: parsed.deadlineReminders !== false,
+    };
+  } catch {
+    return { classReminders: true, deadlineReminders: true };
+  }
+}
+
+export async function requestNotificationPermission(): Promise<boolean> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return false;
+  if (Notification.permission === 'granted') return true;
+  if (Notification.permission !== 'denied') {
+    const permission = await Notification.requestPermission();
+    return permission === 'granted';
+  }
+  return false;
+}
+
+export function showNotification(title: string, options?: NotificationOptions): void {
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (Notification.permission === 'granted') {
+    new Notification(title, {
+      icon: '/assets/images/logo.png',
+      ...options,
+    });
+  }
+}
+
+function parseStartMinutes(timeStr: string): number | null {
+  if (!timeStr || timeStr.toUpperCase() === 'TBA') return null;
+  const match = timeStr.trim().toUpperCase().match(/(\d{1,2})[:.](\d{2})\s*(AM|PM)?/);
+  if (!match) return null;
+  let hours = parseInt(match[1], 10);
+  const mins = parseInt(match[2], 10);
+  const modifier = match[3] || '';
+  if (hours === 12 && modifier === 'AM') hours = 0;
+  else if (hours < 12 && modifier === 'PM') hours += 12;
+  else if (!modifier && hours >= 1 && hours <= 6) hours += 12;
+  return hours * 60 + mins;
+}
+
+function cleanupOldDeadlineNotifications(todayStr: string, tomorrowStr: string) {
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('notified-deadline-') && !k.endsWith(`-${todayStr}`) && !k.endsWith(`-${tomorrowStr}`)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/**
+ * Checks assignments/CTs due tomorrow (Asia/Dhaka date) and skips items completed by the current student.
+ */
+export async function checkUpcomingDeadlines(userContext?: { semester?: string; section?: string }) {
+  const currentUser = auth.currentUser;
+  if (!currentUser) return;
+
+  const settings = readSettings();
+  if (!settings.deadlineReminders) return;
+
+  try {
+    const { dateStr, tomorrowStr } = getDhakaNowParts();
+    cleanupOldDeadlineNotifications(dateStr, tomorrowStr);
+
+    const userSem = normalizeSemester(userContext?.semester || '');
+    const userSec = normalizeSection(userContext?.section || '');
+
+    const q = query(
+      collection(db, 'assignments'),
+      where('deadline', '==', tomorrowStr),
+      limit(25)
+    );
+    const querySnapshot = await getDocs(q);
+    if (querySnapshot.empty) return;
+
+    const matchingDocs = querySnapshot.docs.filter((docSnap) => {
+      const data = docSnap.data();
+      if (data.status === 'done') return false;
+      if (data.section && userSec && normalizeSection(data.section) !== userSec) return false;
+      if (data.semester && userSem && normalizeSemester(data.semester) !== userSem) return false;
+      return true;
+    });
+    if (matchingDocs.length === 0) return;
+
+    const completionsMap = await loadUserCompletionsMap(
+      currentUser.uid,
+      matchingDocs.map((d) => d.id)
+    );
+
+    for (const docSnap of matchingDocs) {
+      const data = docSnap.data();
+      const isCompletedByMe =
+        completionsMap[docSnap.id] !== undefined
+          ? Boolean(completionsMap[docSnap.id])
+          : Array.isArray(data.completedBy) && data.completedBy.includes(currentUser.uid);
+
+      if (isCompletedByMe) continue;
+
+      const typeLabel = data.type === 'ct' ? 'Class Test (CT)' : 'Assignment';
+      const notifiedKey = `notified-deadline-${currentUser.uid}-${docSnap.id}-${tomorrowStr}`;
+
+      if (!localStorage.getItem(notifiedKey)) {
+        showNotification(`Upcoming ${typeLabel}!`, {
+          body: `1 day left! "${data.title}" for ${data.course} is due tomorrow (${data.deadline}).`,
+        });
+        localStorage.setItem(notifiedKey, 'true');
+      }
+    }
+  } catch (error) {
+    console.error('Error checking upcoming deadlines:', error);
+  }
+}
+
+/**
+ * Starts active-app reminder loop (15-minute window before classes in Asia/Dhaka + 30-min deadline check).
+ * Note: Web intervals fire while the app tab/PWA is active; true closed-app push requires VAPID Web Push.
+ */
+export function startClassReminderService(userContext?: { semester?: string; section?: string }) {
+  if (classCheckInterval) {
+    clearInterval(classCheckInterval);
+    classCheckInterval = null;
+  }
+
+  const runClassCheck = () => {
+    const settings = readSettings();
+    if (!settings.classReminders) return;
+
+    const semester = normalizeSemester(userContext?.semester || localStorage.getItem('userSemester') || '');
+    const section = normalizeSection(userContext?.section || localStorage.getItem('userSection') || '');
+    if (!semester || !section) return;
+
+    const todayClasses = getTodayRoutine(semester, section);
+    if (!todayClasses || todayClasses.length === 0) return;
+
+    const { dateStr, totalMinutes } = getDhakaNowParts();
+
+    for (const cls of todayClasses) {
+      const startMins = parseStartMinutes(cls.time);
+      if (startMins === null) continue;
+      const diffMinutes = startMins - totalMinutes;
+
+      // Bounded 15-minute window (1..15 min before class) so 60s interval drift never misses 15m notice
+      if (diffMinutes > 0 && diffMinutes <= 15) {
+        const notifiedKey = `notified-class-${dateStr}-${cls.code}-${cls.time}`;
+        if (!sessionStorage.getItem(notifiedKey)) {
+          showNotification('Class Reminder (15 min)', {
+            body: `${cls.title || cls.code} starts in ${diffMinutes} min at Room ${cls.room}.`,
+          });
+          sessionStorage.setItem(notifiedKey, 'true');
+        }
+      }
+    }
+  };
+
+  runClassCheck();
+  checkUpcomingDeadlines(userContext);
+  lastDeadlineCheck = Date.now();
+
+  classCheckInterval = setInterval(() => {
+    runClassCheck();
+    const nowTime = Date.now();
+    if (nowTime - lastDeadlineCheck > 30 * 60 * 1000) {
+      lastDeadlineCheck = nowTime;
+      checkUpcomingDeadlines(userContext);
+    }
+  }, 60000);
+}
+
+export function stopClassReminderService() {
+  if (classCheckInterval) {
+    clearInterval(classCheckInterval);
+    classCheckInterval = null;
+  }
+}
+
+export function notifyNewNotice(title: string, body: string) {
+  const settings = readSettings();
+  if (!settings.deadlineReminders && !settings.classReminders) return;
+  showNotification('New Notice: ' + title, { body });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Calendar Schedule Event Reminders (Active-PWA / In-Session Scheduler)      */
+/* -------------------------------------------------------------------------- */
+
+let calendarReminderTimer: ReturnType<typeof setInterval> | null = null;
+let activeCalendarEventsRef: UnifiedCalendarEvent[] = [];
+
+function getCalendarNotifiedKey(evt: UnifiedCalendarEvent): string {
+  return `notified-cal-${evt.id}-${evt.date}-${evt.startTime || 'allday'}-${evt.reminder}`;
+}
+
+function cleanupOldCalendarReminderKeys(validKeys: Set<string>) {
+  try {
+    const toRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('notified-cal-') && !validKeys.has(k)) {
+        toRemove.push(k);
+      }
+    }
+    toRemove.slice(0, 60).forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore storage quota/privacy mode errors
+  }
+}
+
+function evaluateCalendarReminders() {
+  const settings = readSettings();
+  if (!settings.deadlineReminders && !settings.classReminders) return;
+
+  const now = Date.now();
+  const LOOKBACK_WINDOW_MS = 3 * 60 * 1000; // 3-minute tolerance for timer jitter
+
+  for (const evt of activeCalendarEventsRef) {
+    // Routine classes & NoticeBoard deadlines are already handled by startClassReminderService;
+    // handle personal & section_official reminders here to avoid duplicate notifications.
+    if (evt.source === 'routine' || evt.source === 'notice') continue;
+    if (evt.completed || evt.reminder === 'none') continue;
+
+    const triggerMs = getReminderTriggerEpochMs(evt.date, evt.startTime, evt.allDay, evt.reminder);
+    if (triggerMs === null) continue;
+
+    const delta = now - triggerMs;
+    if (delta >= 0 && delta <= LOOKBACK_WINDOW_MS) {
+      const key = getCalendarNotifiedKey(evt);
+      try {
+        if (localStorage.getItem(key)) continue;
+        localStorage.setItem(key, String(now));
+      } catch {
+        continue;
+      }
+
+      const categoryLabel = EVENT_CATEGORY_META[evt.type].label;
+      const timeLabel = evt.allDay ? 'All Day' : formatTime12h(evt.startTime) || 'Scheduled';
+      const body = [evt.course, timeLabel, evt.room ? `Room ${evt.room}` : '']
+        .filter(Boolean)
+        .join(' · ');
+
+      showNotification(`${categoryLabel} Reminder: ${evt.title}`, {
+        body: body || `Scheduled for ${evt.date}`,
+        tag: key,
+      });
+      showToast(`Reminder: ${evt.title}${body ? ` (${body})` : ''}`, 'info');
+    }
+  }
+}
+
+/**
+ * Keeps in-session calendar event reminders synchronized with live CalendarContext state.
+ * Note: Web timers only execute while the PWA/tab is active; closed-app push notifications
+ * require a server-side Web Push / FCM backend.
+ */
+export function syncCalendarEventReminders(events: UnifiedCalendarEvent[]) {
+  activeCalendarEventsRef = events;
+
+  const validKeys = new Set(
+    events
+      .filter((e) => e.source !== 'routine' && e.source !== 'notice' && e.reminder !== 'none')
+      .map(getCalendarNotifiedKey)
+  );
+  cleanupOldCalendarReminderKeys(validKeys);
+
+  evaluateCalendarReminders();
+
+  if (!calendarReminderTimer) {
+    calendarReminderTimer = setInterval(evaluateCalendarReminders, 30000);
+  }
+}
+
+export function stopCalendarEventReminders() {
+  activeCalendarEventsRef = [];
+  if (calendarReminderTimer) {
+    clearInterval(calendarReminderTimer);
+    calendarReminderTimer = null;
+  }
+}
+
