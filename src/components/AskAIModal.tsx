@@ -97,28 +97,13 @@ const ACTION_CARDS: ActionCardItem[] = [
 
 const MAX_VIDEO_FILE_BYTES = 50 * 1024 * 1024; // 50 MB client validation limit
 
-function AcademicStarEmblem({ size = 34 }: { size?: number }) {
+function XyraAILogo({ className = 'w-full h-full' }: { className?: string }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 36 36"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="axAiStarGrad" x1="6" y1="6" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="55%" stopColor="#DCEBFF" />
-          <stop offset="100%" stopColor="#93C5FD" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M18 3.5C18.95 11.75 24.25 17.05 32.5 18C24.25 18.95 18.95 24.25 18 32.5C17.05 24.25 11.75 18.95 3.5 18C11.75 17.05 17.05 11.75 18 3.5Z"
-        fill="url(#axAiStarGrad)"
-      />
-    </svg>
+    <img
+      src="/assets/images/xyra-ai-logo.png"
+      alt="Xyra AI"
+      className={`${className} object-cover`}
+    />
   );
 }
 
@@ -553,18 +538,12 @@ export function AskAIModal({ isOpen, onClose }: AskAIModalProps) {
               >
                 <ArrowLeft size={18} strokeWidth={2.2} />
               </button>
-              <div
-                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 border border-blue-300/40"
-                style={{
-                  background: 'radial-gradient(circle at 35% 30%, #4E9BFF 0%, #1A64F0 58%, #0E2A75 100%)',
-                  boxShadow: '0 4px 14px rgba(26, 100, 240, 0.35)',
-                }}
-              >
-                <AcademicStarEmblem size={18} />
+              <div className="w-9 h-9 rounded-xl overflow-hidden shrink-0 border border-indigo-400/40 shadow-[0_4px_14px_rgba(26,100,240,0.35)]">
+                <XyraAILogo />
               </div>
               <div className="min-w-0">
                 <h2 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-tight truncate">
-                  Academic X AI
+                  Xyra AI
                 </h2>
                 <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 leading-tight truncate mt-0.5">
                   Personal study companion
@@ -620,92 +599,28 @@ export function AskAIModal({ isOpen, onClose }: AskAIModalProps) {
         <div className="relative z-10 flex-1 overflow-y-auto px-5 py-3 no-scrollbar">
           {isWelcomeState ? (
             <div className="flex flex-col min-h-full justify-between pb-4">
-              {/* Glowing Living AI Orb + Brand Header */}
-              <div className="flex flex-col items-center text-center pt-2 pb-8">
-                <div className="relative flex items-center justify-center mb-5">
-                  {/* Breathing Outer Luminous Aura (reacts faster/brighter when thinking or listening) */}
-                  <motion.div
-                    aria-hidden="true"
-                    animate={
-                      prefersReduced
-                        ? undefined
-                        : isLoading || isRecordingAudio
-                          ? { scale: [1, 1.24, 1], opacity: [0.65, 0.95, 0.65] }
-                          : { scale: [1, 1.12, 1], opacity: [0.58, 0.82, 0.58] }
-                    }
-                    transition={{
-                      duration: isLoading || isRecordingAudio ? 1.5 : 3.6,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                    }}
-                    className="absolute w-36 h-36 rounded-full blur-2xl pointer-events-none will-change-transform"
-                    style={{
-                      background: isRecordingAudio
-                        ? 'radial-gradient(circle, rgba(244, 63, 94, 0.62) 0%, rgba(56, 189, 248, 0.22) 65%, transparent 100%)'
-                        : 'radial-gradient(circle, rgba(96, 165, 250, 0.78) 0%, rgba(26, 100, 240, 0.2) 68%, transparent 100%)',
-                    }}
-                  />
-
-                  {/* Rotating Conic Halo Ring */}
+              {/* Xyra AI Hero Header */}
+              <div className="flex flex-col items-center text-center pt-3 pb-7">
+                <div className="relative flex items-center justify-center mb-4">
                   <div
-                    aria-hidden="true"
-                    className={`absolute w-[98px] h-[98px] rounded-full p-[2px] pointer-events-none ${
-                      isLoading || isRecordingAudio ? 'ax-ai-ring-spin-fast' : 'ax-ai-ring-spin'
+                    className={`w-[86px] h-[86px] rounded-[24px] overflow-hidden border-2 transition-all ${
+                      isRecordingAudio
+                        ? 'border-rose-400/90 shadow-[0_12px_28px_rgba(225,29,72,0.4)] ring-4 ring-rose-500/20'
+                        : 'border-white/30 shadow-[0_14px_34px_rgba(15,23,42,0.5)]'
                     }`}
-                    style={{
-                      background: isRecordingAudio
-                        ? 'conic-gradient(from 0deg, rgba(251,113,133,0.95), rgba(56,189,248,0.12), rgba(255,255,255,0.85), rgba(244,63,94,0.18), rgba(251,113,133,0.95))'
-                        : 'conic-gradient(from 0deg, rgba(147,197,253,0.95), rgba(56,189,248,0.08), rgba(255,255,255,0.88), rgba(37,99,235,0.15), rgba(147,197,253,0.95))',
-                      WebkitMask:
-                        'radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px))',
-                      mask: 'radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px))',
-                    }}
-                  />
-
-                  {/* Core Luminous Sphere */}
-                  <motion.div
-                    animate={
-                      prefersReduced
-                        ? undefined
-                        : isLoading || isRecordingAudio
-                          ? { scale: [1, 1.05, 1] }
-                          : { y: [0, -3, 0] }
-                    }
-                    transition={{
-                      duration: isLoading || isRecordingAudio ? 1.2 : 3.8,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                    }}
-                    className="relative w-[86px] h-[86px] rounded-full flex items-center justify-center border border-blue-200/70 overflow-hidden will-change-transform"
-                    style={{
-                      background:
-                        'radial-gradient(circle at 32% 28%, #67B7FF 0%, #246BFD 52%, #132C74 100%)',
-                      boxShadow:
-                        '0 0 34px rgba(78, 155, 255, 0.68), inset 0 2px 10px rgba(255, 255, 255, 0.58)',
-                    }}
                   >
-                    <div aria-hidden="true" className="ax-hero-grain" />
-                    <motion.div
-                      animate={
-                        prefersReduced
-                          ? undefined
-                          : { scale: [1, 1.08, 1], rotate: [0, 6, 0, -6, 0] }
-                      }
-                      transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut' }}
-                    >
-                      <AcademicStarEmblem size={38} />
-                    </motion.div>
-                  </motion.div>
+                    <XyraAILogo />
+                  </div>
                 </div>
 
-                <h1 className="text-[24px] font-extrabold text-white tracking-tight leading-tight drop-shadow-sm">
-                  Academic X AI
+                <h1 className="text-[24px] font-extrabold text-white tracking-tight leading-tight">
+                  Xyra AI
                 </h1>
                 <p className="text-[13px] font-medium text-blue-100/90 mt-1">
                   {isRecordingAudio
                     ? 'Listening to your question...'
                     : isLoading
-                      ? 'Thinking through your study request...'
+                      ? 'Xyra AI is thinking...'
                       : 'Your personal study companion'}
                 </p>
               </div>
@@ -795,6 +710,14 @@ export function AskAIModal({ isOpen, onClose }: AskAIModalProps) {
                     </div>
                   ) : (
                     <div className="w-full max-w-[96%] space-y-2">
+                      <div className="flex items-center gap-2 px-0.5">
+                        <div className="w-5 h-5 rounded-md overflow-hidden border border-indigo-400/35 shrink-0">
+                          <XyraAILogo />
+                        </div>
+                        <span className="text-[11px] font-extrabold text-[#1A64F0] dark:text-[#60A5FA] tracking-tight">
+                          Xyra AI
+                        </span>
+                      </div>
                       <div className="ax-card rounded-[20px] rounded-tl-[6px] px-4 py-3 text-[13.5px] leading-relaxed text-[#1E293B] dark:text-slate-200 [word-break:break-word]">
                         <SafeMarkdown content={msg.text} compact />
 
@@ -844,7 +767,10 @@ export function AskAIModal({ isOpen, onClose }: AskAIModalProps) {
 
               {isLoading && (
                 <div className="flex justify-start">
-                  <div className="ax-card rounded-[18px] rounded-tl-[6px] px-4 py-3 inline-flex items-center gap-2 text-[12px] font-medium text-[#64748B] dark:text-slate-400">
+                  <div className="ax-card rounded-[18px] rounded-tl-[6px] px-3.5 py-2.5 inline-flex items-center gap-2.5 text-[12px] font-medium text-[#64748B] dark:text-slate-400">
+                    <div className="w-5 h-5 rounded-md overflow-hidden shrink-0">
+                      <XyraAILogo />
+                    </div>
                     <span className="w-1.5 h-1.5 bg-[#1A64F0] rounded-full animate-bounce [animation-delay:-0.3s]" />
                     <span className="w-1.5 h-1.5 bg-[#1A64F0] rounded-full animate-bounce [animation-delay:-0.15s]" />
                     <span className="w-1.5 h-1.5 bg-[#1A64F0] rounded-full animate-bounce" />
@@ -939,7 +865,7 @@ export function AskAIModal({ isOpen, onClose }: AskAIModalProps) {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask anything about your study..."
+              placeholder="Ask Xyra AI anything about your study..."
               disabled={isLoading || isRecordingAudio || isProcessingVideo}
               className="flex-1 min-w-0 bg-transparent border-none outline-none text-[13.5px] text-[#0F172A] dark:text-slate-100 placeholder-[#94A3B8] dark:placeholder-slate-500 px-1.5 py-1.5 font-medium"
             />

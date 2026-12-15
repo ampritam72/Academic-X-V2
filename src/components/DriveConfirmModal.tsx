@@ -5,6 +5,7 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, Cloud, Trash2, RefreshCw } from 'lucide-react';
+import { ModalPortal } from './ModalPortal';
 
 interface DriveConfirmModalProps {
   isOpen: boolean;
@@ -43,20 +44,23 @@ export function DriveConfirmModal({
       : 'gradient-btn text-white';
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[110] flex items-center justify-center px-5 pt-[max(1.5rem,env(safe-area-inset-top,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] bg-slate-950/60 backdrop-blur-sm"
-        >
+    <ModalPortal>
+      <AnimatePresence>
+        {isOpen && (
           <motion.div
-            initial={{ scale: 0.94, opacity: 0, y: 12 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.94, opacity: 0, y: 12 }}
-            className="clay-glass rounded-[24px] p-6 w-full max-w-sm shadow-2xl"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => !isBusy && onCancel()}
+            className="fixed inset-0 z-[110] flex items-center justify-center px-5 pt-[max(1.5rem,env(safe-area-inset-top,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] bg-slate-950/60 backdrop-blur-sm"
           >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.94, opacity: 0, y: 12 }}
+              onClick={(e) => e.stopPropagation()}
+              className="clay-glass rounded-[24px] p-6 w-full max-w-sm shadow-2xl"
+            >
             <div className={`w-14 h-14 clay-icon-well rounded-[16px] flex items-center justify-center mx-auto mb-4 border ${iconBoxStyle}`}>
               <Icon size={24} />
             </div>
@@ -97,9 +101,10 @@ export function DriveConfirmModal({
                 )}
               </button>
             </div>
+            </motion.div>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

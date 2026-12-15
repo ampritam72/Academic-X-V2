@@ -7,7 +7,8 @@ import { useMemo, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Search,
-  Sparkles,
+  Award,
+  Users,
   Calendar,
   BookOpen,
   FileText,
@@ -47,18 +48,18 @@ const CARD_CATEGORY_MAP: Record<string, Exclude<ToolCategory, 'all'>> = {
 };
 
 const TOOL_ICON_ACCENTS: Record<string, string> = {
-  routine: 'bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0]',
-  attendance: 'bg-gradient-to-br from-[#10B981] to-[#059669]',
-  'cgpa-calculator': 'bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8]',
-  notices: 'bg-gradient-to-br from-[#F59E0B] to-[#D97706]',
-  'slide-analyzer': 'bg-gradient-to-br from-[#6366F1] to-[#4338CA]',
-  'code-explainer': 'bg-gradient-to-br from-[#0EA5E9] to-[#0284C7]',
-  'smart-study': 'bg-gradient-to-br from-[#4F46E5] to-[#1A64F0]',
-  'ask-ai': 'bg-gradient-to-br from-[#2563EB] to-[#7C3AED]',
-  'all-slides': 'bg-gradient-to-br from-[#0284C7] to-[#1A64F0]',
-  'lr-cover': 'bg-gradient-to-br from-[#EC4899] to-[#DB2777]',
-  'resume-builder': 'bg-gradient-to-br from-[#14B8A6] to-[#0D9488]',
-  'smart-navigation': 'bg-gradient-to-br from-[#8B5CF6] to-[#6D28D9]',
+  routine: 'bg-[#1A64F0]',
+  attendance: 'bg-[#1555D4]',
+  'cgpa-calculator': 'bg-[#1D4ED8]',
+  notices: 'bg-[#0F47BE]',
+  'slide-analyzer': 'bg-[#1A64F0]',
+  'code-explainer': 'bg-[#134AC0]',
+  'smart-study': 'bg-[#1A64F0]',
+  'ask-ai': 'bg-[#0E3EA8]',
+  'all-slides': 'bg-[#1D5AE0]',
+  'lr-cover': 'bg-[#1555D4]',
+  'resume-builder': 'bg-[#1A64F0]',
+  'smart-navigation': 'bg-[#134AC0]',
 };
 
 const EXTRA_AI_CARDS = [
@@ -66,18 +67,18 @@ const EXTRA_AI_CARDS = [
     id: 'smart-study',
     title: 'Smart Study',
     description: 'Notes, Quiz & Viva',
-    icon: Sparkles,
-    color: 'bg-gradient-to-br from-[#2D7CFF] via-[#1A64F0] to-[#1549C8]',
+    icon: BookOpen,
+    color: 'bg-[#1A64F0]',
     glow: 'shadow-[#1A64F0]/25',
     badgeBg: 'bg-[#EBF3FF] text-[#1A64F0] dark:text-[#60A5FA]',
     path: '/smart-study',
   },
   {
     id: 'ask-ai',
-    title: 'Academic AI',
+    title: 'Xyra AI',
     description: 'Instant Study Help',
     icon: MessageSquareText,
-    color: 'bg-gradient-to-br from-[#3B82F6] via-[#1A64F0] to-[#1D4ED8]',
+    color: 'bg-[#0E3EA8]',
     glow: 'shadow-[#1A64F0]/25',
     badgeBg: 'bg-[#EBF3FF] text-[#1A64F0] dark:text-[#60A5FA]',
     path: '__open_ai__',
@@ -101,7 +102,7 @@ const ACADEMIC_GUIDES = [
     title: 'Grading Policy',
     subtitle: 'UGC 4.00 & Retakes',
     route: '/grading-guide',
-    icon: Sparkles,
+    icon: Award,
   },
   {
     title: 'Help & Guide',
@@ -191,12 +192,12 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      {/* Sticky Header */}
-      <header className="px-5 pt-[calc(1.1rem+env(safe-area-inset-top,0px))] pb-3.5 clay-header">
-        <h1 className="text-[22px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-tight">
+      {/* Solid Brand Cobalt Sticky Header */}
+      <header className="sticky top-0 z-30 px-5 pt-[calc(1.1rem+env(safe-area-inset-top,0px))] pb-3.5 bg-[#1A64F0] dark:bg-[#134AC0] text-white border-b border-[#1552D4] dark:border-[#1E3F8A] shadow-[0_4px_14px_-4px_rgba(26,100,240,0.42)]">
+        <h1 className="text-[21px] font-extrabold text-white tracking-tight leading-tight">
           Study Tools
         </h1>
-        <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5">
+        <p className="text-[12.5px] font-medium text-blue-100/90 mt-0.5">
           All-in-one academic utilities
         </p>
 
@@ -204,14 +205,14 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
         <div className="relative mt-3.5">
           <Search
             size={16}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-slate-400 pointer-events-none"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none"
           />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search tools, notes, or features..."
-            className="ax-input w-full h-[42px] rounded-[14px] pl-10 pr-10 text-[13px] font-medium"
+            className="w-full h-[42px] rounded-[13px] pl-10 pr-10 text-[13px] font-medium bg-white dark:bg-[#0D1A38] text-[#0F172A] dark:text-white placeholder:text-[#64748B] border border-white/20 outline-none focus:ring-2 focus:ring-white/40"
           />
           {searchQuery && (
             <button
@@ -225,7 +226,7 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
           )}
         </div>
 
-        {/* Category Filter Tabs with Sliding layoutId Spring Pill */}
+        {/* Category Filter Tabs */}
         <div className="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar pb-0.5">
           {CATEGORIES.map((cat) => {
             const active = selectedCategory === cat.id;
@@ -236,8 +237,8 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`relative px-3.5 py-1.5 rounded-full text-[12px] font-bold whitespace-nowrap shrink-0 transition-colors min-h-[34px] cursor-pointer ${
                   active
-                    ? 'text-white'
-                    : 'bg-white dark:bg-[#111B33] text-[#475569] dark:text-slate-300 border border-[#E6EEF9] dark:border-[#1E2E52] hover:border-[#1A64F0]/40'
+                    ? 'text-[#1A64F0]'
+                    : 'bg-white/15 text-white border border-white/20 hover:bg-white/22'
                 }`}
               >
                 {active && (
@@ -246,9 +247,9 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
                     transition={
                       prefersReduced
                         ? { duration: 0.1 }
-                        : { type: 'spring', stiffness: 420, damping: 30 }
+                        : { type: 'spring', stiffness: 440, damping: 32 }
                     }
-                    className="absolute inset-0 rounded-full bg-[#1A64F0] shadow-[0_6px_16px_-4px_rgba(26,100,240,0.45)]"
+                    className="absolute inset-0 rounded-full bg-white shadow-xs"
                   />
                 )}
                 <span className="relative z-10">{cat.label}</span>
@@ -320,11 +321,21 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
                         }}
                         className="w-full h-full clay-glass clay-hover rounded-[20px] p-3.5 flex flex-col items-start text-left group"
                       >
-                        <div
-                          className={`${TOOL_ICON_ACCENTS[card.id] || card.color} clay-icon-well w-10 h-10 rounded-xl flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform`}
-                        >
-                          <Icon className="text-white" size={18} strokeWidth={2.2} />
-                        </div>
+                        {card.id === 'ask-ai' ? (
+                          <div className="w-10 h-10 rounded-xl overflow-hidden shadow-sm border border-indigo-400/35 mb-2.5 group-hover:scale-105 transition-transform">
+                            <img
+                              src="/assets/images/xyra-ai-logo.png"
+                              alt="Xyra AI"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div
+                            className={`${TOOL_ICON_ACCENTS[card.id] || card.color} clay-icon-well w-10 h-10 rounded-xl flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform`}
+                          >
+                            <Icon className="text-white" size={18} strokeWidth={2.2} />
+                          </div>
+                        )}
                         <span className="text-[12px] font-bold text-[#0F172A] dark:text-white leading-tight truncate w-full">
                           {card.title}
                         </span>
@@ -376,7 +387,7 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/18 border border-[#D4E4FC] dark:border-[#1A64F0]/30 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] rounded-xl flex items-center justify-center">
-                      <Sparkles size={18} />
+                      <Users size={18} />
                     </div>
                     <div className="text-left">
                       <h4 className="font-bold text-[14px] text-[#0F172A] dark:text-white">

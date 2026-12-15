@@ -93,26 +93,18 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         className="relative z-10 flex flex-col items-center text-center max-w-[340px] w-full"
       >
         {/* Academic X Emblem */}
-        <div className="relative w-28 h-28 mb-3 flex items-center justify-center">
-          <div className="absolute inset-0 rounded-full bg-[#1A64F0]/14 blur-2xl" />
+        <div className="relative w-28 h-28 mb-4 flex items-center justify-center">
           {!imgFailed ? (
-            <img
-              src="/assets/images/logo.png"
-              alt="Academic X Logo"
-              referrerPolicy="no-referrer"
-              className="w-24 h-24 object-contain relative z-10 drop-shadow-[0_8px_18px_rgba(26,100,240,0.22)]"
-              onError={(e) => {
-                const target = e.currentTarget;
-                if (!target.src.includes('raw.githubusercontent.com')) {
-                  target.src =
-                    'https://raw.githubusercontent.com/abirmahmudpritam001/Academic-X/main/assets/logo.png';
-                } else {
-                  setImgFailed(true);
-                }
-              }}
-            />
+            <div className="w-28 h-28 rounded-[28px] overflow-hidden shadow-[0_14px_34px_rgba(26,100,240,0.34)] ring-2 ring-white/70 dark:ring-white/15 relative z-10">
+              <img
+                src="/assets/images/logo.png"
+                alt="Academic X Logo"
+                className="w-full h-full object-cover"
+                onError={() => setImgFailed(true)}
+              />
+            </div>
           ) : (
-            <div className="w-24 h-24 rounded-3xl clay-glass-blue flex items-center justify-center text-white font-extrabold text-4xl tracking-tighter relative z-10">
+            <div className="w-28 h-28 rounded-[28px] clay-glass-blue flex items-center justify-center text-white font-extrabold text-4xl tracking-tighter relative z-10">
               AX
             </div>
           )}
@@ -135,7 +127,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
 
         {/* Academic Tagline */}
         <p className="text-[15px] font-semibold text-[#1E293B] dark:text-slate-200 leading-relaxed max-w-[270px] mb-8">
-          Your Smart AI Academic, Routine, Study &amp; Campus Club Companion
+          Your Academic, Routine, Study &amp; Campus Club Companion
         </p>
 
         {/* Inspirational Quote */}

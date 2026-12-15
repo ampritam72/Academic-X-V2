@@ -196,8 +196,10 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
       <header className="px-5 safe-top-header clay-header flex items-center gap-3.5">
         <button
-          onClick={() => (activePanel === 'menu' ? onBack() : setActivePanel('menu'))}
+          type="button"
+          onClick={() => (activePanel === 'menu' || activePanel === initialPanel ? onBack() : setActivePanel('menu'))}
           className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform"
+          aria-label="Go Back"
         >
           <ChevronLeft size={20} />
         </button>

@@ -16,12 +16,15 @@ import {
   LogOut,
   Code,
   Smartphone,
-  Sparkles,
   Calendar,
   BookOpen,
   HelpCircle,
   Award,
   Cloud,
+  Flame,
+  Zap,
+  MessageCircle,
+  Megaphone,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
@@ -31,12 +34,19 @@ import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 
 import { useTheme } from '../context/ThemeContext';
 import { AboutCSE } from './AboutCSE';
 import { AboutDeveloper } from './AboutDeveloper';
-import { requestNotificationPermission } from '../services/notificationService';
+import {
+  getNotificationPermissionStatus,
+  requestNotificationPermission,
+  showNotification,
+  registerWebPushIfConfigured,
+} from '../services/notificationService';
+import { saveEncryptedStudentLogin } from '../utils/studentLoginCrypto';
 import { usePWAInstall } from '../components/PWAInstallBanner';
 import { showToast } from '../components/Toast';
 import { DigitalStudentID } from '../components/DigitalStudentID';
 import { TapRippleButton } from '../components/InteractivePrimitives';
 import { DriveBackupPanel } from '../components/DriveBackupPanel';
+import { ModalPortal } from '../components/ModalPortal';
 
 interface ProfileScreenProps {
   onNavigate?: (path: string) => void;
@@ -61,14 +71,21 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
       return {
         classReminders: parsed?.classReminders ?? true,
         deadlineReminders: parsed?.deadlineReminders ?? true,
+        noticeAlerts: parsed?.noticeAlerts ?? true,
+        chatAlerts: parsed?.chatAlerts ?? true,
       };
     } catch {
       return {
         classReminders: true,
         deadlineReminders: true,
+        noticeAlerts: true,
+        chatAlerts: true,
       };
     }
   });
+  const [notifPerm, setNotifPerm] = useState<'granted' | 'denied' | 'default' | 'unsupported'>(() =>
+    getNotificationPermissionStatus()
+  );
 
   useEffect(() => {
     try {
@@ -78,14 +95,34 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
     }
   }, [settings]);
 
-  const toggleSetting = async (key: 'classReminders' | 'deadlineReminders') => {
+  const toggleSetting = async (key: 'classReminders' | 'deadlineReminders' | 'noticeAlerts' | 'chatAlerts') => {
     const nextVal = !settings[key];
     if (nextVal) {
       try {
         await requestNotificationPermission();
+        setNotifPerm(getNotificationPermissionStatus());
+        if (user?.id) void registerWebPushIfConfigured(user.id);
       } catch {}
     }
     setSettings((prev) => ({ ...prev, [key]: nextVal }));
+  };
+
+  const handleEnableOrTestPush = async () => {
+    const granted = await requestNotificationPermission();
+    const status = getNotificationPermissionStatus();
+    setNotifPerm(status);
+    if (granted) {
+      if (user?.id) void registerWebPushIfConfigured(user.id);
+      showNotification('Academic X Alerts Active', {
+        body: 'Class reminders, new notices, and chat alerts are enabled on this device.',
+        tag: 'ax-test-alert',
+      });
+      showToast('Push alerts enabled! Sent a test notification.', 'success');
+    } else if (status === 'denied') {
+      showToast('Notifications are blocked in browser settings. Enable them to receive alerts.', 'error');
+    } else {
+      showToast('Notification permission was not granted.', 'info');
+    }
   };
 
   const handleLogout = async () => {
@@ -226,6 +263,9 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
       const credential = EmailAuthProvider.credential(userEmail, currentPassword);
       await reauthenticateWithCredential(auth.currentUser, credential);
       await updatePassword(auth.currentUser, newPassword);
+      if (user?.studentId) {
+        await saveEncryptedStudentLogin(auth.currentUser.uid, user.studentId, userEmail, newPassword);
+      }
 
       setPasswordSuccess(true);
       setCurrentPassword('');
@@ -285,19 +325,61 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
           transition={{ duration: 0.18 }}
           className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors"
         >
-          {/* Clean Top Header Matching Mockup */}
-          <header className="px-5 safe-top-header clay-header flex items-center gap-3">
-            <div className="w-10 h-10 ax-hero-blue rounded-[13px] flex items-center justify-center text-white shrink-0">
+          {/* Brand Cobalt Blue Top Header */}
+          <header className="px-5 safe-top-header bg-[#1A64F0] dark:bg-[#134AC0] text-white shadow-[0_6px_20px_rgba(19,74,192,0.2)] flex items-center gap-3 sticky top-0 z-30">
+            <div className="w-10 h-10 bg-white/15 border border-white/25 rounded-[13px] flex items-center justify-center text-white shrink-0">
               <User size={19} strokeWidth={2.3} />
             </div>
-            <h1 className="text-[21px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
-              Profile
-            </h1>
+            <div>
+              <h1 className="text-[21px] font-extrabold text-white tracking-tight leading-tight">
+                Profile
+              </h1>
+              <p className="text-[11.5px] font-medium text-blue-100 leading-tight mt-0.5">
+                Student identity &amp; preferences
+              </p>
+            </div>
           </header>
 
           <div className="px-5 pt-4 space-y-5">
             {/* Compact Interactive 3D Digital Student ID Card */}
             <DigitalStudentID user={user} attendancePct={attendancePct} onEdit={() => setIsEditing(true)} />
+
+            {/* Live Study Streak & Academic XP Strip */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="ax-card rounded-[18px] p-3.5 text-center">
+                <div className="w-8 h-8 mx-auto rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-500 flex items-center justify-center mb-1.5">
+                  <Flame size={16} />
+                </div>
+                <p className="text-[16px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
+                  {Math.max(1, Number(user.streakDays || 0))}d
+                </p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mt-1">
+                  Streak
+                </p>
+              </div>
+              <div className="ax-card rounded-[18px] p-3.5 text-center">
+                <div className="w-8 h-8 mx-auto rounded-xl bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mb-1.5">
+                  <Zap size={16} />
+                </div>
+                <p className="text-[16px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
+                  {Math.max(0, Number(user.points || 0))}
+                </p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mt-1">
+                  Study XP
+                </p>
+              </div>
+              <div className="ax-card rounded-[18px] p-3.5 text-center">
+                <div className="w-8 h-8 mx-auto rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1.5">
+                  <BookOpen size={16} />
+                </div>
+                <p className="text-[16px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
+                  {Math.max(0, Number(user.savedNotesCount || 0))}
+                </p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mt-1">
+                  AI Notes
+                </p>
+              </div>
+            </div>
 
             {/* Account & Settings (Exact Mockup Structure) */}
             <section>
@@ -307,8 +389,8 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
               <div className="ax-card rounded-[22px] divide-y divide-[#EDF3FC] dark:divide-[#1B2A4A] overflow-hidden">
                 <SettingsRow
                   onClick={() => setIsEditing(true)}
-                  icon={<Users size={18} className="text-[#4F46E5] dark:text-[#818CF8]" />}
-                  iconBg="bg-[#EEF2FF] dark:bg-[#1E2452]"
+                  icon={<Users size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
+                  iconBg="bg-[#EBF3FF] dark:bg-[#17264A]"
                   title="Academic Profile"
                   subtitle="Edit details, photo and identity"
                 />
@@ -348,12 +430,47 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                             onToggle={() => toggleSetting('classReminders')}
                           />
                           <InlineToggleRow
-                            icon={<Sparkles size={15} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
+                            icon={<Calendar size={15} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
                             label="CT & Assignment Alerts"
                             subtext="Reminds 1 day before deadline"
                             active={settings.deadlineReminders}
                             onToggle={() => toggleSetting('deadlineReminders')}
                           />
+                          <InlineToggleRow
+                            icon={<Megaphone size={15} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
+                            label="Notice Board Alerts"
+                            subtext="Push alert on new dept & section notices"
+                            active={settings.noticeAlerts}
+                            onToggle={() => toggleSetting('noticeAlerts')}
+                          />
+                          <InlineToggleRow
+                            icon={<MessageCircle size={15} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
+                            label="Chat Message Alerts"
+                            subtext="Notify when new messages arrive"
+                            active={settings.chatAlerts}
+                            onToggle={() => toggleSetting('chatAlerts')}
+                          />
+                          <div className="py-3 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[12px] font-bold text-[#0F172A] dark:text-white">
+                                Device Push Alerts
+                              </p>
+                              <p className="text-[10.5px] font-medium text-[#64748B] dark:text-slate-400">
+                                {notifPerm === 'granted'
+                                  ? 'Active via Service Worker'
+                                  : notifPerm === 'denied'
+                                  ? 'Blocked in browser settings'
+                                  : 'Enable device notifications'}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleEnableOrTestPush}
+                              className="px-3 py-1.5 rounded-lg bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-extrabold shrink-0 cursor-pointer"
+                            >
+                              {notifPerm === 'granted' ? 'Send Test' : 'Enable'}
+                            </button>
+                          </div>
                         </div>
                       </motion.div>
                     )}
@@ -526,7 +643,12 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
               Sign Out of Academic X
             </TapRippleButton>
 
-            <div className="text-center pb-2 opacity-65">
+            <div className="flex items-center justify-center gap-2 pb-2 opacity-80">
+              <img
+                src="/assets/images/logo.png"
+                alt="Academic X"
+                className="w-5 h-5 rounded-md object-cover shadow-xs"
+              />
               <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                 Academic X v2.0 • Varendra University
               </p>
@@ -534,8 +656,9 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
           </div>
 
           {/* Logout Confirmation Dialog */}
-          <AnimatePresence>
-            {showLogoutConfirm && (
+          <ModalPortal>
+            <AnimatePresence>
+              {showLogoutConfirm && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -579,14 +702,16 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 </motion.div>
               </motion.div>
             )}
-          </AnimatePresence>
+            </AnimatePresence>
+          </ModalPortal>
 
           {/* Edit Profile Modal */}
           {isEditing && (
-            <div
-              onClick={() => !isSaving && setIsEditing(false)}
-              className="fixed inset-0 z-[100] flex items-center justify-center px-5 bg-slate-950/60 backdrop-blur-sm overflow-y-auto pt-[max(2rem,env(safe-area-inset-top,0px))] pb-[max(2rem,env(safe-area-inset-bottom,0px))]"
-            >
+            <ModalPortal>
+              <div
+                onClick={() => !isSaving && setIsEditing(false)}
+                className="fixed inset-0 z-[100] flex items-center justify-center px-5 bg-slate-950/60 backdrop-blur-sm overflow-y-auto pt-[max(2rem,env(safe-area-inset-top,0px))] pb-[max(2rem,env(safe-area-inset-bottom,0px))]"
+              >
               <div
                 onClick={(e) => e.stopPropagation()}
                 className="ax-card rounded-[26px] p-6 w-full max-w-md relative my-auto max-h-[88dvh] overflow-y-auto no-scrollbar"
@@ -727,12 +852,14 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                   </button>
                 </div>
               </div>
-            </div>
+              </div>
+            </ModalPortal>
           )}
 
           {/* Change Password Modal */}
-          <AnimatePresence>
-            {isChangingPassword && (
+          <ModalPortal>
+            <AnimatePresence>
+              {isChangingPassword && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -803,7 +930,8 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 </motion.div>
               </motion.div>
             )}
-          </AnimatePresence>
+            </AnimatePresence>
+          </ModalPortal>
         </motion.div>
       )}
     </AnimatePresence>

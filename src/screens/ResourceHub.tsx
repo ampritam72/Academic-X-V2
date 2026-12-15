@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { ModalPortal } from '../components/ModalPortal';
 import {
   ChevronLeft,
   Search,
@@ -18,6 +19,7 @@ import {
   Bookmark,
   CloudUpload,
   ChevronRight,
+  Pencil,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../lib/firebase';
@@ -27,6 +29,7 @@ import {
   collection,
   getDocs,
   addDoc,
+  updateDoc,
   deleteDoc,
   doc,
   serverTimestamp,
@@ -87,6 +90,7 @@ const DEFAULT_SLIDES = [
     size: '2.4 MB',
     date: 'Oct 12',
     fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+    isDefault: true,
   },
   {
     id: '2',
@@ -96,6 +100,7 @@ const DEFAULT_SLIDES = [
     size: '3.1 MB',
     date: 'Oct 15',
     fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+    isDefault: true,
   },
   {
     id: '3',
@@ -105,6 +110,7 @@ const DEFAULT_SLIDES = [
     size: '1.8 MB',
     date: 'Oct 18',
     fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+    isDefault: true,
   },
   {
     id: '4',
@@ -114,6 +120,7 @@ const DEFAULT_SLIDES = [
     size: '4.2 MB',
     date: 'Oct 20',
     fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+    isDefault: true,
   },
 ];
 
@@ -140,6 +147,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
     }
   });
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoadingSlides, setIsLoadingSlides] = useState(true);
 
@@ -503,26 +511,36 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
         driveUrl: cleanUrl,
         date: dateStr,
         uploadedBy: uploaderName,
-        createdAt: serverTimestamp(),
+        authorId: user?.id || '',
       };
-      const created = await addDoc(collection(db, 'slides'), payload);
-      const nextSlides = [
-        {
-          id: created.id,
-          title: cleanTitle,
-          course: cleanCourse,
-          semester: newSlide.semester,
-          size: resolvedSize,
-          fileUrl: cleanUrl,
-          driveUrl: cleanUrl,
-          date: dateStr,
-          uploadedBy: uploaderName,
-        },
-        ...slides,
-      ];
-      setSlides(nextSlides);
-      setCacheData(SLIDES_CACHE_KEY, nextSlides).catch(() => {});
+
+      if (editingSlideId) {
+        await updateDoc(doc(db, 'slides', editingSlideId), payload);
+        const nextSlides = slides.map((s) =>
+          s.id === editingSlideId ? { ...s, ...payload } : s
+        );
+        setSlides(nextSlides);
+        setCacheData(SLIDES_CACHE_KEY, nextSlides).catch(() => {});
+        showToast('Resource updated successfully!', 'success');
+      } else {
+        const created = await addDoc(collection(db, 'slides'), {
+          ...payload,
+          createdAt: serverTimestamp(),
+        });
+        const nextSlides = [
+          {
+            id: created.id,
+            ...payload,
+          },
+          ...slides.filter((s) => !s.isDefault),
+        ];
+        setSlides(nextSlides);
+        setCacheData(SLIDES_CACHE_KEY, nextSlides).catch(() => {});
+        showToast('Resource published successfully!', 'success');
+      }
+
       setIsUploadModalOpen(false);
+      setEditingSlideId(null);
       setSelectedSlideFile(null);
       setNewSlide({
         title: '',
@@ -534,7 +552,6 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
         size: '1.5 MB',
         fileUrl: '',
       });
-      showToast('Resource published successfully!', 'success');
     } catch (e) {
       console.error(e);
       showToast('Failed to publish resource', 'error');
@@ -575,7 +592,11 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
     });
   }, [bookmarkedPapers, selectedSem, searchQuery]);
 
-  const totalSavedCount = savedIds.length + bookmarkedPapers.length;
+  const liveSavedSlidesCount = useMemo(
+    () => (isLoadingSlides ? savedIds.length : slides.filter((s) => savedIds.includes(s.id)).length),
+    [isLoadingSlides, slides, savedIds]
+  );
+  const totalSavedCount = liveSavedSlidesCount + bookmarkedPapers.length;
   const showHeaderAddButton = activeTab === 'questions' ? Boolean(user) : canManage;
 
   return (
@@ -608,6 +629,18 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                 if (activeTab === 'questions') {
                   handleOpenAddPaper();
                 } else {
+                  setEditingSlideId(null);
+                  setSelectedSlideFile(null);
+                  setNewSlide({
+                    title: '',
+                    course: '',
+                    semester: (() => {
+                      const init = resolveInitialSemester(user?.semester);
+                      return init === 'All' ? '7th' : init;
+                    })(),
+                    size: '1.5 MB',
+                    fileUrl: '',
+                  });
                   setIsUploadModalOpen(true);
                 }
               }}
@@ -947,15 +980,36 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                             <ExternalLink size={16} />
                           </a>
                         )}
-                        {canManage && (
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(slide.id)}
-                            className="w-9 h-9 text-[#94A3B8] hover:text-[#EF4444] rounded-xl flex items-center justify-center"
-                            title="Delete Resource"
-                          >
-                            <Trash2 size={15} />
-                          </button>
+                        {canManage && !slide.isDefault && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingSlideId(slide.id);
+                                setSelectedSlideFile(null);
+                                setNewSlide({
+                                  title: slide.title || '',
+                                  course: slide.course || '',
+                                  semester: slide.semester || '7th',
+                                  size: slide.size || '1.5 MB',
+                                  fileUrl: slide.fileUrl || '',
+                                });
+                                setIsUploadModalOpen(true);
+                              }}
+                              className="w-9 h-9 text-[#94A3B8] hover:text-[#1A64F0] rounded-xl flex items-center justify-center"
+                              title="Edit Resource"
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(slide.id)}
+                              className="w-9 h-9 text-[#94A3B8] hover:text-[#EF4444] rounded-xl flex items-center justify-center"
+                              title="Delete Resource"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
                         )}
                       </div>
                     </motion.div>
@@ -1009,21 +1063,30 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
       />
 
       {/* Upload Modal */}
-      <AnimatePresence>
-        {isUploadModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-5 safe-top safe-bottom bg-slate-950/50 backdrop-blur-sm">
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              className="clay-glass w-full max-w-sm rounded-[24px] p-6 shadow-2xl max-h-[88dvh] overflow-y-auto"
+      <ModalPortal>
+        <AnimatePresence>
+          {isUploadModalOpen && (
+            <div
+              onClick={() => {
+                setEditingSlideId(null);
+                setSelectedSlideFile(null);
+                setIsUploadModalOpen(false);
+              }}
+              className="fixed inset-0 z-[100] flex items-center justify-center p-5 safe-top safe-bottom bg-slate-950/55 backdrop-blur-sm"
             >
+              <motion.div
+                onClick={(e) => e.stopPropagation()}
+                initial={{ scale: 0.94, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.94, opacity: 0 }}
+                className="clay-glass w-full max-w-sm rounded-[24px] p-6 shadow-2xl max-h-[88dvh] overflow-y-auto"
+              >
               <div className="flex items-center gap-3 mb-5">
                 <div className="w-10 h-10 clay-glass-blue rounded-xl flex items-center justify-center text-white">
                   <Upload size={18} />
                 </div>
                 <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-white">
-                  Upload Slide
+                  {editingSlideId ? 'Edit Slide' : 'Upload Slide'}
                 </h2>
               </div>
 
@@ -1101,6 +1164,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                 <button
                   type="button"
                   onClick={() => {
+                    setEditingSlideId(null);
                     setSelectedSlideFile(null);
                     setIsUploadModalOpen(false);
                   }}
@@ -1114,13 +1178,14 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                   disabled={isUploadingToDrive}
                   className="flex-1 py-3 gradient-btn rounded-xl text-[13px] disabled:opacity-50"
                 >
-                  {isUploadingToDrive ? 'Uploading...' : 'Publish'}
+                  {isUploadingToDrive ? 'Uploading...' : editingSlideId ? 'Update' : 'Publish'}
                 </button>
               </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+      </ModalPortal>
     </div>
   );
 }

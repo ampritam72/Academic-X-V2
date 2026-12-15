@@ -7,7 +7,7 @@ import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { extractDocumentContent } from '../utils/fileExtractor';
 import {
-  ChevronLeft, Sparkles, Calendar, Zap,
+  ChevronLeft, BookOpen, Calendar, Zap,
   FileText, Upload, FileUp, ClipboardList, PenTool,
   Clock, Target, ArrowRight, CheckCircle2,
   Brain, Pen, FileQuestion, Send, Award, RotateCcw
@@ -24,6 +24,7 @@ import { buildGenericAcademicPDFBlob } from '../utils/pdfGenerator';
 import { useAcademicCalendar } from '../context/CalendarContext';
 import { PageFeatureBanner } from '../components/PageFeatureBanner';
 import { PAGE_BANNERS } from '../data/banners';
+import { awardStudyPoints } from '../services/gamificationService';
 
 interface SmartStudySuiteProps {
   onBack: () => void;
@@ -103,13 +104,22 @@ function SuiteHome({ onBack, onSelect }: { onBack: () => void; onSelect: (f: Sui
         >
           <ChevronLeft size={20} />
         </button>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 clay-glass-blue rounded-[12px] flex items-center justify-center text-white">
-            <Sparkles size={19} />
+        <div className="flex items-center justify-between flex-1 min-w-0 gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 clay-glass-blue rounded-[12px] flex items-center justify-center text-white shrink-0">
+              <BookOpen size={19} />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate">Smart Study Suite</h1>
+              <p className="text-[11px] text-[#1A64F0] dark:text-[#60A5FA] font-semibold truncate">4 Tools · Powered by Xyra AI</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">Smart Study Suite</h1>
-            <p className="text-[11px] text-[#1A64F0] dark:text-[#60A5FA] font-semibold">4 AI Academic Engines</p>
+          <div className="w-9 h-9 rounded-xl overflow-hidden border border-indigo-400/35 shadow-xs shrink-0" title="Powered by Xyra AI">
+            <img
+              src="/assets/images/xyra-ai-logo.png"
+              alt="Xyra AI"
+              className="w-full h-full object-cover"
+            />
           </div>
         </div>
       </header>
@@ -225,7 +235,8 @@ Please generate ${topic}. Use clear bullet points and bold headings. Ensure the 
             type: 'Smart Notes',
             createdAt: serverTimestamp(),
           });
-          showToast('Saved to your AI Study Notes!', 'success');
+          void awardStudyPoints(user.id, 15, { incrementNotes: true });
+          showToast('Saved to your AI Study Notes! (+15 XP)', 'success');
         } catch (saveErr) {
           console.warn('Could not save smart note:', saveErr);
         }

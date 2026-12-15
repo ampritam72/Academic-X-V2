@@ -10,11 +10,13 @@ import { Dashboard } from './screens/Dashboard';
 import { BottomNav } from './components/BottomNav';
 import { useAuth } from './context/AuthContext';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { startClassReminderService, stopClassReminderService } from './services/notificationService';
+import { startClassReminderService, stopClassReminderService, registerWebPushIfConfigured } from './services/notificationService';
 import { ToastContainer } from './components/Toast';
 import { SkeletonBone } from './components/SkeletonLoaders';
 import { CalendarProvider } from './context/CalendarContext';
 import { SpendingProvider } from './context/SpendingContext';
+import { UnreadProvider, useUnread } from './context/UnreadContext';
+import { BannerProvider } from './context/BannerContext';
 import { CalendarModalsHost } from './components/calendar/CalendarModalsHost';
 
 const SlideAnalyzer = lazy(() => import('./screens/SlideAnalyzer').then((m) => ({ default: m.SlideAnalyzer })));
@@ -40,6 +42,8 @@ const HelpSupport = lazy(() => import('./screens/HelpSupport').then((m) => ({ de
 const StudyToolsScreen = lazy(() => import('./screens/StudyToolsScreen').then((m) => ({ default: m.StudyToolsScreen })));
 const CalendarScheduleScreen = lazy(() => import('./screens/CalendarScheduleScreen').then((m) => ({ default: m.CalendarScheduleScreen })));
 const SpendingTrackerScreen = lazy(() => import('./screens/SpendingTrackerScreen').then((m) => ({ default: m.SpendingTrackerScreen })));
+const StudentsCorner = lazy(() => import('./screens/StudentsCorner').then((m) => ({ default: m.StudentsCorner })));
+const JobCorner = lazy(() => import('./screens/JobCorner').then((m) => ({ default: m.JobCorner })));
 const AskAIModal = lazy(() => import('./components/AskAIModal').then((m) => ({ default: m.AskAIModal })));
 
 function ScreenLoadingFallback() {
@@ -91,6 +95,8 @@ const VALID_SUBPAGES = new Set([
   '/syllabus',
   '/grading-guide',
   '/help-support',
+  '/students-corner',
+  '/job-corner',
 ]);
 
 export default function AppContent() {
@@ -148,6 +154,7 @@ export default function AppContent() {
       return;
     }
     startClassReminderService({ semester: user.semester, section: user.section });
+    void registerWebPushIfConfigured(user.id);
     return () => {
       stopClassReminderService();
     };
@@ -260,6 +267,8 @@ export default function AppContent() {
       : activeTab;
 
   return (
+    <BannerProvider>
+    <UnreadProvider>
     <CalendarProvider>
     <SpendingProvider>
     <div className="relative min-h-[100dvh] transition-colors overflow-x-hidden">
@@ -272,7 +281,7 @@ export default function AppContent() {
           opacity: currentSubPage ? 0.88 : 1,
         }}
         transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
-        className="origin-top will-change-transform"
+        className="origin-top"
         aria-hidden={Boolean(currentSubPage)}
       >
         <AnimatePresence mode="wait" custom={tabDirection}>
@@ -283,9 +292,13 @@ export default function AppContent() {
             initial="enter"
             animate="center"
             exit="exit"
-            className="will-change-transform"
           >
-            {activeTab === 'home' && <Dashboard onNavigate={handleNavigate} />}
+            {activeTab === 'home' && (
+              <Dashboard
+                onNavigate={handleNavigate}
+                onOpenAI={() => setIsAiModalOpen(true)}
+              />
+            )}
             {activeTab !== 'home' && (
               <Suspense fallback={<ScreenLoadingFallback />}>
                 {activeTab === 'tools' && (
@@ -322,7 +335,7 @@ export default function AppContent() {
                 : { duration: 0.26, ease: EASE_OUT_EXPO }
             }
             ref={subPageScrollRef}
-            className="fixed inset-x-0 top-0 bottom-0 max-w-[440px] mx-auto h-[100dvh] z-40 overflow-y-auto no-scrollbar ax-subpage-surface will-change-transform"
+            className="fixed inset-x-0 top-0 bottom-0 max-w-[440px] mx-auto h-[100dvh] z-40 overflow-y-auto no-scrollbar ax-subpage-surface"
           >
             <Suspense fallback={<ScreenLoadingFallback />}>
               {currentSubPage === '/slide-analyzer' && (
@@ -344,7 +357,7 @@ export default function AppContent() {
                 <NoticeBoard onBack={closeSubPage} />
               )}
               {currentSubPage === '/admin' && (
-                <AdminDashboard onBack={closeSubPage} />
+                <AdminDashboard onBack={closeSubPage} onNavigate={handleNavigate} />
               )}
               {currentSubPage === '/smart-study' && (
                 <SmartStudySuite onBack={closeSubPage} />
@@ -385,6 +398,12 @@ export default function AppContent() {
               {currentSubPage === '/help-support' && (
                 <HelpSupport onBack={closeSubPage} />
               )}
+              {currentSubPage === '/students-corner' && (
+                <StudentsCorner onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/job-corner' && (
+                <JobCorner onBack={closeSubPage} onNavigate={handleNavigate} />
+              )}
             </Suspense>
           </motion.div>
         )}
@@ -397,7 +416,7 @@ export default function AppContent() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
       >
-        <BottomNav activeTab={navActiveTab} onTabChange={selectTab} />
+        <BottomNavWithBadges activeTab={navActiveTab} onTabChange={selectTab} />
       </motion.div>
 
       <AnimatePresence>
@@ -412,5 +431,18 @@ export default function AppContent() {
     </div>
     </SpendingProvider>
     </CalendarProvider>
+    </UnreadProvider>
+    </BannerProvider>
   );
+}
+
+function BottomNavWithBadges({
+  activeTab,
+  onTabChange,
+}: {
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+}) {
+  const { unreadChatsCount } = useUnread();
+  return <BottomNav activeTab={activeTab} onTabChange={onTabChange} chatUnreadCount={unreadChatsCount} />;
 }

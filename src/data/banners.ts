@@ -3,22 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import axBannerQbank from '../assets/images/ax_banner_qbank_1796082283952.webp';
-import axBannerClubs from '../assets/images/ax_banner_clubs_1796082286083.webp';
-import axBannerTools from '../assets/images/ax_banner_tools_1796082285832.webp';
-import axBannerNotices from '../assets/images/ax_banner_notices_1796082287480.webp';
-import axBannerStudySuite from '../assets/images/ax_banner_study_suite_1796082287947.webp';
-import axBannerCampusHub from '../assets/images/ax_banner_campus_hub_1796082289718.webp';
-
-const DEMO_WELCOME_BANNER = '/assets/images/banner_welcome_academicx.webp';
-const DEMO_FUTURE_BANNER = '/assets/images/banner_future_starts_today.webp';
-
 export interface FeatureBannerConfig {
   id: string;
   imageSrc: string;
   imageAlt: string;
   /** Set true when the image itself already contains baked-in typography (zero HTML text overlay). */
   fullBleedGraphic?: boolean;
+  /** Native aspect ratio of the artwork ('16/9' or '2/1'). Defaults to '2/1'. */
+  aspectRatio?: '16/9' | '2/1';
   titleLine1?: string;
   titleAccent?: string;
   subtitle?: string;
@@ -27,43 +19,42 @@ export interface FeatureBannerConfig {
 }
 
 /**
- * 4-Slide Home Dashboard Carousel Banners (2:1 aspect ratio).
- * Includes the user's 2 demo banners + 2 matched deep-blue Academic X feature banners.
+ * 4-Slide Home Dashboard Carousel Banners (16:9 full-bleed graphics).
  */
 export const DASHBOARD_BANNERS: FeatureBannerConfig[] = [
   {
     id: 'welcome-academic-x',
-    imageSrc: DEMO_WELCOME_BANNER,
+    imageSrc: '/assets/images/banner_welcome.png',
     imageAlt: 'Welcome to Academic X — Plan smarter. Study better. Achieve more.',
     fullBleedGraphic: true,
+    aspectRatio: '16/9',
     route: '/calendar-schedule',
     fallbackGradient: 'from-[#061539] via-[#0E2F76] to-[#1A64F0]',
   },
   {
     id: 'future-starts-today',
-    imageSrc: DEMO_FUTURE_BANNER,
+    imageSrc: '/assets/images/banner_future.png',
     imageAlt: 'Your Future Starts Today — Small steps. Consistent effort. Big results.',
     fullBleedGraphic: true,
+    aspectRatio: '16/9',
     route: '/smart-study',
     fallbackGradient: 'from-[#071535] via-[#122D6E] to-[#3B82F6]',
   },
   {
     id: 'question-bank-slide',
-    imageSrc: axBannerQbank,
-    imageAlt: 'CSE Question Bank Archive',
-    titleLine1: 'CSE Exam',
-    titleAccent: 'Question Bank',
-    subtitle: '1st–8th Sem · Spring & Summer · Mid & Final.',
+    imageSrc: '/assets/images/banner_dashboard_qbank.png',
+    imageAlt: 'CSE Exam Question Bank — 1st–8th Sem · Spring & Summer · Mid & Final.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     route: '/all-slides',
     fallbackGradient: 'from-[#061332] via-[#0F2A66] to-[#1A64F0]',
   },
   {
     id: 'campus-clubs-slide',
-    imageSrc: axBannerClubs,
-    imageAlt: 'CSE Clubs & Campus Tech Events',
-    titleLine1: 'Campus Clubs',
-    titleAccent: '& Tech Events',
-    subtitle: 'Contests, workshops & student chapters.',
+    imageSrc: '/assets/images/banner_dashboard_clubs.png',
+    imageAlt: 'Campus Clubs & Tech Events — Contests, workshops & student chapters.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     route: '/clubs',
     fallbackGradient: 'from-[#071430] via-[#162B66] to-[#2563EB]',
   },
@@ -78,92 +69,101 @@ export type PageBannerKey =
   | 'syllabus'
   | 'directory'
   | 'coverMaker'
-  | 'resume';
+  | 'resume'
+  | 'studentsCorner'
+  | 'jobCorner';
 
 /**
- * Feature-specific 2:1 banners placed cleanly on key Academic X screens.
- * To replace any banner with a custom pre-designed graphic, swap imageSrc and set fullBleedGraphic: true.
+ * Feature-specific banners placed cleanly on key Academic X screens.
+ * Pre-designed custom banners use fullBleedGraphic: true with their native 16:9 aspect ratio.
  */
 export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   tools: {
     id: 'page-tools',
-    imageSrc: axBannerTools,
-    imageAlt: 'Academic X Study Toolkit',
-    titleLine1: 'Academic X',
-    titleAccent: 'Study Toolkit',
-    subtitle: 'Routine, CGPA, spending & smart utilities.',
+    imageSrc: '/assets/images/banner_tools.png',
+    imageAlt: 'Academic X Study Toolkit — Routine, CGPA, spending & smart utilities.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     fallbackGradient: 'from-[#071330] via-[#0E2B6B] to-[#1A64F0]',
   },
   resources: {
     id: 'page-resources',
-    imageSrc: axBannerQbank,
-    imageAlt: 'Slides and Question Bank Archive',
-    titleLine1: 'Slides & Past',
-    titleAccent: 'Question Bank',
-    subtitle: '1st–8th Sem · Spring & Summer archive.',
+    imageSrc: '/assets/images/banner_resources.png',
+    imageAlt: 'Slides & Past Question Bank — 1st–8th Sem · Spring & Summer archive.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     fallbackGradient: 'from-[#061332] via-[#0F2A66] to-[#1A64F0]',
   },
   clubs: {
     id: 'page-clubs',
-    imageSrc: axBannerClubs,
-    imageAlt: 'Campus Clubs and Tech Events',
-    titleLine1: 'CSE Clubs',
-    titleAccent: '& Campus Life',
-    subtitle: 'Join chapters, coding contests & seminars.',
+    imageSrc: '/assets/images/banner_clubs.png',
+    imageAlt: 'CSE Clubs & Campus Life — Join chapters, coding contests & seminars.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     fallbackGradient: 'from-[#071430] via-[#162B66] to-[#2563EB]',
   },
   notices: {
     id: 'page-notices',
-    imageSrc: axBannerNotices,
-    imageAlt: 'Department Notices and Exam Alerts',
-    titleLine1: 'Department',
-    titleAccent: 'Notice Board',
-    subtitle: 'Official alerts, CT schedules & deadlines.',
+    imageSrc: '/assets/images/banner_notices.png',
+    imageAlt: 'Department Notice Board — Official alerts, CT schedules & deadlines.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     fallbackGradient: 'from-[#061433] via-[#102E6E] to-[#1D4ED8]',
   },
   smartStudy: {
     id: 'page-smart-study',
-    imageSrc: axBannerStudySuite,
-    imageAlt: 'Smart Study Suite',
-    titleLine1: 'Smart Study',
-    titleAccent: 'Power Suite',
-    subtitle: 'Turn slides into notes, quizzes & viva prep.',
+    imageSrc: '/assets/images/banner_smart_study.png',
+    imageAlt: 'Smart Study Power Suite — Turn slides into notes, quizzes & viva prep.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     fallbackGradient: 'from-[#071535] via-[#13327A] to-[#2563EB]',
   },
   syllabus: {
     id: 'page-syllabus',
-    imageSrc: axBannerCampusHub,
-    imageAlt: '1st to 8th Semester CSE Syllabus',
-    titleLine1: '1st–8th Sem',
-    titleAccent: 'CSE Roadmap',
-    subtitle: 'Complete credit distribution & course focus.',
+    imageSrc: '/assets/images/banner_syllabus.png',
+    imageAlt: '1st–8th Sem CSE Roadmap — Complete credit distribution & course focus.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     fallbackGradient: 'from-[#061332] via-[#0F2D6E] to-[#1A64F0]',
   },
   directory: {
     id: 'page-directory',
-    imageSrc: axBannerCampusHub,
-    imageAlt: 'Campus and Faculty Directory',
-    titleLine1: 'Faculty &',
-    titleAccent: 'Campus Directory',
-    subtitle: 'Advisors, department offices & quick contacts.',
+    imageSrc: '/assets/images/banner_directory.png',
+    imageAlt: 'Faculty & Campus Directory — Advisors, department offices & quick contacts.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     fallbackGradient: 'from-[#061332] via-[#0F2D6E] to-[#1A64F0]',
   },
   coverMaker: {
     id: 'page-cover-maker',
-    imageSrc: axBannerTools,
-    imageAlt: 'Lab Report and Assignment Cover Maker',
-    titleLine1: 'Instant Lab',
-    titleAccent: 'Cover Maker',
-    subtitle: 'Generate print-ready university covers fast.',
+    imageSrc: '/assets/images/banner_cover_maker.png',
+    imageAlt: 'Instant Lab Cover Maker — Generate print-ready university covers fast.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     fallbackGradient: 'from-[#071330] via-[#0E2B6B] to-[#1A64F0]',
   },
   resume: {
     id: 'page-resume',
-    imageSrc: axBannerStudySuite,
-    imageAlt: 'Tech Resume Builder',
-    titleLine1: 'Build Your',
-    titleAccent: 'Tech Resume',
-    subtitle: 'Craft clean ATS-ready CVs for internships.',
+    imageSrc: '/assets/images/banner_resume.png',
+    imageAlt: 'Build Your Tech Resume — Craft clean ATS-ready CVs for internships.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
     fallbackGradient: 'from-[#071535] via-[#13327A] to-[#2563EB]',
+  },
+  studentsCorner: {
+    id: 'page-students-corner',
+    imageSrc: '/assets/images/banner_students_corner.jpg',
+    imageAlt: 'Students Corner Feed — Help, lost & found, inquiries & campus tips.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
+    fallbackGradient: 'from-[#061332] via-[#0F2A66] to-[#1A64F0]',
+  },
+  jobCorner: {
+    id: 'page-job-corner',
+    imageSrc: '/assets/images/banner_job_corner.jpg',
+    imageAlt: 'Job & Hiring Career Corner — Verified internships, tech roles & direct apply.',
+    fullBleedGraphic: true,
+    aspectRatio: '16/9',
+    fallbackGradient: 'from-[#061539] via-[#0E2F76] to-[#2563EB]',
   },
 };

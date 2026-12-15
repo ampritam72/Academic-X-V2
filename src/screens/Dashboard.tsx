@@ -10,14 +10,18 @@ import {
   ChevronRight,
   ChevronDown,
   BookOpen,
-  Sparkles,
   AlertTriangle,
   FileText,
   ArrowRight,
   GraduationCap,
   CalendarCheck,
+  Flame,
+  Zap,
+  Users,
+  Briefcase,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useUnread } from '../context/UnreadContext';
 import { getRoutineForDay, getRoutineForSemester } from '../services/routineService';
 import { collection, onSnapshot, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -63,6 +67,7 @@ const DASHBOARD_REVEAL = {
 
 interface DashboardProps {
   onNavigate: (path: string) => void;
+  onOpenAI?: () => void;
 }
 
 function getGreeting(): string {
@@ -86,8 +91,9 @@ function getFormattedDhakaDate(): string {
   }
 }
 
-export function Dashboard({ onNavigate }: DashboardProps) {
+export function Dashboard({ onNavigate, onOpenAI }: DashboardProps) {
   const { user } = useAuth();
+  const { unreadNoticesCount } = useUnread();
   const prefersReduced = useReducedMotion();
   const [todayClasses, setTodayClasses] = useState<any[]>([]);
   const [expandedActivity, setExpandedActivity] = useState<number | null>(null);
@@ -241,12 +247,12 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
   const cgpaStatus =
     cgpaNum >= 3.75
-      ? { label: "Dean's List", cls: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' }
+      ? { label: "Dean's List", cls: 'text-emerald-600 dark:text-emerald-400' }
       : cgpaNum >= 3.0
-      ? { label: 'On Track', cls: 'bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA]' }
+      ? { label: 'On Track', cls: 'text-[#1A64F0] dark:text-[#60A5FA]' }
       : cgpaNum > 0
-      ? { label: 'Keep Going', cls: 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400' }
-      : { label: 'Calculate', cls: 'bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA]' };
+      ? { label: 'Keep Going', cls: 'text-amber-600 dark:text-amber-400' }
+      : { label: 'Calculate', cls: 'text-[#1A64F0] dark:text-[#60A5FA]' };
 
   return (
     <motion.div
@@ -255,28 +261,50 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       animate="visible"
       className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors"
     >
-      {/* Scroll-Aware Frosted Top Bar: Academic X Wordmark + Bell + Profile Avatar */}
-      <header className="sticky top-0 z-30 px-5 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] pb-2.5 flex items-center justify-between gap-3 bg-[#E8F1FF]/74 dark:bg-[#070E22]/76 backdrop-blur-xl border-b border-[#D2E2FA]/60 dark:border-[#1B2C52]/65">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white flex items-center justify-center shadow-[0_6px_14px_-4px_rgba(26,100,240,0.5)] shrink-0">
-            <GraduationCap size={18} strokeWidth={2.2} />
+      {/* Solid Brand Cobalt Top Bar: Academic X Logo + Wordmark + Xyra AI + Bell + Profile Avatar */}
+      <header className="sticky top-0 z-30 px-5 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] pb-3 flex items-center justify-between gap-3 bg-[#1A64F0] dark:bg-[#134AC0] text-white border-b border-[#1552D4] dark:border-[#1E3F8A] shadow-[0_4px_14px_-4px_rgba(26,100,240,0.42)]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-[11px] overflow-hidden border border-white/30 shadow-sm shrink-0">
+            <img
+              src="/assets/images/logo.png"
+              alt="Academic X"
+              className="w-full h-full object-cover"
+            />
           </div>
-          <span className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight whitespace-nowrap">
+          <span className="text-[17px] font-extrabold text-white tracking-tight whitespace-nowrap">
             Academic X
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          {onOpenAI && (
+            <button
+              type="button"
+              onClick={onOpenAI}
+              title="Open Xyra AI"
+              aria-label="Open Xyra AI"
+              className="w-10 h-10 rounded-full overflow-hidden border-2 border-white/60 shadow-sm active:scale-95 transition-transform shrink-0 cursor-pointer"
+            >
+              <img
+                src="/assets/images/xyra-ai-logo.png"
+                alt="Xyra AI"
+                className="w-full h-full object-cover"
+              />
+            </button>
+          )}
+
           <TapRippleButton
             onClick={() => onNavigate('/notices')}
-            className="w-10 h-10 rounded-full bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-center text-[#334155] dark:text-slate-200 relative shadow-sm"
+            className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/22 border border-white/20 flex items-center justify-center text-white relative"
             title="Notices"
             aria-label="Open Notices"
           >
-            <Bell size={18} strokeWidth={2} />
-            {upcomingReminders.length > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#F5F8FF] dark:ring-[#070D1F]">
-                {upcomingReminders.length}
+            <Bell size={18} strokeWidth={2.1} />
+            {(unreadNoticesCount + upcomingReminders.length) > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#1A64F0] dark:ring-[#134AC0] tabular-nums">
+                {unreadNoticesCount + upcomingReminders.length > 9
+                  ? '9+'
+                  : unreadNoticesCount + upcomingReminders.length}
               </span>
             )}
           </TapRippleButton>
@@ -285,7 +313,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             type="button"
             onClick={() => onNavigate('/profile')}
             aria-label="Open Profile"
-            className="w-10 h-10 rounded-full overflow-hidden border-2 border-[#1A64F0]/35 dark:border-[#60A5FA]/40 bg-[#EBF3FF] dark:bg-[#111B33] shadow-sm active:scale-95 transition-transform shrink-0"
+            className="w-10 h-10 rounded-full overflow-hidden border-2 border-white/75 bg-white/20 shadow-xs active:scale-95 transition-transform shrink-0"
           >
             <img
               src={user.avatarUrl || '/assets/images/profile.png'}
@@ -306,15 +334,34 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       </header>
 
       {/* Greeting, Date & Student Context */}
-      <motion.div variants={DASHBOARD_REVEAL} className="px-5 pt-3.5 pb-4">
-        <h1 className="text-[22px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-snug truncate">
-          {getGreeting()}, {firstName}
-        </h1>
-        <p className="text-[12.5px] font-medium text-[#475569] dark:text-slate-400 mt-0.5 truncate">
-          {formattedDate}
-          {normalizeSemester(user?.semester) ? ` · ${normalizeSemester(user?.semester)} Sem` : ''}
-          {normalizeSection(user?.section) ? ` · Sec ${normalizeSection(user?.section)}` : ''}
-        </p>
+      <motion.div variants={DASHBOARD_REVEAL} className="px-5 pt-3.5 pb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-snug truncate">
+            {getGreeting()}, {firstName}
+          </h1>
+          <p className="text-[12.5px] font-medium text-[#475569] dark:text-slate-400 mt-0.5 truncate">
+            {formattedDate}
+            {normalizeSemester(user?.semester) ? ` · ${normalizeSemester(user?.semester)} Sem` : ''}
+            {normalizeSection(user?.section) ? ` · Sec ${normalizeSection(user?.section)}` : ''}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('/profile')}
+          title="Study Streak & Academic XP"
+          className="shrink-0 mt-0.5 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full ax-card text-[11px] font-extrabold tabular-nums active:scale-95 transition-transform"
+        >
+          <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400">
+            <Flame size={13} className="fill-amber-500/20" />
+            {Math.max(1, Number(user.streakDays || 0))}d
+          </span>
+          <span className="text-[#CBD5E1] dark:text-slate-600">·</span>
+          <span className="inline-flex items-center gap-0.5 text-[#1A64F0] dark:text-[#60A5FA]">
+            <Zap size={12} className="fill-[#1A64F0]/20" />
+            {Math.max(0, Number(user.points || 0))}
+          </span>
+        </button>
       </motion.div>
 
       {/* Dismissible PWA Install Banner */}
@@ -390,7 +437,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                 <AnimatedCounter value={cgpaNum} decimals={2} />
               </span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold whitespace-nowrap ${cgpaStatus.cls}`}
+                className={`text-[11px] font-bold whitespace-nowrap ${cgpaStatus.cls}`}
               >
                 {cgpaStatus.label}
               </span>
@@ -443,19 +490,14 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') onNavigate('/smart-study');
               }}
-              className="rounded-[22px] p-5 ax-hero-blue text-white flex items-center justify-between gap-3 cursor-pointer relative overflow-hidden"
+              className="rounded-[20px] p-5 ax-hero-blue text-white flex items-center justify-between gap-3 cursor-pointer relative overflow-hidden"
             >
-              <div aria-hidden="true" className="ax-hero-grain" />
-              <div aria-hidden="true" className="ax-hero-sheen" />
-              <div className="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/15 blur-2xl pointer-events-none" />
-              <div className="absolute -left-8 -bottom-10 w-32 h-32 rounded-full bg-[#60A5FA]/25 blur-2xl pointer-events-none" />
-
               <div className="flex-1 min-w-0 relative z-10">
                 <div className="flex items-center gap-1.5 mb-1">
                   <h2 className="text-[18px] font-extrabold text-white tracking-tight leading-tight">
                     Smart Study Suite
                   </h2>
-                  <Sparkles size={15} className="text-amber-300 shrink-0" />
+                  <BookOpen size={15} className="text-blue-200 shrink-0" />
                 </div>
                 <p className="text-[12px] font-medium text-white/88 leading-relaxed mb-3.5 max-w-[205px]">
                   AI notes, quiz, mock viva &amp; planner for smarter preparation.
@@ -592,6 +634,131 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             </div>
           </motion.section>
         )}
+
+        {/* 6. Students Corner Flagship Hero Banner (Matches Smart Study Suite Style) */}
+        <motion.div variants={DASHBOARD_REVEAL}>
+          <TiltCard maxTilt={3.5}>
+            <motion.div
+              onClick={() => onNavigate('/students-corner')}
+              role="button"
+              tabIndex={0}
+              whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') onNavigate('/students-corner');
+              }}
+              className="rounded-[20px] p-5 ax-hero-blue text-white flex items-center justify-between gap-3 cursor-pointer relative overflow-hidden"
+            >
+              <div className="flex-1 min-w-0 relative z-10">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <h2 className="text-[18px] font-extrabold text-white tracking-tight leading-tight">
+                    Students Corner
+                  </h2>
+                  <Users size={15} className="text-blue-200 shrink-0" />
+                </div>
+                <p className="text-[12px] font-medium text-white/88 leading-relaxed mb-3.5 max-w-[205px]">
+                  Help posts, inquiries, lost &amp; found, buy/sell &amp; campus suggestions.
+                </p>
+                <TapRippleButton
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onNavigate('/students-corner');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] rounded-full bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-[12.5px] font-extrabold shadow-[0_6px_16px_rgba(0,0,0,0.16)]"
+                >
+                  <span>Open Feed</span>
+                  <ArrowRight size={14} />
+                </TapRippleButton>
+              </div>
+
+              {/* Layered Campus Community Feed Vector Illustration with Gentle Float */}
+              <motion.div
+                animate={prefersReduced ? undefined : { y: [0, -4.5, 0] }}
+                transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut' }}
+                className="w-[84px] h-[78px] shrink-0 relative z-10 flex items-center justify-center pointer-events-none will-change-transform"
+              >
+                <svg viewBox="0 0 96 86" className="w-full h-full drop-shadow-[0_8px_14px_rgba(8,26,81,0.34)]" fill="none">
+                  {/* Back Community Card */}
+                  <rect x="26" y="10" width="56" height="38" rx="9" fill="#0F172A" stroke="#93C5FD" strokeWidth="1.6" />
+                  <circle cx="38" cy="24" r="5" fill="#60A5FA" />
+                  <rect x="47" y="20" width="26" height="3.5" rx="1.75" fill="#EBF3FF" />
+                  <rect x="47" y="27" width="18" height="3" rx="1.5" fill="#93C5FD" />
+                  <rect x="33" y="36" width="40" height="3" rx="1.5" fill="#3B82F6" />
+                  {/* Front Active Post Bubble */}
+                  <rect x="12" y="34" width="60" height="36" rx="10" fill="#EBF3FF" />
+                  <circle cx="24" cy="48" r="6" fill="#1A64F0" />
+                  <rect x="34" y="43" width="30" height="4" rx="2" fill="#0F172A" />
+                  <rect x="34" y="51" width="22" height="3" rx="1.5" fill="#64748B" />
+                  <rect x="20" y="60" width="18" height="3.5" rx="1.75" fill="#60A5FA" />
+                  {/* Helpful Star Badge */}
+                  <circle cx="74" cy="60" r="10" fill="#FBBF24" />
+                  <path d="M70 60.5L73 63.5L78.5 57.5" stroke="#0F172A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </motion.div>
+            </motion.div>
+          </TiltCard>
+        </motion.div>
+
+        {/* 7. Job & Hiring Corner Flagship Hero Banner (Matches Smart Study Suite Style) */}
+        <motion.div variants={DASHBOARD_REVEAL} className="pb-2">
+          <TiltCard maxTilt={3.5}>
+            <motion.div
+              onClick={() => onNavigate('/job-corner')}
+              role="button"
+              tabIndex={0}
+              whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') onNavigate('/job-corner');
+              }}
+              className="rounded-[20px] p-5 ax-hero-blue text-white flex items-center justify-between gap-3 cursor-pointer relative overflow-hidden"
+            >
+              <div className="flex-1 min-w-0 relative z-10">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <h2 className="text-[18px] font-extrabold text-white tracking-tight leading-tight">
+                    Job &amp; Hiring Corner
+                  </h2>
+                  <Briefcase size={15} className="text-blue-200 shrink-0" />
+                </div>
+                <p className="text-[12px] font-medium text-white/88 leading-relaxed mb-3.5 max-w-[205px]">
+                  Verified internships, tech hirings, role requirements &amp; direct apply.
+                </p>
+                <TapRippleButton
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onNavigate('/job-corner');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] rounded-full bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-[12.5px] font-extrabold shadow-[0_6px_16px_rgba(0,0,0,0.16)]"
+                >
+                  <span>Browse Jobs</span>
+                  <ArrowRight size={14} />
+                </TapRippleButton>
+              </div>
+
+              {/* Layered Briefcase + Verified Career Card Vector Illustration */}
+              <motion.div
+                animate={prefersReduced ? undefined : { y: [0, -4.5, 0] }}
+                transition={{ duration: 4.4, repeat: Infinity, ease: 'easeInOut' }}
+                className="w-[84px] h-[78px] shrink-0 relative z-10 flex items-center justify-center pointer-events-none will-change-transform"
+              >
+                <svg viewBox="0 0 96 86" className="w-full h-full drop-shadow-[0_8px_14px_rgba(8,26,81,0.34)]" fill="none">
+                  {/* Briefcase Handle */}
+                  <path d="M36 22V17C36 14.8 37.8 13 40 13H56C58.2 13 60 14.8 60 17V22" stroke="#DBEAFE" strokeWidth="3.2" strokeLinecap="round" />
+                  {/* Briefcase Body */}
+                  <rect x="14" y="22" width="68" height="46" rx="10" fill="#0F172A" stroke="#93C5FD" strokeWidth="1.8" />
+                  {/* Upper Flap */}
+                  <path d="M15 34C15 27.9 19.9 23 26 23H70C76.1 23 81 27.9 81 34V38C81 41.3 78.3 44 75 44H21C17.7 44 15 41.3 15 38V34Z" fill="#EBF3FF" />
+                  {/* Center Clasp */}
+                  <rect x="42" y="39" width="12" height="9" rx="3" fill="#1A64F0" />
+                  {/* Accent Detail Lines */}
+                  <rect x="24" y="54" width="26" height="3.5" rx="1.75" fill="#60A5FA" />
+                  <rect x="24" y="60" width="18" height="3" rx="1.5" fill="#93C5FD" />
+                  {/* Verified Hiring Badge */}
+                  <circle cx="74" cy="58" r="11" fill="#FBBF24" />
+                  <path d="M69.5 58.5L72.8 61.8L79 55" stroke="#0F172A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </motion.div>
+            </motion.div>
+          </TiltCard>
+        </motion.div>
       </div>
     </motion.div>
   );

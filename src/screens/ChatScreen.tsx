@@ -25,7 +25,6 @@ import {
   Camera,
   Info,
   Reply,
-  Sparkles,
 } from 'lucide-react';
 import {
   collection,
@@ -46,7 +45,9 @@ import { db, auth } from '../lib/firebase';
 import { ensureUserJoinedSectionGroup } from '../lib/chatService';
 import { getCachedPublicDirectory } from '../lib/directoryCache';
 import { useAuth } from '../context/AuthContext';
+import { useUnread } from '../context/UnreadContext';
 import { compressImage, IMAGE_COMPRESSION_PRESETS } from '../utils/imageCompressor';
+import { ModalPortal } from '../components/ModalPortal';
 import { isSafeChatMediaUrl } from '../utils/academicUtils';
 import { showToast } from '../components/Toast';
 import { ChatListSkeleton } from '../components/SkeletonLoaders';
@@ -87,32 +88,17 @@ function AcademicAIStarBadge() {
       {!prefersReduced && (
         <motion.span
           aria-hidden="true"
-          animate={{ scale: [1, 1.14, 1], opacity: [0.35, 0.65, 0.35] }}
+          animate={{ scale: [1, 1.12, 1], opacity: [0.3, 0.58, 0.3] }}
           transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute inset-0 rounded-full bg-[#2B7BFF]/35 blur-md pointer-events-none"
+          className="absolute inset-0 rounded-2xl bg-[#4F46E5]/35 blur-md pointer-events-none"
         />
       )}
-      <div
-        className="relative w-12 h-12 rounded-full flex items-center justify-center border border-blue-300/50 overflow-hidden"
-        style={{
-          background: 'radial-gradient(circle at 32% 28%, #67B7FF 0%, #1A64F0 58%, #0E2B7A 100%)',
-          boxShadow: '0 6px 16px -4px rgba(26, 100, 240, 0.45)',
-        }}
-      >
-        <motion.svg
-          animate={prefersReduced ? undefined : { scale: [1, 1.08, 1] }}
-          transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-          width="22"
-          height="22"
-          viewBox="0 0 36 36"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M18 4C18.9 11.8 24.2 17.1 32 18C24.2 18.9 18.9 24.2 18 32C17.1 24.2 11.8 18.9 4 18C11.8 17.1 17.1 11.8 18 4Z"
-            fill="#FFFFFF"
-          />
-        </motion.svg>
+      <div className="relative w-12 h-12 rounded-2xl border border-indigo-400/45 overflow-hidden shadow-[0_6px_16px_-4px_rgba(26,100,240,0.45)]">
+        <img
+          src="/assets/images/xyra-ai-logo.png"
+          alt="Xyra AI"
+          className="w-full h-full object-cover"
+        />
       </div>
     </div>
   );
@@ -135,9 +121,22 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
 
   const currentUser = auth.currentUser;
   const { user } = useAuth();
+  const { unreadByChatId, markChatRead, setActiveChatId } = useUnread();
   const [, setIsJoiningGroup] = useState(false);
 
   const isInitialLoadRef = useRef(true);
+
+  useEffect(() => {
+    if (selectedChat?.id) {
+      setActiveChatId(selectedChat.id);
+      markChatRead(selectedChat.id);
+    } else {
+      setActiveChatId(null);
+    }
+    return () => {
+      setActiveChatId(null);
+    };
+  }, [selectedChat?.id, markChatRead, setActiveChatId]);
 
   useEffect(() => {
     isInitialLoadRef.current = true;
@@ -246,20 +245,28 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
     const q = query(
       collection(db, 'chats'),
       where('participants', 'array-contains', currentUser.uid),
-      orderBy('lastMessageAt', 'desc'),
-      limit(30)
+      limit(40)
     );
+
+    const getTimeMs = (ts: any): number => {
+      if (!ts) return 0;
+      if (typeof ts.toMillis === 'function') return ts.toMillis();
+      if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+      return 0;
+    };
 
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
-        const convs = snapshot.docs.map(
-          (docSnap) =>
-            ({
-              id: docSnap.id,
-              ...docSnap.data(),
-            } as Conversation)
-        );
+        const convs = snapshot.docs
+          .map(
+            (docSnap) =>
+              ({
+                id: docSnap.id,
+                ...docSnap.data(),
+              } as Conversation)
+          )
+          .sort((a, b) => getTimeMs(b.lastMessageAt) - getTimeMs(a.lastMessageAt));
         setConversations(convs);
         setLoading(false);
       },
@@ -335,8 +342,10 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
 
       await updateDoc(doc(db, 'chats', selectedChat.id), {
         lastMessage: msgText.slice(0, 480),
+        lastMessageSenderId: currentUser.uid,
         lastMessageAt: serverTimestamp(),
       });
+      markChatRead(selectedChat.id);
     } catch (err) {
       console.error('Error sending message', err);
       setNewMessage(msgText);
@@ -360,8 +369,9 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
         type: 'personal',
         participants: [currentUser.uid, targetUser.id],
         lastMessage: 'Started a conversation',
+        lastMessageSenderId: currentUser.uid,
         lastMessageAt: serverTimestamp(),
-        name: targetUser.fullName || 'User',
+        name: String(targetUser.fullName || 'User').slice(0, 150),
         avatarUrl: targetUser.avatarUrl || '',
       });
 
@@ -422,7 +432,7 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
     Boolean(onOpenAI) &&
     activeTab === 'Personal' &&
     (!convSearchQuery.trim() ||
-      'academic x ai study assistant'.includes(convSearchQuery.trim().toLowerCase()));
+      'xyra ai academic x ai study assistant'.includes(convSearchQuery.trim().toLowerCase()));
 
   const openNewChatModal = () => {
     setShowUserSearch(true);
@@ -441,18 +451,18 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="h-full flex flex-col"
           >
-            {/* Clean Mockup Header */}
-            <header className="px-5 safe-top-header clay-header space-y-3.5">
+            {/* Brand Cobalt Blue Inbox Header */}
+            <header className="px-5 safe-top-header bg-[#1A64F0] dark:bg-[#134AC0] text-white shadow-[0_6px_20px_rgba(19,74,192,0.2)] space-y-3.5 sticky top-0 z-30">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 ax-hero-blue rounded-[14px] flex items-center justify-center text-white shrink-0">
+                  <div className="w-11 h-11 bg-white/15 border border-white/25 rounded-[14px] flex items-center justify-center text-white shrink-0">
                     <MessageSquare size={20} fill="currentColor" />
                   </div>
                   <div className="min-w-0">
-                    <h1 className="text-[21px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-tight truncate">
+                    <h1 className="text-[21px] font-extrabold text-white tracking-tight leading-tight truncate">
                       Chats
                     </h1>
-                    <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 leading-tight mt-0.5 truncate">
+                    <p className="text-[12px] font-medium text-blue-100 leading-tight mt-0.5 truncate">
                       Messages and community
                     </p>
                   </div>
@@ -463,9 +473,9 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                     type="button"
                     onClick={openNewChatModal}
                     aria-label="Start new chat"
-                    className="w-10 h-10 rounded-full bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center active:scale-90 transition-transform cursor-pointer"
+                    className="w-10 h-10 rounded-full bg-white text-[#1A64F0] flex items-center justify-center active:scale-90 transition-transform cursor-pointer shadow-sm"
                   >
-                    <Plus size={19} strokeWidth={2.4} />
+                    <Plus size={19} strokeWidth={2.5} />
                   </button>
                   <button
                     type="button"
@@ -478,8 +488,8 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                     aria-label="Search conversations"
                     className={`w-10 h-10 rounded-full border flex items-center justify-center active:scale-90 transition-all cursor-pointer ${
                       showConvSearch
-                        ? 'bg-[#1A64F0] border-[#1A64F0] text-white'
-                        : 'bg-white dark:bg-[#111B33] border-[#E6EEF9] dark:border-[#1E2E52] text-[#0F172A] dark:text-slate-200'
+                        ? 'bg-white border-white text-[#1A64F0]'
+                        : 'bg-white/15 border-white/25 text-white hover:bg-white/25'
                     }`}
                   >
                     <Search size={17} strokeWidth={2.2} />
@@ -507,7 +517,7 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                         value={convSearchQuery}
                         onChange={(e) => setConvSearchQuery(e.target.value)}
                         placeholder="Search messages or chats..."
-                        className="w-full ax-input rounded-2xl py-2.5 pl-10 pr-9 text-[13px] font-medium"
+                        className="w-full bg-white dark:bg-[#0F1B33] text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-white/20 rounded-2xl py-2.5 pl-10 pr-9 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-white/40"
                       />
                       {convSearchQuery && (
                         <button
@@ -524,8 +534,8 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                 )}
               </AnimatePresence>
 
-              {/* Personal / Group Segmented Toggle with Sliding layoutId Pill */}
-              <div className="ax-segment p-1 rounded-2xl grid grid-cols-2 gap-1">
+              {/* Personal / Group Segmented Toggle */}
+              <div className="bg-white/15 border border-white/20 p-1 rounded-2xl grid grid-cols-2 gap-1">
                 {(['Personal', 'Group'] as const).map((tab) => {
                   const isActive = activeTab === tab;
                   return (
@@ -535,15 +545,15 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                       onClick={() => setActiveTab(tab)}
                       className={`relative py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                         isActive
-                          ? 'text-white'
-                          : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
+                          ? 'text-[#1A64F0] dark:text-[#0F172A]'
+                          : 'text-blue-100 hover:text-white'
                       }`}
                     >
                       {isActive && (
                         <motion.span
                           layoutId="chatTabPill"
                           transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                          className="absolute inset-0 rounded-xl bg-[#1A64F0] shadow-[0_4px_12px_rgba(26,100,240,0.3)]"
+                          className="absolute inset-0 rounded-xl bg-white shadow-sm"
                         />
                       )}
                       <span className="relative z-10">{tab}</span>
@@ -551,8 +561,8 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                         <span
                           className={`relative z-10 min-w-[18px] h-[18px] px-1 rounded-full text-[10.5px] font-extrabold inline-flex items-center justify-center tabular-nums ${
                             isActive
-                              ? 'bg-white/25 text-white'
-                              : 'bg-[#1A64F0] text-white'
+                              ? 'bg-[#1A64F0] text-white'
+                              : 'bg-white/25 text-white'
                           }`}
                         >
                           {groupCount}
@@ -597,30 +607,52 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                         const recipientProfile = recipientId ? userProfiles[recipientId] : null;
                         const chatName = recipientProfile?.fullName || chat.name || 'Chat';
                         const chatAvatar = recipientProfile?.avatarUrl || chat.avatarUrl;
+                        const isUnread = Boolean(unreadByChatId[chat.id]);
 
                         return (
                           <button
                             key={chat.id}
                             type="button"
-                            onClick={() => setSelectedChat(chat)}
+                            onClick={() => {
+                              markChatRead(chat.id);
+                              setSelectedChat(chat);
+                            }}
                             className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#F5F8FF] dark:hover:bg-[#152240] active:bg-[#EBF3FF] dark:active:bg-[#1A2A4D] transition-colors cursor-pointer"
                           >
-                            <div className="w-12 h-12 bg-[#EBF3FF] dark:bg-[#17264A] border border-[#DCE8FA] dark:border-[#243963] rounded-full flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] font-bold overflow-hidden shrink-0">
-                              {chatAvatar ? (
-                                <img src={chatAvatar} alt={chatName} className="w-full h-full object-cover" />
-                              ) : chat.type === 'personal' ? (
-                                <User size={21} />
-                              ) : (
-                                <Users size={21} />
+                            <div className="relative shrink-0">
+                              <div className="w-12 h-12 bg-[#EBF3FF] dark:bg-[#17264A] border border-[#DCE8FA] dark:border-[#243963] rounded-full flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] font-bold overflow-hidden">
+                                {chatAvatar ? (
+                                  <img src={chatAvatar} alt={chatName} className="w-full h-full object-cover" />
+                                ) : chat.type === 'personal' ? (
+                                  <User size={21} />
+                                ) : (
+                                  <Users size={21} />
+                                )}
+                              </div>
+                              {isUnread && (
+                                <span
+                                  aria-label="Unread message"
+                                  className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#1A64F0] ring-2 ring-white dark:ring-[#111B33]"
+                                />
                               )}
                             </div>
 
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between gap-2">
-                                <h4 className="font-bold text-[#0F172A] dark:text-white text-[14.5px] truncate">
+                                <h4
+                                  className={`text-[14.5px] truncate ${
+                                    isUnread
+                                      ? 'font-extrabold text-[#0F172A] dark:text-white'
+                                      : 'font-bold text-[#0F172A] dark:text-white'
+                                  }`}
+                                >
                                   {chatName}
                                 </h4>
-                                <span className="text-[11px] font-semibold text-[#94A3B8] tabular-nums shrink-0">
+                                <span
+                                  className={`text-[11px] tabular-nums shrink-0 ${
+                                    isUnread ? 'font-extrabold text-[#1A64F0] dark:text-[#60A5FA]' : 'font-semibold text-[#94A3B8]'
+                                  }`}
+                                >
                                   {chat.lastMessageAt?.toDate
                                     ? chat.lastMessageAt
                                         .toDate()
@@ -628,7 +660,13 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                                     : 'Now'}
                                 </span>
                               </div>
-                              <p className="text-[#64748B] dark:text-slate-400 text-[12.5px] font-medium truncate mt-0.5">
+                              <p
+                                className={`text-[12.5px] truncate mt-0.5 ${
+                                  isUnread
+                                    ? 'font-bold text-[#0F172A] dark:text-slate-100'
+                                    : 'font-medium text-[#64748B] dark:text-slate-400'
+                                }`}
+                              >
                                 {chat.lastMessage}
                               </p>
                             </div>
@@ -636,7 +674,7 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                         );
                       })}
 
-                      {/* Pinned Academic X AI Row */}
+                      {/* Pinned Xyra AI Row */}
                       {showPinnedAI && (
                         <button
                           type="button"
@@ -647,7 +685,7 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
                               <h4 className="font-bold text-[#0F172A] dark:text-white text-[14.5px] truncate">
-                                Academic X AI
+                                Xyra AI
                               </h4>
                               <span className="px-2 py-0.5 rounded-full bg-[#EBF3FF] dark:bg-[#18294F] text-[#1A64F0] dark:text-[#60A5FA] text-[10px] font-extrabold shrink-0">
                                 AI
@@ -674,12 +712,16 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                           onClick={onOpenAI}
                           className="w-full ax-card clay-hover rounded-[18px] px-4 py-3.5 flex items-center gap-3.5 text-left cursor-pointer"
                         >
-                          <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
-                            <Sparkles size={19} strokeWidth={2.1} />
+                          <div className="w-10 h-10 rounded-xl overflow-hidden border border-indigo-400/35 shadow-sm shrink-0">
+                            <img
+                              src="/assets/images/xyra-ai-logo.png"
+                              alt="Xyra AI"
+                              className="w-full h-full object-cover"
+                            />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-[14px] font-bold text-[#0F172A] dark:text-white leading-snug truncate">
-                              Ask Academic AI
+                              Ask Xyra AI
                             </p>
                             <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 leading-snug truncate mt-0.5">
                               Get instant academic help
@@ -694,7 +736,7 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                         onClick={openNewChatModal}
                         className="w-full ax-card clay-hover rounded-[18px] px-4 py-3.5 flex items-center gap-3.5 text-left cursor-pointer"
                       >
-                        <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] dark:bg-[#1E2452] text-[#4F46E5] dark:text-[#818CF8] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
                           <Users size={19} strokeWidth={2.1} />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -742,8 +784,9 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
       </AnimatePresence>
 
       {/* User Search Modal */}
-      <AnimatePresence>
-        {showUserSearch && (
+      <ModalPortal>
+        <AnimatePresence>
+          {showUserSearch && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -822,7 +865,8 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
             </div>
           </motion.div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>
+      </ModalPortal>
     </div>
   );
 }
@@ -935,6 +979,7 @@ function ChatWindow({
             });
             await updateDoc(doc(db, 'chats', chat.id), {
               lastMessage: 'Sent a voice message',
+              lastMessageSenderId: currentUser.uid,
               lastMessageAt: serverTimestamp(),
             });
           } catch (err) {
@@ -1024,6 +1069,7 @@ function ChatWindow({
       });
       await updateDoc(doc(db, 'chats', chat.id), {
         lastMessage: isImage ? 'Sent an image' : 'Sent a file',
+        lastMessageSenderId: currentUser.uid,
         lastMessageAt: serverTimestamp(),
       });
     } catch (err) {
@@ -1042,8 +1088,9 @@ function ChatWindow({
   return (
     <div className="h-full flex flex-col bg-transparent transition-colors relative">
       {/* Chat Profile / Group Info Modal */}
-      <AnimatePresence>
-        {showProfileModal && (
+      <ModalPortal>
+        <AnimatePresence>
+          {showProfileModal && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -1156,7 +1203,8 @@ function ChatWindow({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>
+      </ModalPortal>
 
       <input type="file" ref={imageInputRef} className="hidden" onChange={handleFileUpload} accept="image/*" />
       <input type="file" ref={docInputRef} className="hidden" onChange={handleFileUpload} accept=".pdf,.doc,.docx,.txt" />
@@ -1465,7 +1513,7 @@ function ChatWindow({
                       onClick={() => docInputRef.current?.click()}
                       className="flex items-center gap-2.5 w-full p-2.5 text-left hover:bg-[#EBF3FF] dark:hover:bg-[#17264A] rounded-xl transition-colors text-xs font-bold text-[#0F172A] dark:text-slate-200 cursor-pointer"
                     >
-                      <FileText size={16} className="text-indigo-500" /> Send Document
+                      <FileText size={16} className="text-[#1A64F0]" /> Send Document
                     </button>
                   </motion.div>
                 )}

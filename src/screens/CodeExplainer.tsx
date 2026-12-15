@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { ChevronLeft, Code, Sparkles, Trash2, Copy, Check } from 'lucide-react';
+import { ChevronLeft, Code, Terminal, Trash2, Copy, Check } from 'lucide-react';
 import { useState } from 'react';
 import { CodeExplainerSkeleton } from '../components/SkeletonLoaders';
 import { SafeMarkdown } from '../components/SafeMarkdown';
@@ -172,13 +172,15 @@ ${trimmedCode}
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     ) : (
                       <>
-                        <Sparkles size={16} />
+                        <Terminal size={16} />
                         Explain Logic
                       </>
                     )}
                   </button>
                   <button
+                    type="button"
                     onClick={() => setCode('')}
+                    aria-label="Clear code"
                     className="p-3.5 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40 text-rose-500 rounded-[14px] transition-colors active:scale-95"
                   >
                     <Trash2 size={18} />
@@ -190,7 +192,7 @@ ${trimmedCode}
             ) : explanation ? (
               <div className="flex-1 overflow-y-auto no-scrollbar text-left p-2">
                 <div className="flex items-center gap-2 mb-4">
-                  <Sparkles className="text-[#1A64F0] dark:text-[#60A5FA]" size={16} />
+                  <Terminal className="text-[#1A64F0] dark:text-[#60A5FA]" size={16} />
                   <h4 className="text-[11px] font-extrabold text-[#0F172A] dark:text-slate-200 uppercase tracking-wider">
                     Logic Breakdown
                   </h4>
@@ -215,10 +217,10 @@ ${trimmedCode}
               </div>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center text-center p-6 min-h-[280px]">
-                <div className="w-16 h-16 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 rounded-[18px] flex items-center justify-center mb-5 animate-pulse">
-                  <Sparkles className="text-[#1A64F0] dark:text-[#60A5FA]" size={30} />
+                <div className="w-16 h-16 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 rounded-[18px] flex items-center justify-center mb-5">
+                  <Code className="text-[#1A64F0] dark:text-[#60A5FA]" size={30} />
                 </div>
-                <h3 className="text-base font-extrabold text-[#0F172A] dark:text-slate-100 mb-1.5">AI Analysis</h3>
+                <h3 className="text-base font-extrabold text-[#0F172A] dark:text-slate-100 mb-1.5">Code Breakdown</h3>
                 <p className="text-[#64748B] dark:text-slate-400 text-xs font-medium max-w-xs">
                   {`Tap "Explain Logic" on the Code tab to generate your ${activeTab.toLowerCase()}.`}
                 </p>

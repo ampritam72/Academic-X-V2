@@ -9,19 +9,16 @@ import React, {
   useRef,
   useState,
   ReactNode,
-  PointerEvent,
-  TouchEvent,
   MouseEvent,
 } from 'react';
 import {
   motion,
   AnimatePresence,
-  useMotionValue,
-  useSpring,
   useReducedMotion,
   animate,
   PanInfo,
 } from 'motion/react';
+import { ModalPortal } from './ModalPortal';
 
 /* -------------------------------------------------------------------------- */
 /* 1. AnimatedCounter                                                         */
@@ -168,7 +165,7 @@ export function RadialGauge({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 3. TiltCard (Perspective 3D Tilt on Pointer, Hover & Touch Events)         */
+/* 3. TiltCard (Crisp Native Card Container — Zero 3D Wobble)                 */
 /* -------------------------------------------------------------------------- */
 interface TiltCardProps {
   children: ReactNode;
@@ -182,97 +179,10 @@ export function TiltCard({
   children,
   className = '',
   wrapperClassName = 'w-full',
-  maxTilt = 6,
-  glare = true,
 }: TiltCardProps) {
-  const prefersReduced = useReducedMotion();
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  const rawRotateX = useMotionValue(0);
-  const rawRotateY = useMotionValue(0);
-  const rawScale = useMotionValue(1);
-  const rotateX = useSpring(rawRotateX, { stiffness: 260, damping: 22 });
-  const rotateY = useSpring(rawRotateY, { stiffness: 260, damping: 22 });
-  const scale = useSpring(rawScale, { stiffness: 300, damping: 24 });
-
-  const [glarePos, setGlarePos] = useState<{ x: number; y: number; active: boolean }>({
-    x: 50,
-    y: 50,
-    active: false,
-  });
-
-  const updateTiltFromClient = (clientX: number, clientY: number) => {
-    if (prefersReduced || !cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-    const tiltY = (px - 0.5) * 2 * maxTilt;
-    const tiltX = (0.5 - py) * 2 * maxTilt;
-    rawRotateX.set(tiltX);
-    rawRotateY.set(tiltY);
-    rawScale.set(1.012);
-    if (glare) {
-      setGlarePos({ x: px * 100, y: py * 100, active: true });
-    }
-  };
-
-  const resetTilt = () => {
-    rawRotateX.set(0);
-    rawRotateY.set(0);
-    rawScale.set(1);
-    if (glare) {
-      setGlarePos((prev) => ({ ...prev, active: false }));
-    }
-  };
-
   return (
-    <div className={`perspective-1200 ${wrapperClassName}`}>
-      <motion.div
-        ref={cardRef}
-        style={
-          prefersReduced
-            ? undefined
-            : {
-                rotateX,
-                rotateY,
-                scale,
-                transformStyle: 'preserve-3d',
-              }
-        }
-        onPointerMove={(e: PointerEvent<HTMLDivElement>) => {
-          updateTiltFromClient(e.clientX, e.clientY);
-        }}
-        onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
-          updateTiltFromClient(e.clientX, e.clientY);
-        }}
-        onPointerUp={resetTilt}
-        onPointerLeave={resetTilt}
-        onPointerCancel={resetTilt}
-        onTouchStart={(e: TouchEvent<HTMLDivElement>) => {
-          const touch = e.touches[0];
-          if (touch) updateTiltFromClient(touch.clientX, touch.clientY);
-        }}
-        onTouchMove={(e: TouchEvent<HTMLDivElement>) => {
-          const touch = e.touches[0];
-          if (touch) updateTiltFromClient(touch.clientX, touch.clientY);
-        }}
-        onTouchEnd={resetTilt}
-        onTouchCancel={resetTilt}
-        className={`relative will-change-transform ${className}`}
-      >
-        {children}
-        {glare && !prefersReduced && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300"
-            style={{
-              opacity: glarePos.active ? 0.18 : 0,
-              background: `radial-gradient(circle at ${glarePos.x}% ${glarePos.y}%, rgba(255,255,255,0.85), transparent 55%)`,
-            }}
-          />
-        )}
-      </motion.div>
+    <div className={wrapperClassName}>
+      <div className={`relative ${className}`}>{children}</div>
     </div>
   );
 }
@@ -486,16 +396,17 @@ export function DraggableBottomSheet({
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 flex items-end justify-center"
-          onClick={onClose}
-        >
+    <ModalPortal>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-[100] flex items-end justify-center"
+            onClick={onClose}
+          >
           <motion.div
             initial={prefersReduced ? { opacity: 0 } : { y: '100%' }}
             animate={{ y: 0, opacity: 1 }}
@@ -520,9 +431,10 @@ export function DraggableBottomSheet({
             )}
             {children}
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </ModalPortal>
   );
 }
 

@@ -20,6 +20,7 @@ export interface UserProfile {
   streakDays?: number;
   savedNotesCount?: number;
   points?: number;
+  lastActiveDate?: string;
   myClubs?: string[];
 }
 
@@ -44,19 +45,119 @@ export type ScreenId =
   | 'smart-navigation'
   | 'resume-builder';
 
+export type ClubEventCategory =
+  | 'Workshop'
+  | 'Seminar'
+  | 'Contest'
+  | 'Meetup'
+  | 'Recruitment'
+  | 'Tournament'
+  | 'General';
+
 export interface ClubEvent {
   id: string;
   clubId: string;
   clubName: string;
   title: string;
   description: string;
-  date: string; // ISO format for easy sorting
+  date: string; // ISO or YYYY-MM-DDTHH:mm
   location: string;
   imageUrl?: string;
   type: 'Upcoming' | 'Previous';
+  category?: ClubEventCategory;
+  registrationUrl?: string;
+  deadline?: string;
   details?: string;
   guests?: string[];
   interestedUids?: string[];
+  authorUid?: string;
+}
+
+export interface ClubCommitteeMember {
+  name: string;
+  role: string;
+  batch?: string;
+  imageUrl?: string;
+}
+
+export interface ClubMember {
+  uid: string;
+  fullName: string;
+  studentId?: string;
+  batch?: string;
+  semester?: string;
+  section?: string;
+  avatarUrl?: string;
+  joinedAt?: any;
+}
+
+export type ClubAnnouncementCategory =
+  | 'Announcement'
+  | 'Recruitment'
+  | 'Workshop'
+  | 'Achievement'
+  | 'Notice';
+
+export type ClubReactionKey = 'thumbsUp' | 'fire' | 'celebrate';
+
+export interface ClubAnnouncementReactions {
+  thumbsUp?: string[];
+  fire?: string[];
+  celebrate?: string[];
+}
+
+export interface ClubAnnouncement {
+  id: string;
+  clubId: string;
+  clubName: string;
+  title: string;
+  content: string;
+  category: ClubAnnouncementCategory;
+  imageUrl?: string;
+  linkUrl?: string;
+  pinned?: boolean;
+  reactions?: ClubAnnouncementReactions;
+  authorUid: string;
+  authorName: string;
+  authorRole?: string;
+  createdAt?: any;
+  updatedAt?: any;
+}
+
+export type ClubGalleryTag = 'Workshop' | 'Event' | 'Achievement' | 'Team' | 'Campus';
+
+export interface ClubGalleryPhoto {
+  id: string;
+  clubId: string;
+  imageUrl: string;
+  caption: string;
+  tag: ClubGalleryTag;
+  authorUid: string;
+  authorName: string;
+  createdAt?: any;
+}
+
+export type ClubApplicationStatus = 'pending' | 'approved' | 'rejected';
+
+export interface ClubApplication {
+  id: string;
+  uid: string;
+  clubId: string;
+  clubName: string;
+  fullName: string;
+  studentId?: string;
+  batch?: string;
+  semester?: string;
+  avatarUrl?: string;
+  preferredRole: string;
+  skills: string;
+  motivation: string;
+  portfolioUrl?: string;
+  status: ClubApplicationStatus;
+  reviewedBy?: string;
+  reviewNote?: string;
+  createdAt?: any;
+  updatedAt?: any;
 }
 
 export interface Club {
@@ -64,6 +165,8 @@ export interface Club {
   name: string;
   description: string;
   about?: string;
+  category?: string;
+  tags?: string[];
   iconColor: string;
   bannerUrl?: string;
   logoUrl?: string;
@@ -78,7 +181,16 @@ export interface Club {
     imageUrl?: string;
     leaderUid?: string;
   };
+  leaderUid?: string;
+  committee?: ClubCommitteeMember[];
   fbPageUrl?: string;
+  websiteUrl?: string;
+  communityLinkUrl?: string;
+  contactEmail?: string;
+  foundedYear?: string;
+  recruitmentOpen?: boolean;
+  recruitmentUrl?: string;
+  memberCount?: number;
 }
 
 export interface ClubFeedPost {

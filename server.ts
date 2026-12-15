@@ -2,6 +2,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import http from 'http';
 import path from 'path';
 import crypto from 'crypto';
+import { promisify } from 'util';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
@@ -11,6 +12,7 @@ import {
   VerifiedAuthUser,
   validateAiPayload,
   validateRoutineQuery,
+  validateStudentIdInput,
   verifyFirebaseIdToken,
 } from './server/security.ts';
 
@@ -38,6 +40,8 @@ const APPROVED_SHEET_NAMES = new Set([
 const aiUserLimiter = new SlidingWindowRateLimiter(20, 5 * 60 * 1000);
 const aiIpLimiter = new SlidingWindowRateLimiter(35, 5 * 60 * 1000);
 const routineLimiter = new SlidingWindowRateLimiter(60, 5 * 60 * 1000);
+const studentLoginIpLimiter = new SlidingWindowRateLimiter(10, 5 * 60 * 1000);
+const studentLoginIdLimiter = new SlidingWindowRateLimiter(6, 5 * 60 * 1000);
 
 function getClientIp(req: Request): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -103,6 +107,14 @@ async function startServer() {
     projectId: firebaseConfig.projectId,
   });
 
+  // Standard HTTP security headers (omit X-Frame-Options so iframe preview remains functional)
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), geolocation=()');
+    next();
+  });
+
   // Request ID & structured API access log
   app.use((req: RequestWithContext, res: Response, next: NextFunction) => {
     const reqId = (req.headers['x-request-id'] as string) || crypto.randomUUID();
@@ -142,14 +154,142 @@ async function startServer() {
     });
   });
 
-  // Student ID Password Login (temporarily disabled while backend service-account secrets are removed)
-  app.post('/api/auth/student-login', (req: RequestWithContext, res: Response) => {
+  // Student ID Password Login (zero-PII encrypted envelope + Firebase Auth verification)
+  app.post('/api/auth/student-login', async (req: RequestWithContext, res: Response) => {
     const requestId = req.requestId || 'unknown';
-    return res.status(501).json({
-      code: 'STUDENT_ID_LOGIN_DISABLED',
-      error: 'Student ID password sign-in is disabled for now. Please sign in with Email or Google.',
-      requestId,
-    });
+    const ip = getClientIp(req);
+
+    const ipRate = studentLoginIpLimiter.consume(ip);
+    if (!ipRate.allowed) {
+      res.setHeader('Retry-After', String(ipRate.retryAfterSeconds));
+      return res.status(429).json({
+        code: 'LOGIN_RATE_LIMITED',
+        error: 'Too many login attempts. Please wait a few minutes and try again.',
+        requestId,
+      });
+    }
+
+    const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const studentId = validateStudentIdInput(body.studentId);
+    const password = typeof body.password === 'string' ? body.password : '';
+
+    if (!studentId || !password || password.length > 128) {
+      return res.status(400).json({
+        code: 'INVALID_LOGIN_INPUT',
+        error: 'Valid Student ID and password are required.',
+        requestId,
+      });
+    }
+
+    const idRate = studentLoginIdLimiter.consume(studentId.toLowerCase());
+    if (!idRate.allowed) {
+      res.setHeader('Retry-After', String(idRate.retryAfterSeconds));
+      return res.status(429).json({
+        code: 'LOGIN_RATE_LIMITED',
+        error: 'Too many attempts for this Student ID. Please wait a few minutes.',
+        requestId,
+      });
+    }
+
+    const genericUnauthorized = () =>
+      res.status(401).json({
+        code: 'INVALID_CREDENTIALS',
+        error:
+          'Invalid Student ID or password. If this is your first time using Student ID login, sign in once with your registered Email to activate it.',
+        requestId,
+      });
+
+    try {
+      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+        firebaseConfig.projectId
+      )}/databases/${encodeURIComponent(
+        firebaseConfig.firestoreDatabaseId
+      )}/documents/studentIdLogins/${encodeURIComponent(studentId)}`;
+
+      const docResp = await fetchWithTimeout(firestoreUrl, { method: 'GET' }, 8000);
+      if (!docResp.ok) {
+        return genericUnauthorized();
+      }
+
+      const docJson = (await docResp.json()) as {
+        fields?: {
+          salt?: { stringValue?: string };
+          iv?: { stringValue?: string };
+          ciphertext?: { stringValue?: string };
+        };
+      };
+
+      const saltB64 = docJson.fields?.salt?.stringValue || '';
+      const ivB64 = docJson.fields?.iv?.stringValue || '';
+      const cipherB64 = docJson.fields?.ciphertext?.stringValue || '';
+      if (!saltB64 || !ivB64 || !cipherB64) {
+        return genericUnauthorized();
+      }
+
+      const salt = Buffer.from(saltB64, 'base64');
+      const iv = Buffer.from(ivB64, 'base64');
+      const rawCipher = Buffer.from(cipherB64, 'base64');
+      if (salt.length !== 16 || iv.length !== 12 || rawCipher.length <= 16) {
+        return genericUnauthorized();
+      }
+
+      const pbkdf2Async = promisify(crypto.pbkdf2);
+      const derivedKey = await pbkdf2Async(password, salt, 100_000, 32, 'sha256');
+      const authTag = rawCipher.subarray(rawCipher.length - 16);
+      const encryptedPayload = rawCipher.subarray(0, rawCipher.length - 16);
+
+      let decryptedEmail = '';
+      try {
+        const decipher = crypto.createDecipheriv('aes-256-gcm', derivedKey, iv);
+        decipher.setAuthTag(authTag);
+        decryptedEmail = Buffer.concat([
+          decipher.update(encryptedPayload),
+          decipher.final(),
+        ])
+          .toString('utf8')
+          .trim()
+          .toLowerCase();
+      } catch {
+        return genericUnauthorized();
+      }
+
+      if (!decryptedEmail || !decryptedEmail.includes('@')) {
+        return genericUnauthorized();
+      }
+
+      // Confirm credentials directly against Firebase Auth before returning email
+      const verifyResp = await fetchWithTimeout(
+        `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(
+          FIREBASE_WEB_API_KEY
+        )}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: decryptedEmail,
+            password,
+            returnSecureToken: false,
+          }),
+        },
+        8000
+      );
+
+      if (!verifyResp.ok) {
+        return genericUnauthorized();
+      }
+
+      return res.json({ ok: true, email: decryptedEmail });
+    } catch (err: any) {
+      logEvent('error', 'student_login_failed', {
+        requestId,
+        message: err?.message || 'unknown',
+      });
+      return res.status(502).json({
+        code: 'STUDENT_LOGIN_UNAVAILABLE',
+        error: 'Could not verify Student ID right now. Please sign in with your Email or Google.',
+        requestId,
+      });
+    }
   });
 
   // Protected AI Endpoint (Firebase ID token required + rate limiting + strict validation)
@@ -257,7 +397,7 @@ async function startServer() {
               contents: buildContents(),
               config: {
                 systemInstruction:
-                  'You are Academic X AI Assistant. Provide accurate, logically rigorous academic answers formatted cleanly in Markdown. Avoid hallucinations.',
+                  'You are Xyra AI, the official AI study assistant of Academic X. Provide accurate, logically rigorous academic answers formatted cleanly in Markdown. Avoid hallucinations.',
               },
             });
           };
@@ -307,7 +447,7 @@ async function startServer() {
         {
           role: 'system',
           content:
-            'You are Academic X AI Assistant. Provide detailed, accurate academic answers in structured Markdown.',
+            'You are Xyra AI, the official AI study assistant of Academic X. Provide detailed, accurate academic answers in structured Markdown.',
         },
         ...history.map((m) => ({
           role: m.role === 'model' ? 'assistant' : 'user',

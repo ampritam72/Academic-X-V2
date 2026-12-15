@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
-import { ChevronLeft, Sparkles, Download, Plus, Trash2, Briefcase, GraduationCap, Code2 } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { ChevronLeft, PenLine, Download, Plus, Trash2, Briefcase, GraduationCap, Code2, RotateCcw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { jsPDF } from 'jspdf';
 import { showToast } from '../components/Toast';
@@ -22,11 +22,36 @@ interface ResumeProject {
   description: string;
 }
 
+interface ResumeProfileState {
+  fullName: string;
+  title: string;
+  email: string;
+  phone: string;
+  location: string;
+  github: string;
+  linkedin: string;
+  university: string;
+  degree: string;
+  cgpa: string;
+  batch: string;
+  summary: string;
+  skills: string;
+}
+
+interface SavedResumeDraft {
+  profile: Partial<ResumeProfileState>;
+  projects: ResumeProject[];
+  updatedAt?: number;
+}
+
 export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
   const { user } = useAuth();
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+  const [hasSavedDraft, setHasSavedDraft] = useState(false);
 
-  const [profile, setProfile] = useState({
+  const storageKey = `academicx_resume_draft_v1_${user?.id || 'guest'}`;
+
+  const buildDefaultProfile = useCallback((): ResumeProfileState => ({
     fullName: user?.fullName || '',
     title: 'Computer Science & Engineering Student',
     email: user?.email || '',
@@ -40,15 +65,97 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
     batch: user?.batch || '',
     summary: '',
     skills: '',
+  }), [user?.fullName, user?.email, user?.semester, user?.cgpa, user?.batch]);
+
+  const readDraft = useCallback((key: string): SavedResumeDraft | null => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return parsed as SavedResumeDraft;
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    return null;
+  }, []);
+
+  const [profile, setProfile] = useState<ResumeProfileState>(() => {
+    const defaults = buildDefaultProfile();
+    const saved = readDraft(storageKey);
+    if (saved?.profile && typeof saved.profile === 'object') {
+      return { ...defaults, ...saved.profile };
+    }
+    return defaults;
   });
 
-  const [projects, setProjects] = useState<ResumeProject[]>([
-    {
-      title: '',
-      tech: '',
-      description: '',
-    },
-  ]);
+  const [projects, setProjects] = useState<ResumeProject[]>(() => {
+    const saved = readDraft(storageKey);
+    if (Array.isArray(saved?.projects) && saved.projects.length > 0) {
+      return saved.projects.map((p) => ({
+        title: String(p?.title || ''),
+        tech: String(p?.tech || ''),
+        description: String(p?.description || ''),
+      }));
+    }
+    return [{ title: '', tech: '', description: '' }];
+  });
+
+  // Re-hydrate if signed-in user changes
+  useEffect(() => {
+    const defaults = buildDefaultProfile();
+    const saved = readDraft(storageKey);
+    if (saved) {
+      setProfile({ ...defaults, ...(saved.profile || {}) });
+      if (Array.isArray(saved.projects) && saved.projects.length > 0) {
+        setProjects(
+          saved.projects.map((p) => ({
+            title: String(p?.title || ''),
+            tech: String(p?.tech || ''),
+            description: String(p?.description || ''),
+          }))
+        );
+      } else {
+        setProjects([{ title: '', tech: '', description: '' }]);
+      }
+      setHasSavedDraft(true);
+    } else {
+      setProfile(defaults);
+      setProjects([{ title: '', tech: '', description: '' }]);
+      setHasSavedDraft(false);
+    }
+  }, [storageKey, buildDefaultProfile, readDraft]);
+
+  // Auto-save resume draft to localStorage on every edit
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const payload: SavedResumeDraft = {
+          profile,
+          projects,
+          updatedAt: Date.now(),
+        };
+        localStorage.setItem(storageKey, JSON.stringify(payload));
+        setHasSavedDraft(true);
+      } catch {
+        // ignore storage quota/privacy restrictions
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [profile, projects, storageKey]);
+
+  const handleResetDraft = () => {
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      // ignore
+    }
+    setProfile(buildDefaultProfile());
+    setProjects([{ title: '', tech: '', description: '' }]);
+    setHasSavedDraft(false);
+    showToast('Resume draft reset to defaults.', 'info');
+  };
 
   const handleAISummary = async () => {
     if (!profile.fullName.trim() && !profile.skills.trim() && !projects.some((p) => p.title.trim())) {
@@ -256,15 +363,30 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
           </button>
           <div>
             <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">AI Resume Builder</h1>
-            <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">ATS-Friendly CV Generator</p>
+            <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">
+              {hasSavedDraft ? 'ATS-Friendly CV · Draft saved locally' : 'ATS-Friendly CV Generator'}
+            </p>
           </div>
         </div>
-        <button
-          onClick={handleExportPDF}
-          className="px-3.5 py-2 rounded-[12px] gradient-btn text-xs flex items-center gap-1.5"
-        >
-          <Download size={14} /> PDF
-        </button>
+        <div className="flex items-center gap-1.5">
+          {hasSavedDraft && (
+            <button
+              type="button"
+              onClick={handleResetDraft}
+              title="Reset saved draft"
+              aria-label="Reset saved draft"
+              className="w-9 h-9 rounded-[11px] bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 text-[#475569] dark:text-slate-300 flex items-center justify-center active:scale-95 transition-transform"
+            >
+              <RotateCcw size={14} />
+            </button>
+          )}
+          <button
+            onClick={handleExportPDF}
+            className="px-3.5 py-2 rounded-[12px] gradient-btn text-xs flex items-center gap-1.5"
+          >
+            <Download size={14} /> PDF
+          </button>
+        </div>
       </header>
 
       <div className="p-5 space-y-4">
@@ -323,7 +445,7 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
               disabled={isGeneratingAI}
               className="px-3 py-1.5 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-transform"
             >
-              <Sparkles size={12} /> {isGeneratingAI ? 'Writing...' : 'AI Polish'}
+              <PenLine size={12} /> {isGeneratingAI ? 'Writing...' : 'Polish Summary'}
             </button>
           </div>
           <textarea
@@ -394,9 +516,8 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
                   <input
                     value={proj.title}
                     onChange={(e) => {
-                      const next = [...projects];
-                      next[idx].title = e.target.value;
-                      setProjects(next);
+                      const val = e.target.value;
+                      setProjects((prev) => prev.map((item, i) => (i === idx ? { ...item, title: val } : item)));
                     }}
                     placeholder="Project Title"
                     className="flex-1 bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-[#0F172A] dark:text-white outline-none"
@@ -412,9 +533,8 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
                 <input
                   value={proj.tech}
                   onChange={(e) => {
-                    const next = [...projects];
-                    next[idx].tech = e.target.value;
-                    setProjects(next);
+                    const val = e.target.value;
+                    setProjects((prev) => prev.map((item, i) => (i === idx ? { ...item, tech: val } : item)));
                   }}
                   placeholder="Tech Stack (e.g. React, Node.js, Firebase)"
                   className="w-full bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold text-[#1A64F0] dark:text-[#60A5FA] outline-none"
@@ -423,9 +543,8 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
                   rows={2}
                   value={proj.description}
                   onChange={(e) => {
-                    const next = [...projects];
-                    next[idx].description = e.target.value;
-                    setProjects(next);
+                    const val = e.target.value;
+                    setProjects((prev) => prev.map((item, i) => (i === idx ? { ...item, description: val } : item)));
                   }}
                   placeholder="Key impact & features built..."
                   className="w-full bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-[#475569] dark:text-slate-300 outline-none"

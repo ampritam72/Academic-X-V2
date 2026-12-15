@@ -4,7 +4,7 @@
  */
 
 import { motion } from 'motion/react';
-import { ChevronLeft, Upload, File, FileText, ImageIcon, X, Sparkles, Download } from 'lucide-react';
+import { ChevronLeft, Upload, File, FileText, ImageIcon, X, BookOpen, Download } from 'lucide-react';
 import { useState, ChangeEvent } from 'react';
 import { generateStudyNotesPDF, buildStudyNotesPDFBlob } from '../utils/pdfGenerator';
 import { SaveToDriveButton } from '../components/SaveToDriveButton';
@@ -16,6 +16,7 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { SlideAnalyzerSkeleton } from '../components/SkeletonLoaders';
 import { SafeMarkdown } from '../components/SafeMarkdown';
 import { showToast } from '../components/Toast';
+import { awardStudyPoints } from '../services/gamificationService';
 
 interface SlideAnalyzerProps {
   onBack: () => void;
@@ -102,6 +103,7 @@ Generate a structured study summary, core concepts, and key learning points with
             type: 'Slide Analyzed',
             createdAt: serverTimestamp(),
           });
+          void awardStudyPoints(user.id, 15, { incrementNotes: true });
         } catch (saveErr) {
           console.warn('Could not save study note to history:', saveErr);
         }
@@ -149,7 +151,7 @@ Generate a structured study summary, core concepts, and key learning points with
           </div>
           <div>
             <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">Slide Analyzer</h1>
-            <p className="text-[11px] text-[#1A64F0] dark:text-[#60A5FA] font-semibold">AI-powered notes from your slides</p>
+            <p className="text-[11px] text-[#1A64F0] dark:text-[#60A5FA] font-semibold">Structured notes from your lecture slides</p>
           </div>
         </div>
       </header>
@@ -175,13 +177,9 @@ Generate a structured study summary, core concepts, and key learning points with
             <div className="w-20 h-20 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-slate-700 clay-icon-well rounded-full flex items-center justify-center">
               <Upload className="text-[#1A64F0] dark:text-[#60A5FA]" size={34} />
             </div>
-            <motion.div
-              animate={{ y: [0, -5, 0] }}
-              transition={{ duration: 2, repeat: Infinity }}
-              className="absolute -top-1.5 -right-1.5 bg-white dark:bg-slate-800 p-2 rounded-[10px] shadow-md border border-[#DCE8FA] dark:border-slate-700"
-            >
-              <ImageIcon className="text-[#2B7BFF]" size={15} />
-            </motion.div>
+            <div className="absolute -top-1.5 -right-1.5 bg-white dark:bg-slate-800 p-2 rounded-[10px] shadow-sm border border-[#DCE8FA] dark:border-slate-700">
+              <ImageIcon className="text-[#1A64F0]" size={15} />
+            </div>
           </div>
 
           <h3 className="text-[17px] font-extrabold text-[#0F172A] dark:text-slate-100 mb-1.5">Drop your slides here</h3>
@@ -243,8 +241,8 @@ Generate a structured study summary, core concepts, and key learning points with
                     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   ) : (
                     <>
-                      <SparklesIcon size={17} />
-                      Analyze & Generate Notes
+                      <BookOpen size={16} />
+                      Analyze &amp; Generate Notes
                     </>
                   )}
                 </button>
@@ -259,9 +257,9 @@ Generate a structured study summary, core concepts, and key learning points with
                   >
                     <div className="p-5 bg-[#EBF3FF] dark:bg-[#1A64F0]/10 border border-[#DCE8FA] dark:border-[#1A64F0]/30 rounded-[18px] text-left">
                       <div className="flex items-center gap-2 mb-3">
-                        <Sparkles className="text-[#1A64F0] dark:text-[#60A5FA]" size={16} />
+                        <BookOpen className="text-[#1A64F0] dark:text-[#60A5FA]" size={16} />
                         <h4 className="text-[11px] font-extrabold text-[#0F172A] dark:text-slate-100 uppercase tracking-wider">
-                          AI Content Insight
+                          Study Notes Summary
                         </h4>
                       </div>
                       <div className="text-xs text-[#334155] dark:text-slate-200 leading-relaxed">
@@ -318,13 +316,5 @@ Generate a structured study summary, core concepts, and key learning points with
         </motion.div>
       </div>
     </div>
-  );
-}
-
-function SparklesIcon({ size }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
-    </svg>
   );
 }

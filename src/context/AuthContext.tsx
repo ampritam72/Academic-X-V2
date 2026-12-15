@@ -9,6 +9,8 @@ import { auth, db, handleFirestoreError } from '../lib/firebase';
 import { clearPrivateCaches } from '../lib/cacheDB';
 import { clearDriveAccessToken } from '../lib/googleDriveService';
 import { normalizeSection, normalizeSemester, normalizeStudentId } from '../utils/academicUtils';
+import { saveEncryptedStudentLogin } from '../utils/studentLoginCrypto';
+import { syncDailyStudyStreak } from '../services/gamificationService';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -211,6 +213,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!syncedPublicOnce) {
           syncedPublicOnce = true;
           syncOwnPublicProfile(uid, resolvedUser);
+          void syncDailyStudyStreak(uid, {
+            streakDays: latestProfileData.streakDays,
+            points: latestProfileData.points,
+            lastActiveDate: latestProfileData.lastActiveDate,
+          });
         }
       };
 
@@ -310,19 +317,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error('Email/Student ID and password are required.');
       }
 
+      let resolvedEmail = cleanIdentifier.toLowerCase();
+
       if (!cleanIdentifier.includes('@')) {
-        throw new Error('Please sign in with your registered Email address or Google account.');
+        const cleanStudentId = normalizeStudentId(cleanIdentifier);
+        if (!STUDENT_ID_REGEX.test(cleanStudentId)) {
+          throw new Error('Please enter a valid Email address or Student ID (3–24 characters).');
+        }
+
+        const resp = await fetch('/api/auth/student-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ studentId: cleanStudentId, password: pass }),
+        });
+
+        let payload: { ok?: boolean; email?: string; error?: string } = {};
+        try {
+          payload = await resp.json();
+        } catch {
+          payload = {};
+        }
+
+        if (!resp.ok || !payload.ok || !payload.email) {
+          throw new Error(
+            payload.error ||
+              'Invalid Student ID or password. Sign in once with your Email to activate Student ID login.'
+          );
+        }
+        resolvedEmail = payload.email.trim().toLowerCase();
       }
 
       try {
-        const credential = await signInWithEmailAndPassword(auth, cleanIdentifier.toLowerCase(), pass);
+        const credential = await signInWithEmailAndPassword(auth, resolvedEmail, pass);
         const firebaseUser = credential.user;
 
         // Auto-provision Firestore profile if the account was added directly in Firebase Console
         const userRef = doc(db, 'users', firebaseUser.uid);
         const docSnap = await getDoc(userRef);
         if (!docSnap.exists()) {
-          const email = (firebaseUser.email || cleanIdentifier).trim().toLowerCase();
+          const email = (firebaseUser.email || resolvedEmail).trim().toLowerCase();
           const isBootstrapAdmin = firebaseUser.emailVerified && BOOTSTRAP_ADMIN_EMAILS.has(email);
           const initialRoles: UserRole[] = isBootstrapAdmin ? ['Admin'] : ['Student'];
           const fullName = (
@@ -360,6 +393,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             updatedAt: serverTimestamp(),
           });
           await batch.commit();
+        } else {
+          const existingStudentId = normalizeStudentId(String(docSnap.data()?.studentId || ''));
+          if (existingStudentId && STUDENT_ID_REGEX.test(existingStudentId)) {
+            void saveEncryptedStudentLogin(
+              firebaseUser.uid,
+              existingStudentId,
+              firebaseUser.email || resolvedEmail,
+              pass
+            );
+          }
         }
       } catch (error: any) {
         if (error.code === 'auth/operation-not-allowed') {
@@ -373,7 +416,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           error.code === 'auth/invalid-password' ||
           error.code === 'auth/user-not-found'
         ) {
-          throw new Error('Invalid credentials. Please verify your email and password.');
+          throw new Error('Invalid credentials. Please verify your email/Student ID and password.');
         }
         throw error;
       }
@@ -497,6 +540,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       try {
         await batchWrite.commit();
+        void saveEncryptedStudentLogin(result.user.uid, cleanId, cleanEmail, pass);
       } catch (writeErr) {
         if (studentIdReserved) {
           await deleteDoc(studentIdRef).catch(() => {});

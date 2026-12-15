@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import QRCode from 'qrcode';
-import { Copy, Edit2, GraduationCap, QrCode, RotateCw, ShieldCheck } from 'lucide-react';
+import { Copy, Edit2, QrCode, RotateCw, ShieldCheck } from 'lucide-react';
 import { UserProfile } from '../types';
 import { AnimatedCheckmark, AnimatedCounter, TapRippleButton, TiltCard } from './InteractivePrimitives';
 import { showToast } from './Toast';
@@ -87,25 +87,14 @@ export function DigitalStudentID({ user, attendancePct, onEdit }: DigitalStudent
         >
           <TiltCard maxTilt={4}>
             <div
-              className="rounded-[24px] p-5 text-white relative overflow-hidden border border-white/15"
+              className="rounded-[22px] p-5 text-white relative overflow-hidden border border-white/15"
               style={{
                 background:
-                  'linear-gradient(135deg, #2B7BFF 0%, #1A5AE0 48%, #10328C 100%)',
+                  'linear-gradient(145deg, #1E6BF5 0%, #1A64F0 52%, #1140A8 100%)',
                 boxShadow:
-                  '0 18px 36px -12px rgba(26, 100, 240, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.28)',
+                  '0 12px 28px -10px rgba(26, 100, 240, 0.42)',
               }}
             >
-              {/* Atmospheric Grain, Specular Sheen & Soft Ambient Light */}
-              <div aria-hidden="true" className="ax-hero-grain" />
-              <div aria-hidden="true" className="ax-hero-sheen" />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-10 -top-12 w-44 h-44 rounded-full bg-sky-300/20 blur-2xl"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -left-10 -bottom-14 w-44 h-44 rounded-full bg-indigo-950/35 blur-2xl"
-              />
               <svg
                 aria-hidden="true"
                 viewBox="0 0 220 90"
@@ -124,8 +113,12 @@ export function DigitalStudentID({ user, attendancePct, onEdit }: DigitalStudent
                 {/* Top Header Strip */}
                 <div className="flex items-center justify-between gap-2 mb-4">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
-                      <GraduationCap size={17} strokeWidth={2.2} className="text-white" />
+                    <div className="w-9 h-9 rounded-xl overflow-hidden border border-white/25 shadow-sm shrink-0">
+                      <img
+                        src="/assets/images/logo.png"
+                        alt="Academic X"
+                        className="w-full h-full object-cover"
+                      />
                     </div>
                     <div className="min-w-0">
                       <p className="text-[12.5px] font-extrabold text-white leading-tight tracking-tight truncate">

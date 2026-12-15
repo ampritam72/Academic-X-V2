@@ -98,7 +98,9 @@ export function AuthScreen() {
     try {
       const identifierChecked = formData.identifier.trim();
       if (!identifierChecked) {
-        throw new Error('Email Address is required');
+        throw new Error(
+          mode === 'signin' ? 'Email Address or Student ID is required' : 'Email Address is required'
+        );
       }
 
       try {
@@ -234,26 +236,19 @@ export function AuthScreen() {
 
         {/* Brand Identity Header */}
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="relative w-20 h-20 flex items-center justify-center mb-2">
-            <div className="absolute inset-0 bg-[#1A64F0]/10 blur-xl rounded-full" />
+          <div className="relative w-20 h-20 flex items-center justify-center mb-3">
+            <div className="absolute inset-0 bg-[#1A64F0]/20 blur-xl rounded-full" />
             {!logoFailed ? (
-              <img
-                src="/assets/images/logo.png"
-                alt="Academic X Logo"
-                referrerPolicy="no-referrer"
-                className="w-18 h-18 object-contain relative z-10 drop-shadow-[0_6px_14px_rgba(26,100,240,0.2)]"
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  if (!target.src.includes('raw.githubusercontent.com')) {
-                    target.src =
-                      'https://raw.githubusercontent.com/abirmahmudpritam001/Academic-X/main/assets/logo.png';
-                  } else {
-                    setLogoFailed(true);
-                  }
-                }}
-              />
+              <div className="w-20 h-20 rounded-[22px] overflow-hidden relative z-10 shadow-[0_10px_26px_rgba(26,100,240,0.32)] ring-2 ring-white/70 dark:ring-white/15">
+                <img
+                  src="/assets/images/logo.png"
+                  alt="Academic X Logo"
+                  className="w-full h-full object-cover"
+                  onError={() => setLogoFailed(true)}
+                />
+              </div>
             ) : (
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] flex items-center justify-center text-white font-extrabold text-2xl shadow-md">
+              <div className="w-20 h-20 rounded-[22px] bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] flex items-center justify-center text-white font-extrabold text-2xl shadow-md relative z-10">
                 AX
               </div>
             )}
@@ -270,7 +265,11 @@ export function AuthScreen() {
         <div className="clay-glass p-1.5 rounded-full flex mb-5">
           <button
             type="button"
-            onClick={() => setMode('signin')}
+            onClick={() => {
+              setMode('signin');
+              setAuthError(null);
+              setAuthErrorCode(null);
+            }}
             className={`flex-1 py-2.5 rounded-full text-[13px] font-bold transition-all min-h-[42px] ${
               mode === 'signin'
                 ? 'clay-glass-blue text-white'
@@ -281,7 +280,11 @@ export function AuthScreen() {
           </button>
           <button
             type="button"
-            onClick={() => setMode('register')}
+            onClick={() => {
+              setMode('register');
+              setAuthError(null);
+              setAuthErrorCode(null);
+            }}
             className={`flex-1 py-2.5 rounded-full text-[13px] font-bold transition-all min-h-[42px] ${
               mode === 'register'
                 ? 'clay-glass-blue text-white'
@@ -431,15 +434,23 @@ export function AuthScreen() {
                 </>
               )}
 
-              {/* Email Address */}
+              {/* Email Address or Student ID */}
               <div className="relative">
                 <Mail
                   className="absolute left-4 top-1/2 -translate-y-1/2 text-[#475569] dark:text-slate-400"
                   size={18}
                 />
                 <input
-                  type="email"
-                  placeholder={lang === 'EN' ? 'Email Address' : 'ইমেইল এড্রেস'}
+                  type={mode === 'signin' ? 'text' : 'email'}
+                  placeholder={
+                    mode === 'signin'
+                      ? lang === 'EN'
+                        ? 'Email or Student ID (e.g. 231311070)'
+                        : 'ইমেইল বা স্টুডেন্ট আইডি'
+                      : lang === 'EN'
+                      ? 'Email Address'
+                      : 'ইমেইল এড্রেস'
+                  }
                   className="w-full h-[48px] bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] focus:border-[#1A64F0] rounded-2xl pl-11 pr-4 text-[13px] font-medium text-[#0F172A] dark:text-white placeholder:text-[#64748B] shadow-[0_4px_12px_rgba(15,23,42,0.03)] outline-none transition-all"
                   value={formData.identifier}
                   onChange={(e) => setFormData({ ...formData, identifier: e.target.value })}

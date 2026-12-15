@@ -16,7 +16,6 @@ import {
   ChevronRight,
   PieChart as PieChartIcon,
   ArrowUpRight,
-  Sparkles,
 } from 'lucide-react';
 import { formatBDT } from '../../utils/spendingMath';
 import { formatMonthYear, formatReadableDate } from '../../utils/calendarDateUtils';
@@ -450,7 +449,7 @@ export function MonthlyAnalyticsView({
                           isInspected
                             ? 'bg-[#1A64F0] dark:bg-[#60A5FA]'
                             : isSelected
-                            ? 'bg-indigo-500 dark:bg-indigo-400'
+                            ? 'bg-[#134AC0] dark:bg-[#3B82F6]'
                             : 'bg-[#60A5FA]/80 dark:bg-[#3B82F6]/65 group-hover:bg-[#1A64F0]'
                         }`}
                       />
@@ -485,9 +484,9 @@ export function MonthlyAnalyticsView({
       {/* 4. Smart Insights */}
       <section className="ax-card rounded-[22px] p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <Sparkles size={16} className="text-[#1A64F0] dark:text-[#60A5FA]" />
+          <Lightbulb size={16} className="text-[#1A64F0] dark:text-[#60A5FA]" />
           <h3 className="text-[14.5px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
-            Smart Insights
+            Monthly Insights
           </h3>
         </div>
 
@@ -535,12 +534,12 @@ export function MonthlyAnalyticsView({
           </div>
 
           {/* Busiest Day */}
-          <div className="flex items-center gap-3 p-3 rounded-[16px] bg-violet-50/75 dark:bg-violet-500/10 border border-violet-200/70 dark:border-violet-500/20">
-            <div className="w-9 h-9 rounded-xl bg-violet-100 dark:bg-violet-500/20 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 p-3 rounded-[16px] bg-[#EBF3FF]/85 dark:bg-[#1A64F0]/15 border border-[#C8DCFB] dark:border-[#1A64F0]/30">
+            <div className="w-9 h-9 rounded-xl bg-[#DCE9FF] dark:bg-[#1A64F0]/25 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
               <CalendarDays size={17} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold text-violet-700/85 dark:text-violet-300">
+              <p className="text-[11px] font-bold text-[#134AC0] dark:text-[#60A5FA]">
                 Busiest Day
               </p>
               {busiestDay ? (

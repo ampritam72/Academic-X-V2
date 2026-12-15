@@ -4,6 +4,7 @@
  */
 
 import { motion, AnimatePresence } from 'motion/react';
+import { ModalPortal } from '../components/ModalPortal';
 import {
   ChevronLeft,
   Calendar,
@@ -17,7 +18,9 @@ import {
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useUnread } from '../context/UnreadContext';
 import { notifyNewNotice } from '../services/notificationService';
+import { awardStudyPoints } from '../services/gamificationService';
 import {
   collection,
   addDoc,
@@ -82,8 +85,17 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
   const [loadingDept, setLoadingDept] = useState(true);
 
   const [completionMap, setCompletionMap] = useState<Record<string, boolean>>({});
+  const { markNoticesRead, setIsOnNoticesScreen } = useUnread();
   const isAdmin = hasRole('Admin');
   const isCR = hasRole('CR') || isAdmin;
+
+  useEffect(() => {
+    setIsOnNoticesScreen(true);
+    markNoticesRead();
+    return () => {
+      setIsOnNoticesScreen(false);
+    };
+  }, [markNoticesRead, setIsOnNoticesScreen]);
 
   useEffect(() => {
     const cacheKey = `noticeboard_messages_${user?.semester || 'all'}_${user?.section || 'all'}`;
@@ -259,7 +271,7 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
     try {
       await addDoc(collection(db, 'section_notices'), {
         sender: String((user as any)?.displayName || user?.fullName || 'CR').slice(0, 120),
-        role: hasRole('CR') ? 'CR' : 'Admin',
+        role: isAdmin ? 'Admin' : 'CR',
         content,
         authorId: user.id,
         semester: userSemester.slice(0, 20),
@@ -305,6 +317,9 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
     setCompletionMap((prev) => ({ ...prev, [id]: nextDone }));
     try {
       await saveUserCompletionFlag(user.id, id, nextDone, completionMap);
+      if (nextDone) {
+        void awardStudyPoints(user.id, 10);
+      }
     } catch (error) {
       console.error(error);
       setCompletionMap((prev) => ({ ...prev, [id]: currentlyDone }));
@@ -668,7 +683,7 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                             className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${
                               asgn.type === 'ct'
                                 ? 'bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40'
-                                : 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-900/40'
+                                : 'bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] border border-[#C8DCFB] dark:border-[#1A64F0]/40'
                             }`}
                           >
                             {asgn.type === 'ct' ? 'Class Test' : 'Assignment'}
@@ -735,9 +750,10 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
         </AnimatePresence>
 
         {/* Add Assignment / CT Modal */}
-        <AnimatePresence>
-          {showAddModal && (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center p-5 safe-top safe-bottom">
+        <ModalPortal>
+          <AnimatePresence>
+            {showAddModal && (
+              <div className="fixed inset-0 z-[100] flex items-center justify-center p-5 safe-top safe-bottom">
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -841,7 +857,8 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
               </motion.div>
             </div>
           )}
-        </AnimatePresence>
+          </AnimatePresence>
+        </ModalPortal>
       </main>
     </div>
   );

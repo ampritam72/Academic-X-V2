@@ -31,6 +31,7 @@ import { getDhakaNowParts, normalizeSection, normalizeSemester } from '../utils/
 import { showToast } from '../components/Toast';
 import { RoutineSkeleton } from '../components/SkeletonLoaders';
 import { AnimatedCheckmark, DraggableBottomSheet } from '../components/InteractivePrimitives';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 const ACADEMIC_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'] as const;
 const FULL_DAY_NAMES: Record<string, string> = {
@@ -169,14 +170,18 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
     }
   };
 
-  const handleCopyClass = (item: RoutineItem, dayLabel: string, cardKey: string) => {
+  const handleCopyClass = async (item: RoutineItem, dayLabel: string, cardKey: string) => {
     const summary = `${item.title || item.code} (${item.code}) — ${dayLabel}, ${item.time}${
       item.endTime && item.endTime !== 'TBA' ? ` – ${item.endTime}` : ''
     }, Room ${item.room || 'TBA'}, Faculty: ${item.teacher || 'TBA'}`;
-    navigator.clipboard.writeText(summary);
-    setCopiedCardKey(cardKey);
-    showToast('Class details copied', 'success');
-    setTimeout(() => setCopiedCardKey(null), 1800);
+    const ok = await copyTextToClipboard(summary);
+    if (ok) {
+      setCopiedCardKey(cardKey);
+      showToast('Class details copied', 'success');
+      setTimeout(() => setCopiedCardKey(null), 1800);
+    } else {
+      showToast('Could not copy class details.', 'error');
+    }
   };
 
   const activeDayMeta = weekDates.find((d) => d.key === activeDay) || weekDates[0];

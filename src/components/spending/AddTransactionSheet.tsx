@@ -25,6 +25,7 @@ import {
 } from '../../utils/spendingMath';
 import { AnimatedCheckmark } from '../InteractivePrimitives';
 import { PaymentMethodIcon, SpendingCategoryIcon } from './SpendingCategoryIcon';
+import { ModalPortal } from '../ModalPortal';
 
 interface AddTransactionSheetProps {
   isOpen: boolean;
@@ -215,16 +216,17 @@ export function AddTransactionSheet({
   const showIncomeSwitch = enableIncomeTracking || editingTransaction?.type === 'income';
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4"
-          onClick={requestClose}
-        >
+    <ModalPortal>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-[100] bg-slate-950/55 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4"
+            onClick={requestClose}
+          >
           <motion.div
             initial={prefersReduced ? { opacity: 0 } : { y: '100%' }}
             animate={{ y: 0, opacity: 1 }}
@@ -623,8 +625,9 @@ export function AddTransactionSheet({
               </button>
             </div>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

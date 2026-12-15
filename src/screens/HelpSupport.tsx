@@ -5,9 +5,10 @@
 
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { ChevronLeft, HelpCircle, Search, ChevronDown, Copy, Check, Shield, Sparkles } from 'lucide-react';
+import { ChevronLeft, HelpCircle, Search, ChevronDown, Copy, Check, Shield } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { showToast } from '../components/Toast';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 interface HelpSupportProps {
   onBack: () => void;
@@ -85,12 +86,16 @@ export function HelpSupport({ onBack }: HelpSupportProps) {
     });
   }, [search, category]);
 
-  const handleCopyDiagnostic = () => {
+  const handleCopyDiagnostic = async () => {
     const info = `Academic X v2.0 | Student ID: ${user?.studentId || 'N/A'} | Sem: ${user?.semester || 'N/A'} Sec: ${user?.section || 'N/A'}`;
-    navigator.clipboard.writeText(info);
-    setCopiedInfo(true);
-    showToast('Profile summary copied for CR/Admin support!', 'success');
-    setTimeout(() => setCopiedInfo(false), 2000);
+    const ok = await copyTextToClipboard(info);
+    if (ok) {
+      setCopiedInfo(true);
+      showToast('Profile summary copied for CR/Admin support!', 'success');
+      setTimeout(() => setCopiedInfo(false), 2000);
+    } else {
+      showToast('Could not access clipboard on this device.', 'error');
+    }
   };
 
   return (
@@ -127,7 +132,7 @@ export function HelpSupport({ onBack }: HelpSupportProps) {
         >
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-white/80 flex items-center gap-1">
-              <Sparkles size={12} /> Academic X Knowledge Base
+              <HelpCircle size={12} /> Academic X Knowledge Base
             </p>
             <h2 className="text-lg font-extrabold tracking-tight mt-0.5">How can we help?</h2>
             <p className="text-xs text-white/85 mt-1 leading-relaxed">
@@ -167,7 +172,14 @@ export function HelpSupport({ onBack }: HelpSupportProps) {
 
         {/* FAQ Accordion */}
         <div className="space-y-3">
-          {filteredFaqs.map((faq) => {
+          {filteredFaqs.length === 0 ? (
+            <div className="clay-glass rounded-[20px] p-8 text-center">
+              <p className="text-xs font-bold text-[#64748B] dark:text-slate-400">
+                No FAQ entries matched &ldquo;{search}&rdquo;. Try another keyword.
+              </p>
+            </div>
+          ) : (
+            filteredFaqs.map((faq) => {
             const isOpen = openId === faq.id;
             return (
               <div key={faq.id} className="clay-glass rounded-[20px] overflow-hidden">
@@ -206,7 +218,8 @@ export function HelpSupport({ onBack }: HelpSupportProps) {
                 </AnimatePresence>
               </div>
             );
-          })}
+          })
+          )}
         </div>
 
         {/* Student Account Quick Diagnostic Card */}

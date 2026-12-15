@@ -32,6 +32,7 @@ import { SafeMarkdown } from '../components/SafeMarkdown';
 import { showToast } from '../components/Toast';
 import { SaveToDriveButton } from '../components/SaveToDriveButton';
 import { buildGenericAcademicPDFBlob } from '../utils/pdfGenerator';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 interface RecentActivitiesProps {
   onBack: () => void;
@@ -85,11 +86,15 @@ export function RecentActivities({ onBack }: RecentActivitiesProps) {
     );
   }, [user?.id]);
 
-  const handleCopyNote = (note: SavedNoteItem) => {
-    navigator.clipboard.writeText(`${note.detail}\n\n${note.content}`);
-    setCopied(true);
-    showToast('Study note copied!', 'success');
-    setTimeout(() => setCopied(false), 1800);
+  const handleCopyNote = async (note: SavedNoteItem) => {
+    const ok = await copyTextToClipboard(`${note.detail}\n\n${note.content}`);
+    if (ok) {
+      setCopied(true);
+      showToast('Study note copied!', 'success');
+      setTimeout(() => setCopied(false), 1800);
+    } else {
+      showToast('Could not copy study note.', 'error');
+    }
   };
 
   const handleExportPdf = (note: SavedNoteItem) => {

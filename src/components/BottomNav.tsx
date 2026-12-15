@@ -9,9 +9,10 @@ import { motion, useReducedMotion } from 'motion/react';
 interface BottomNavProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
+  chatUnreadCount?: number;
 }
 
-export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
+export function BottomNav({ activeTab, onTabChange, chatUnreadCount = 0 }: BottomNavProps) {
   const prefersReduced = useReducedMotion();
   const tabs = [
     { id: 'home', label: 'Home', icon: Home },
@@ -30,6 +31,7 @@ export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
+          const showBadge = tab.id === 'chat' && chatUnreadCount > 0;
           return (
             <motion.button
               key={tab.id}
@@ -46,25 +48,35 @@ export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
                   transition={
                     prefersReduced
                       ? { duration: 0.08 }
-                      : { type: 'spring', stiffness: 440, damping: 32 }
+                      : { type: 'spring', stiffness: 460, damping: 34 }
                   }
-                  className="absolute inset-x-1 inset-y-0.5 rounded-[16px] bg-gradient-to-b from-[#EBF3FF] to-[#DCEBFF] dark:from-[#1A64F0]/32 dark:to-[#1A64F0]/18 border border-[#C6DDFC] dark:border-[#60A5FA]/35 shadow-[0_4px_12px_-4px_rgba(26,100,240,0.32)]"
+                  className="absolute inset-x-1 inset-y-0.5 rounded-[14px] bg-[#1A64F0] shadow-[0_4px_12px_-3px_rgba(26,100,240,0.48)]"
                 />
               )}
-              <Icon
-                size={19}
-                strokeWidth={isActive ? 2.35 : 1.9}
-                className={`relative z-10 transition-colors duration-150 ${
-                  isActive
-                    ? 'text-[#1A64F0] dark:text-[#7BB4FF]'
-                    : 'text-[#64748B] dark:text-slate-400 group-hover:text-[#0F172A] dark:group-hover:text-slate-200'
-                }`}
-              />
+              <div className="relative z-10 flex items-center justify-center">
+                <Icon
+                  size={19}
+                  strokeWidth={isActive ? 2.3 : 1.9}
+                  className={`transition-colors duration-150 ${
+                    isActive
+                      ? 'text-white'
+                      : 'text-[#64748B] dark:text-slate-400 group-hover:text-[#1A64F0] dark:group-hover:text-[#60A5FA]'
+                  }`}
+                />
+                {showBadge && (
+                  <span
+                    aria-label={`${chatUnreadCount} unread chats`}
+                    className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#EF4444] text-white text-[9.5px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-[#0C142B] tabular-nums"
+                  >
+                    {chatUnreadCount > 9 ? '9+' : chatUnreadCount}
+                  </span>
+                )}
+              </div>
               <span
                 className={`relative z-10 text-[10.5px] leading-tight tracking-tight whitespace-nowrap transition-colors ${
                   isActive
-                    ? 'font-bold text-[#1A64F0] dark:text-[#93C5FD]'
-                    : 'font-semibold text-[#64748B] dark:text-slate-400 group-hover:text-[#0F172A] dark:group-hover:text-slate-200'
+                    ? 'font-bold text-white'
+                    : 'font-semibold text-[#64748B] dark:text-slate-400 group-hover:text-[#1A64F0] dark:group-hover:text-[#60A5FA]'
                 }`}
               >
                 {tab.label}

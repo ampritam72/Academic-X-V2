@@ -52,9 +52,18 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
         >
           <ChevronLeft size={20} />
         </button>
-        <div>
-          <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">About Developers</h1>
-          <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">Academic X Engineering Team</p>
+        <div className="flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-[12px] overflow-hidden border border-[#D4E4FC] dark:border-slate-700 shadow-xs shrink-0">
+            <img
+              src="/assets/images/logo.png"
+              alt="Academic X"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div>
+            <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">About Developers</h1>
+            <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">Academic X Engineering Team</p>
+          </div>
         </div>
       </header>
 

@@ -8,6 +8,7 @@ import { Smartphone, X, Share } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { showToast } from './Toast';
 import { TapRippleButton } from './InteractivePrimitives';
+import { ModalPortal } from './ModalPortal';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -102,13 +103,12 @@ export function PWAInstallBanner() {
         className="hybrid-card mx-5 mb-4 p-3 rounded-[20px] flex items-center justify-between gap-2.5"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="clay-well w-10 h-10 rounded-xl flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+          <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 overflow-hidden shadow-sm border border-[#D4E4FC] dark:border-[#1E2E52]">
             {!logoErr ? (
               <img
                 src="/assets/images/logo.png"
-                alt="AX"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-contain"
+                alt="Academic X"
+                className="w-full h-full object-cover"
                 onError={() => setLogoErr(true)}
               />
             ) : (
@@ -151,8 +151,9 @@ export function PWAInstallBanner() {
         </div>
       </motion.div>
 
-      <AnimatePresence>
-        {showGuide && (
+      <ModalPortal>
+        <AnimatePresence>
+          {showGuide && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -216,7 +217,8 @@ export function PWAInstallBanner() {
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>
+      </ModalPortal>
     </>
   );
 }

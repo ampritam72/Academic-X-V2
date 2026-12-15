@@ -5,7 +5,7 @@
 
 import { useState, useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ChevronLeft, Award, Sparkles, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, Award, RefreshCw, ShieldCheck } from 'lucide-react';
 
 interface GradingGuideProps {
   onBack: () => void;
@@ -67,7 +67,7 @@ export function GradingGuide({ onBack }: GradingGuideProps) {
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-white/80 flex items-center gap-1">
-                <Sparkles size={12} /> Interactive Marks Simulator
+                <Award size={12} /> Interactive Marks Simulator
               </p>
               <h2 className="text-2xl font-extrabold font-mono tabular-nums mt-1">
                 {matchedTier.grade} · {matchedTier.point}

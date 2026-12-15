@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { DASHBOARD_BANNERS, type FeatureBannerConfig } from '../data/banners';
+import type { FeatureBannerConfig } from '../data/banners';
+import { useBanners } from '../context/BannerContext';
 
 interface DashboardBannerCarouselProps {
   onNavigate: (path: string) => void;
@@ -18,9 +19,11 @@ const SWIPE_THRESHOLD = 45;
 
 export function DashboardBannerCarousel({
   onNavigate,
-  items = DASHBOARD_BANNERS,
+  items,
   autoPlayMs = 5000,
 }: DashboardBannerCarouselProps) {
+  const { dashboardBanners } = useBanners();
+  const resolvedItems = items && items.length > 0 ? items : dashboardBanners;
   const prefersReduced = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -28,7 +31,13 @@ export function DashboardBannerCarousel({
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const didDragRef = useRef(false);
 
-  const count = items.length;
+  const count = resolvedItems.length;
+
+  useEffect(() => {
+    if (activeIndex >= count && count > 0) {
+      setActiveIndex(0);
+    }
+  }, [activeIndex, count]);
 
   const goTo = useCallback(
     (nextIndex: number) => {
@@ -61,8 +70,9 @@ export function DashboardBannerCarousel({
 
   if (count === 0) return null;
 
-  const current = items[activeIndex];
-  const imageBroken = Boolean(failedImages[current.id]);
+  const safeIndex = activeIndex < count ? activeIndex : 0;
+  const current = resolvedItems[safeIndex];
+  const imageBroken = !current.imageSrc || Boolean(failedImages[current.id]);
 
   const handleDragStart = () => {
     didDragRef.current = false;
@@ -101,7 +111,11 @@ export function DashboardBannerCarousel({
       onBlurCapture={() => setIsPaused(false)}
       className="select-none"
     >
-      <div className="relative rounded-[22px] overflow-hidden border border-[#C6DAFC]/80 dark:border-[#243B6A]/85 bg-[#061332] shadow-[0_14px_34px_-12px_rgba(10,25,64,0.36)] dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.68)] aspect-[2/1]">
+      <div
+        className={`relative rounded-[22px] overflow-hidden border border-[#C6DAFC]/80 dark:border-[#243B6A]/85 bg-[#061332] shadow-[0_14px_34px_-12px_rgba(10,25,64,0.36)] dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.68)] ${
+          current.aspectRatio === '2/1' ? 'aspect-[2/1]' : 'aspect-[16/9]'
+        }`}
+      >
         <AnimatePresence initial={false} custom={direction} mode="popLayout">
           <motion.div
             key={current.id}
@@ -241,8 +255,8 @@ export function DashboardBannerCarousel({
       {count > 1 && (
         <div className="flex items-center justify-between px-1 mt-1.5">
           <div className="flex items-center gap-0.5" role="tablist" aria-label="Banner slides">
-            {items.map((item, idx) => {
-              const isActive = idx === activeIndex;
+            {resolvedItems.map((item, idx) => {
+              const isActive = idx === safeIndex;
               return (
                 <button
                   key={item.id}
@@ -265,7 +279,7 @@ export function DashboardBannerCarousel({
             })}
           </div>
           <span className="text-[11px] font-semibold font-mono tabular-nums text-[#64748B] dark:text-slate-400">
-            {activeIndex + 1} / {count}
+            {safeIndex + 1} / {count}
           </span>
         </div>
       )}

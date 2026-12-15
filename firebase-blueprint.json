@@ -19,6 +19,7 @@
         "streakDays": { "type": "integer" },
         "points": { "type": "integer" },
         "savedNotesCount": { "type": "integer" },
+        "lastActiveDate": { "type": "string", "maxLength": 20 },
         "myClubs": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" },
@@ -216,34 +217,131 @@
     },
     "Club": {
       "title": "Club",
-      "description": "University clubs and societies",
+      "description": "University clubs and societies with leadership, committee, links, recruitment status, and live member counts",
       "type": "object",
       "properties": {
         "name": { "type": "string", "maxLength": 120 },
         "description": { "type": "string", "maxLength": 1000 },
         "about": { "type": "string", "maxLength": 5000 },
+        "category": { "type": "string", "maxLength": 60 },
+        "tags": { "type": "array" },
         "iconColor": { "type": "string", "maxLength": 120 },
         "bannerUrl": { "type": "string", "maxLength": 200000 },
         "logoUrl": { "type": "string", "maxLength": 200000 },
+        "mentor": { "type": "object" },
+        "leader": { "type": "object" },
         "leaderUid": { "type": "string", "maxLength": 128 },
+        "committee": { "type": "array" },
+        "fbPageUrl": { "type": "string", "maxLength": 1000 },
+        "websiteUrl": { "type": "string", "maxLength": 1000 },
+        "communityLinkUrl": { "type": "string", "maxLength": 1000 },
+        "contactEmail": { "type": "string", "maxLength": 140 },
+        "foundedYear": { "type": "string", "maxLength": 16 },
+        "recruitmentOpen": { "type": "boolean" },
+        "recruitmentUrl": { "type": "string", "maxLength": 1000 },
+        "memberCount": { "type": "integer" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "description"]
     },
+    "ClubMember": {
+      "title": "Club Member",
+      "description": "Public non-PII membership record for a student enrolled in a campus club",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "studentId": { "type": "string", "maxLength": 24 },
+        "batch": { "type": "string", "maxLength": 20 },
+        "semester": { "type": "string", "maxLength": 20 },
+        "section": { "type": "string", "maxLength": 10 },
+        "avatarUrl": { "type": "string", "maxLength": 200000 },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName"]
+    },
+    "ClubAnnouncement": {
+      "title": "Club Announcement",
+      "description": "Official updates, workshop notices, and recruitment posts published inside a club",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "maxLength": 128 },
+        "clubName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 4000 },
+        "category": { "type": "string", "enum": ["Announcement", "Recruitment", "Workshop", "Achievement", "Notice"] },
+        "imageUrl": { "type": "string", "maxLength": 200000 },
+        "linkUrl": { "type": "string", "maxLength": 1000 },
+        "pinned": { "type": "boolean" },
+        "reactions": { "type": "object" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorRole": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clubId", "title", "content", "category", "authorUid", "authorName"]
+    },
+    "ClubGalleryPhoto": {
+      "title": "Club Highlight Photo",
+      "description": "Photo gallery item showcasing club workshops, achievements, and campus memories",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "maxLength": 128 },
+        "imageUrl": { "type": "string", "maxLength": 200000 },
+        "caption": { "type": "string", "maxLength": 220 },
+        "tag": { "type": "string", "enum": ["Workshop", "Event", "Achievement", "Team", "Campus"] },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clubId", "imageUrl", "caption", "tag", "authorUid", "authorName"]
+    },
+    "ClubApplication": {
+      "title": "Club Recruitment Application",
+      "description": "In-app student membership or executive recruitment application reviewed by club leaders",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "clubId": { "type": "string", "maxLength": 128 },
+        "clubName": { "type": "string", "maxLength": 120 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "studentId": { "type": "string", "maxLength": 24 },
+        "batch": { "type": "string", "maxLength": 20 },
+        "semester": { "type": "string", "maxLength": 20 },
+        "avatarUrl": { "type": "string", "maxLength": 200000 },
+        "preferredRole": { "type": "string", "maxLength": 80 },
+        "skills": { "type": "string", "maxLength": 300 },
+        "motivation": { "type": "string", "maxLength": 1500 },
+        "portfolioUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 120 },
+        "reviewNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "clubId", "fullName", "preferredRole", "motivation", "status"]
+    },
     "ClubEvent": {
       "title": "Club Event",
-      "description": "Events organized by clubs",
+      "description": "Events organized by clubs with poster, category, guests, registration link, and interest counter",
       "type": "object",
       "properties": {
         "clubId": { "type": "string", "maxLength": 128 },
         "clubName": { "type": "string", "maxLength": 120 },
         "title": { "type": "string", "maxLength": 200 },
         "description": { "type": "string", "maxLength": 4000 },
-        "date": { "type": "string", "format": "date-time" },
+        "date": { "type": "string", "maxLength": 60 },
         "location": { "type": "string", "maxLength": 200 },
         "imageUrl": { "type": "string", "maxLength": 200000 },
         "type": { "type": "string", "enum": ["Upcoming", "Previous"] },
+        "category": { "type": "string", "enum": ["Workshop", "Seminar", "Contest", "Meetup", "Recruitment", "Tournament", "General"] },
+        "registrationUrl": { "type": "string", "maxLength": 1000 },
+        "deadline": { "type": "string", "maxLength": 60 },
+        "details": { "type": "string", "maxLength": 4000 },
+        "guests": { "type": "array" },
         "interestedUids": { "type": "array" },
+        "authorUid": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["clubId", "title", "description", "date", "location"]
@@ -275,6 +373,7 @@
         "participants": { "type": "array" },
         "lastMessage": { "type": "string", "maxLength": 500 },
         "lastMessageAt": { "type": "string", "format": "date-time" },
+        "lastMessageSenderId": { "type": "string", "maxLength": 128 },
         "name": { "type": "string", "maxLength": 150 },
         "section": { "type": "string", "maxLength": 10 },
         "batch": { "type": "string", "maxLength": 20 },
@@ -497,6 +596,217 @@
         "savedAt": { "type": "integer" }
       },
       "required": ["userId", "paperId", "savedAt"]
+    },
+    "StudentIdLogin": {
+      "title": "Encrypted Student ID Login Envelope",
+      "description": "Zero-PII PBKDF2-SHA256 + AES-256-GCM encrypted email envelope keyed by Student ID",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 24 },
+        "v": { "type": "integer", "minimum": 1, "maximum": 1 },
+        "salt": { "type": "string", "maxLength": 64 },
+        "iv": { "type": "string", "maxLength": 64 },
+        "ciphertext": { "type": "string", "maxLength": 1024 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "studentId", "v", "salt", "iv", "ciphertext"]
+    },
+    "OfficialAcademicMilestone": {
+      "title": "Official Academic Calendar Milestone",
+      "description": "Admin-managed VU CSE academic calendar date, holiday, exam, or academic milestone",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "dateLabel": { "type": "string", "maxLength": 80 },
+        "isoDate": { "type": "string", "maxLength": 20 },
+        "category": { "type": "string", "enum": ["Exams", "Academic", "Holiday"] },
+        "description": { "type": "string", "maxLength": 600 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "isoDate", "category"]
+    },
+    "PersonalAcademicMilestone": {
+      "title": "Personal Academic Calendar Milestone",
+      "description": "Owner-only cloud-synced personal study milestone or reminder",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 180 },
+        "dateLabel": { "type": "string", "maxLength": 80 },
+        "isoDate": { "type": "string", "maxLength": 20 },
+        "category": { "type": "string", "enum": ["Personal"] },
+        "description": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "isoDate", "category"]
+    },
+    "PushToken": {
+      "title": "Web Push / FCM Device Token",
+      "description": "Owner-only device push token for background notifications",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "token": { "type": "string", "maxLength": 512 },
+        "platform": { "type": "string", "enum": ["web", "android", "ios"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "token", "platform"]
+    },
+    "CampusFaculty": {
+      "title": "Campus Faculty Directory Entry",
+      "description": "Admin-managed VU CSE faculty directory entry (name, designation, office room, official email, consultation hours, research focus)",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "designation": { "type": "string", "maxLength": 120 },
+        "room": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 140 },
+        "consultation": { "type": "string", "maxLength": 120 },
+        "research": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "order": { "type": "integer", "minimum": 0, "maximum": 999 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "designation"]
+    },
+    "CampusRoom": {
+      "title": "Campus Lab or Room Entry",
+      "description": "Admin-managed VU CSE lab, classroom, library, or office locator entry",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "floor": { "type": "string", "maxLength": 100 },
+        "room": { "type": "string", "maxLength": 40 },
+        "type": { "type": "string", "maxLength": 40 },
+        "order": { "type": "integer", "minimum": 0, "maximum": 999 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "room", "type"]
+    },
+    "AppBanner": {
+      "title": "Dynamic App Banner",
+      "description": "Admin-managed Home carousel slide or feature page visual banner override",
+      "type": "object",
+      "properties": {
+        "placement": { "type": "string", "enum": ["dashboard", "page"] },
+        "slotKey": { "type": "string", "enum": ["", "tools", "resources", "clubs", "notices", "smartStudy", "syllabus", "directory", "coverMaker", "resume", "studentsCorner", "jobCorner"] },
+        "imageSrc": { "type": "string", "maxLength": 200000 },
+        "imageAlt": { "type": "string", "maxLength": 140 },
+        "fullBleedGraphic": { "type": "boolean" },
+        "titleLine1": { "type": "string", "maxLength": 80 },
+        "titleAccent": { "type": "string", "maxLength": 80 },
+        "subtitle": { "type": "string", "maxLength": 180 },
+        "route": { "type": "string", "maxLength": 100 },
+        "fallbackGradient": { "type": "string", "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "order": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["placement", "active"]
+    },
+    "StudentPost": {
+      "title": "Students Corner Community Post",
+      "description": "Campus feed post for help, inquiries, lost & found, suggestions, buy/sell, and tuition/team",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorAvatar": { "type": "string", "maxLength": 200000 },
+        "authorBatch": { "type": "string", "maxLength": 20 },
+        "authorRole": { "type": "string", "enum": ["Student", "CR", "Club Leader", "Admin"] },
+        "category": { "type": "string", "enum": ["Help", "Inquiry", "Lost & Found", "Suggestions", "Buy/Sell", "Tuition/Team"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "content": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "imageUrl": { "type": "string", "maxLength": 200000 },
+        "contactInfo": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["open", "solved", "found"] },
+        "isPinned": { "type": "boolean" },
+        "likedBy": { "type": "array" },
+        "likeCount": { "type": "integer" },
+        "commentCount": { "type": "integer" },
+        "bestCommentId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "category", "title", "content", "status", "isPinned", "likeCount", "commentCount"]
+    },
+    "StudentPostComment": {
+      "title": "Students Corner Comment",
+      "description": "Comment reply under a Students Corner community post",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "maxLength": 128 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorAvatar": { "type": "string", "maxLength": 200000 },
+        "authorBatch": { "type": "string", "maxLength": 20 },
+        "authorRole": { "type": "string", "enum": ["Student", "CR", "Club Leader", "Admin"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "text"]
+    },
+    "JobPost": {
+      "title": "Job & Internship Listing",
+      "description": "Structured campus job, internship, or hiring announcement with moderation approval",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "company": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "jobType": { "type": "string", "enum": ["Internship", "Full-Time", "Part-Time", "Remote", "Campus Ambassador", "Freelance"] },
+        "workMode": { "type": "string", "enum": ["On-site", "Remote", "Hybrid"] },
+        "location": { "type": "string", "maxLength": 120 },
+        "salary": { "type": "string", "maxLength": 80 },
+        "deadline": { "type": "string", "maxLength": 10 },
+        "skills": { "type": "array" },
+        "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "requirements": { "type": "string", "minLength": 5, "maxLength": 3000 },
+        "applyUrl": { "type": "string", "maxLength": 1000 },
+        "applyEmail": { "type": "string", "maxLength": 160 },
+        "imageUrl": { "type": "string", "maxLength": 200000 },
+        "status": { "type": "string", "enum": ["approved", "pending"] },
+        "isVerified": { "type": "boolean" },
+        "isPinned": { "type": "boolean" },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorRole": { "type": "string", "enum": ["Student", "CR", "Club Leader", "Admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "company", "jobType", "workMode", "description", "requirements", "status", "isVerified", "isPinned", "authorId", "authorName"]
+    },
+    "JobBookmark": {
+      "title": "Saved Job Bookmark",
+      "description": "Owner-only saved job bookmark synced across devices",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "jobId": { "type": "string", "maxLength": 128 },
+        "savedAt": { "type": "integer" }
+      },
+      "required": ["userId", "jobId", "savedAt"]
+    },
+    "PostReport": {
+      "title": "Community Moderation Report",
+      "description": "User-submitted moderation report for Students Corner or Job Corner posts",
+      "type": "object",
+      "properties": {
+        "targetType": { "type": "string", "enum": ["student_post", "job_post"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "targetTitle": { "type": "string", "maxLength": 180 },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "reportedBy": { "type": "string", "maxLength": 128 },
+        "reporterName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetType", "targetId", "reason", "reportedBy", "status"]
     }
   },
   "firestore": {
@@ -590,11 +900,27 @@
     },
     "/clubs/{clubId}": {
       "schema": "Club",
-      "description": "Club details"
+      "description": "Club details, committee, official links, recruitment status, and live member counts"
+    },
+    "/clubs/{clubId}/members/{userId}": {
+      "schema": "ClubMember",
+      "description": "Public student membership roster for a club"
+    },
+    "/clubs/{clubId}/announcements/{postId}": {
+      "schema": "ClubAnnouncement",
+      "description": "Official announcements, recruitment notices, and updates posted inside a club"
+    },
+    "/clubs/{clubId}/gallery/{photoId}": {
+      "schema": "ClubGalleryPhoto",
+      "description": "Club highlight photos and achievement gallery"
+    },
+    "/clubs/{clubId}/applications/{userId}": {
+      "schema": "ClubApplication",
+      "description": "Per-student recruitment applications reviewed by club leaders and admins"
     },
     "/clubs/{clubId}/events/{eventId}": {
       "schema": "ClubEvent",
-      "description": "Club activities"
+      "description": "Club activities and campus events"
     },
     "/chats/{chatId}": {
       "schema": "Conversation",
@@ -608,9 +934,57 @@
       "schema": "SectionConfig",
       "description": "Rules for automatic group assignment"
     },
+    "/studentIdLogins/{studentId}": {
+      "schema": "StudentIdLogin",
+      "description": "Zero-PII PBKDF2+AES-256-GCM encrypted login envelope for Student ID sign-in"
+    },
+    "/academicMilestones/{milestoneId}": {
+      "schema": "OfficialAcademicMilestone",
+      "description": "Admin-managed official VU CSE academic calendar milestones"
+    },
+    "/users/{userId}/academicMilestones/{milestoneId}": {
+      "schema": "PersonalAcademicMilestone",
+      "description": "Owner-only cloud-synced personal academic calendar milestones"
+    },
+    "/users/{userId}/pushTokens/{tokenId}": {
+      "schema": "PushToken",
+      "description": "Owner-only Web Push / FCM device tokens"
+    },
+    "/campus_faculty/{facultyId}": {
+      "schema": "CampusFaculty",
+      "description": "Admin-managed VU CSE faculty directory"
+    },
+    "/campus_rooms/{roomId}": {
+      "schema": "CampusRoom",
+      "description": "Admin-managed campus labs and rooms locator"
+    },
+    "/app_banners/{bannerId}": {
+      "schema": "AppBanner",
+      "description": "Admin-managed Home carousel slides and feature page banners"
+    },
     "/auditLogs/{logId}": {
       "schema": "AuditLog",
       "description": "Immutable admin audit log"
+    },
+    "/student_posts/{postId}": {
+      "schema": "StudentPost",
+      "description": "Campus community posts in Students Corner"
+    },
+    "/student_posts/{postId}/comments/{commentId}": {
+      "schema": "StudentPostComment",
+      "description": "Comments under Students Corner posts"
+    },
+    "/job_posts/{jobId}": {
+      "schema": "JobPost",
+      "description": "Job, internship, and hiring posts in Job Corner"
+    },
+    "/users/{userId}/jobBookmarks/{jobId}": {
+      "schema": "JobBookmark",
+      "description": "Owner-only saved job bookmarks"
+    },
+    "/post_reports/{reportId}": {
+      "schema": "PostReport",
+      "description": "Moderation reports submitted by students for review by Admins and CRs"
     }
   }
 }

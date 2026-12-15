@@ -179,13 +179,8 @@ export function NextClassCountdown({ todayClasses, onOpenRoutine }: NextClassCou
         onClick={onOpenRoutine}
         hoverY={-1}
         whileTapScale={0.985}
-        className="w-full rounded-[22px] p-4.5 ax-hero-blue text-white text-left relative overflow-hidden"
+        className="w-full rounded-[20px] p-4.5 ax-hero-blue text-white text-left relative overflow-hidden"
       >
-        {/* Atmospheric Grain, Specular Sheen & Soft Ambient Blooms */}
-        <div aria-hidden="true" className="ax-hero-grain" />
-        <div aria-hidden="true" className="ax-hero-sheen" />
-        <div className="absolute -right-8 -top-10 w-36 h-36 rounded-full bg-white/15 blur-2xl pointer-events-none" />
-        <div className="absolute -left-10 -bottom-12 w-32 h-32 rounded-full bg-[#60A5FA]/25 blur-2xl pointer-events-none" />
 
         {/* Top Row: Label + Countdown Chip */}
         <div className="relative z-10 flex items-center justify-between gap-2 mb-2.5">

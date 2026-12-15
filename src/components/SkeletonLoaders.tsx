@@ -4,7 +4,7 @@
  */
 
 import { motion } from 'motion/react';
-import { Sparkles } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 /* -------------------------------------------------------------------------- */
 /* Base Shimmer Bone                                                          */
@@ -219,9 +219,9 @@ export function SmartStudySkeleton({ variant, isHandwritten }: SmartStudySkeleto
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sparkles size={15} className="text-[#1A64F0] animate-pulse" />
-              <span className="text-[11px] font-extrabold text-[#1A64F0] dark:text-[#60A5FA] uppercase tracking-wider">
-                Synthesizing Smart Notes...
+              <Loader2 size={14} className="text-[#1A64F0] animate-spin" />
+              <span className="text-[11px] font-bold text-[#1A64F0] dark:text-[#60A5FA]">
+                Preparing study notes...
               </span>
             </div>
             <SkeletonBone className="w-5 h-5 rounded-full" />
@@ -244,9 +244,9 @@ export function SmartStudySkeleton({ variant, isHandwritten }: SmartStudySkeleto
       {variant === 'planner' && (
         <div className="hybrid-card p-5 rounded-[20px] space-y-4">
           <div className="flex items-center gap-2">
-            <Sparkles size={15} className="text-[#1A64F0] animate-pulse" />
-            <span className="text-[11px] font-extrabold text-[#1A64F0] dark:text-[#60A5FA] uppercase tracking-wider">
-              Building Study Protocol...
+            <Loader2 size={14} className="text-[#1A64F0] animate-spin" />
+            <span className="text-[11px] font-bold text-[#1A64F0] dark:text-[#60A5FA]">
+              Building study schedule...
             </span>
           </div>
           {[0, 1, 2].map((block) => (
@@ -301,7 +301,7 @@ export function SmartStudySkeleton({ variant, isHandwritten }: SmartStudySkeleto
                 <span className="text-[11px] font-extrabold text-[#1A64F0] dark:text-[#60A5FA] uppercase tracking-wider">
                   Question {qNum}
                 </span>
-                <Sparkles size={13} className="text-[#1A64F0] animate-pulse" />
+                <Loader2 size={13} className="text-[#1A64F0] animate-spin" />
               </div>
               <SkeletonBone className="h-4 w-11/12 rounded-md" />
               <div className="space-y-2">
@@ -333,9 +333,9 @@ export function SlideAnalyzerSkeleton() {
     >
       <div className="hybrid-card-blue p-5 rounded-[20px] text-left space-y-3.5">
         <div className="flex items-center gap-2">
-          <Sparkles className="text-[#1A64F0] dark:text-[#60A5FA] animate-pulse" size={16} />
-          <span className="text-[11px] font-extrabold text-[#1A64F0] dark:text-[#60A5FA] uppercase tracking-wider">
-            Extracting Core Concepts...
+          <Loader2 className="text-[#1A64F0] dark:text-[#60A5FA] animate-spin" size={15} />
+          <span className="text-[11px] font-bold text-[#1A64F0] dark:text-[#60A5FA]">
+            Extracting key concepts...
           </span>
         </div>
         <SkeletonBone className="h-5 w-3/5 rounded-md" />
@@ -374,8 +374,8 @@ export function CodeExplainerSkeleton({ mode = 'Explanation' }: { mode?: string 
       className="flex-1 flex flex-col p-2 space-y-4 min-h-[280px]"
     >
       <div className="flex items-center gap-2">
-        <Sparkles className="text-[#1A64F0] dark:text-[#60A5FA] animate-pulse" size={16} />
-        <span className="text-[11px] font-extrabold text-[#1A64F0] dark:text-[#60A5FA] uppercase tracking-wider">
+        <Loader2 className="text-[#1A64F0] dark:text-[#60A5FA] animate-spin" size={15} />
+        <span className="text-[11px] font-bold text-[#1A64F0] dark:text-[#60A5FA]">
           Generating {mode}...
         </span>
       </div>

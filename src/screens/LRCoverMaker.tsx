@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, Download, Plus, Trash2, Sparkles, CheckCircle2, Eye } from 'lucide-react';
+import { ChevronLeft, Download, Plus, Trash2, FileText, CheckCircle2, Eye } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { jsPDF } from 'jspdf';
 import { showToast } from '../components/Toast';
@@ -459,7 +459,7 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
           <div className="space-y-4">
             <div className="clay-glass p-5 rounded-[22px] space-y-4">
               <div className="flex items-center gap-2">
-                <Sparkles size={16} className="text-[#1A64F0]" />
+                <FileText size={16} className="text-[#1A64F0]" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">
                   Course Information
                 </h3>

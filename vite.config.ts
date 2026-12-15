@@ -19,7 +19,7 @@ export default defineConfig(({mode}) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-          globIgnores: ['**/assets/aistudio/**', '**/pdf.worker.min*'],
+          globIgnores: ['**/assets/aistudio/**', '**/assets/images/banner_*.png', '**/assets/images/xyra-ai-logo.png', '**/pdf.worker.min*'],
           maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
@@ -29,7 +29,7 @@ export default defineConfig(({mode}) => {
               options: {
                 cacheName: 'app-images-cache',
                 expiration: {
-                  maxEntries: 30,
+                  maxEntries: 50,
                   maxAgeSeconds: 60 * 60 * 24 * 30
                 },
                 cacheableResponse: {

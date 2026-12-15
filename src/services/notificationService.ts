@@ -16,18 +16,42 @@ import { showToast } from '../components/Toast';
 let classCheckInterval: ReturnType<typeof setInterval> | null = null;
 let lastDeadlineCheck = 0;
 
-function readSettings(): { classReminders: boolean; deadlineReminders: boolean } {
+function readSettings(): {
+  classReminders: boolean;
+  deadlineReminders: boolean;
+  noticeAlerts: boolean;
+  chatAlerts: boolean;
+} {
   try {
     const settingsStr = localStorage.getItem('userSettings');
-    if (!settingsStr) return { classReminders: true, deadlineReminders: true };
+    if (!settingsStr) {
+      return {
+        classReminders: true,
+        deadlineReminders: true,
+        noticeAlerts: true,
+        chatAlerts: true,
+      };
+    }
     const parsed = JSON.parse(settingsStr);
     return {
       classReminders: parsed.classReminders !== false,
       deadlineReminders: parsed.deadlineReminders !== false,
+      noticeAlerts: parsed.noticeAlerts !== false,
+      chatAlerts: parsed.chatAlerts !== false,
     };
   } catch {
-    return { classReminders: true, deadlineReminders: true };
+    return {
+      classReminders: true,
+      deadlineReminders: true,
+      noticeAlerts: true,
+      chatAlerts: true,
+    };
   }
+}
+
+export function getNotificationPermissionStatus(): 'granted' | 'denied' | 'default' | 'unsupported' {
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+  return Notification.permission;
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
@@ -42,11 +66,37 @@ export async function requestNotificationPermission(): Promise<boolean> {
 
 export function showNotification(title: string, options?: NotificationOptions): void {
   if (typeof window === 'undefined' || !('Notification' in window)) return;
-  if (Notification.permission === 'granted') {
-    new Notification(title, {
-      icon: '/assets/images/logo.png',
-      ...options,
-    });
+  if (Notification.permission !== 'granted') return;
+
+  const mergedOptions: NotificationOptions = {
+    icon: '/assets/images/logo.png',
+    badge: '/assets/images/logo.png',
+    ...options,
+  };
+
+  // Prefer Service Worker registration.showNotification so background PWA tabs & Android Chrome work reliably
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready
+      .then((registration) => {
+        if (registration && typeof registration.showNotification === 'function') {
+          return registration.showNotification(title, mergedOptions);
+        }
+        new Notification(title, mergedOptions);
+      })
+      .catch(() => {
+        try {
+          new Notification(title, mergedOptions);
+        } catch {
+          // ignore environments where direct Notification constructor is restricted
+        }
+      });
+    return;
+  }
+
+  try {
+    new Notification(title, mergedOptions);
+  } catch {
+    // ignore restricted browser contexts
   }
 }
 
@@ -203,10 +253,58 @@ export function stopClassReminderService() {
   }
 }
 
-export function notifyNewNotice(title: string, body: string) {
+export function notifyNewNotice(title: string, body: string, tag?: string) {
   const settings = readSettings();
-  if (!settings.deadlineReminders && !settings.classReminders) return;
-  showNotification('New Notice: ' + title, { body });
+  if (!settings.noticeAlerts) return;
+  showNotification('New Notice: ' + title, {
+    body: body.slice(0, 180),
+    tag: tag || `notice-${Date.now()}`,
+  });
+}
+
+export function notifyNewChatMessage(senderName: string, messagePreview: string, chatId: string) {
+  const settings = readSettings();
+  if (!settings.chatAlerts) return;
+  showNotification(senderName || 'New Message', {
+    body: (messagePreview || 'Sent an attachment').slice(0, 160),
+    tag: `chat-${chatId}`,
+  });
+}
+
+/**
+ * Registers Firebase Cloud Messaging (Web Push) token if VITE_FIREBASE_VAPID_KEY is configured
+ * and the browser supports Push API + Service Workers. Fails gracefully when unconfigured.
+ */
+export async function registerWebPushIfConfigured(uid: string): Promise<string | null> {
+  const vapidKey = (import.meta as any).env?.VITE_FIREBASE_VAPID_KEY as string | undefined;
+  if (!uid || !vapidKey || typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+    return null;
+  }
+  try {
+    const permitted = await requestNotificationPermission();
+    if (!permitted) return null;
+    const { isSupported, getMessaging, getToken } = await import('firebase/messaging');
+    const supported = await isSupported();
+    if (!supported) return null;
+    const registration = await navigator.serviceWorker.ready;
+    const messaging = getMessaging();
+    const token = await getToken(messaging, {
+      vapidKey,
+      serviceWorkerRegistration: registration,
+    });
+    if (!token) return null;
+    const { doc, setDoc, serverTimestamp } = await import('firebase/firestore');
+    const tokenDocId = token.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'web_push';
+    await setDoc(doc(db, 'users', uid, 'pushTokens', tokenDocId), {
+      userId: uid,
+      token,
+      platform: 'web',
+      updatedAt: serverTimestamp(),
+    });
+    return token;
+  } catch {
+    return null;
+  }
 }
 
 /* -------------------------------------------------------------------------- */

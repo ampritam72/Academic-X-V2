@@ -16,6 +16,7 @@ import {
 } from '../../utils/calendarDateUtils';
 import { formatBDT } from '../../utils/spendingMath';
 import type { SpendingTransaction } from '../../types/spending';
+import { ModalPortal } from '../ModalPortal';
 
 interface SpendingCalendarModalProps {
   isOpen: boolean;
@@ -107,16 +108,17 @@ export function SpendingCalendarModal({
   const draftStats = activityByDate.get(draftDate);
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4"
-          onClick={onClose}
-        >
+    <ModalPortal>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-[100] bg-slate-950/55 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4"
+            onClick={onClose}
+          >
           <motion.div
             initial={prefersReduced ? { opacity: 0 } : { y: 40, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -292,8 +294,9 @@ export function SpendingCalendarModal({
               Add Entry for {formatReadableDate(draftDate)}
             </button>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

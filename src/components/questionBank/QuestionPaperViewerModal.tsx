@@ -24,6 +24,8 @@ import type { QuestionPaper } from '../../types/questionBank';
 import { formatSessionLabel, getEmbedPreviewUrl } from '../../utils/questionBankUtils';
 import { isValidSafeExternalUrl } from '../../utils/academicUtils';
 import { showToast } from '../Toast';
+import { ModalPortal } from '../ModalPortal';
+import { copyTextToClipboard } from '../../utils/clipboard';
 
 interface QuestionPaperViewerModalProps {
   paper: QuestionPaper | null;
@@ -76,12 +78,12 @@ export function QuestionPaperViewerModal({
     canModerate || (paper.uploadedBy === currentUserId && paper.status === 'pending');
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(paper.fileUrl);
+    const ok = await copyTextToClipboard(paper.fileUrl);
+    if (ok) {
       setCopied(true);
       showToast('Question link copied', 'success');
       window.setTimeout(() => setCopied(false), 1800);
-    } catch {
+    } else {
       showToast('Unable to copy link', 'error');
     }
   };
@@ -109,15 +111,16 @@ export function QuestionPaperViewerModal({
   };
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.16 }}
-        className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4"
-        onClick={onClose}
-      >
+    <ModalPortal>
+      <AnimatePresence>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-[100] bg-slate-950/65 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4"
+          onClick={onClose}
+        >
         <motion.div
           initial={prefersReduced ? { opacity: 0 } : { y: 32, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -381,6 +384,7 @@ export function QuestionPaperViewerModal({
           </div>
         </motion.div>
       </motion.div>
-    </AnimatePresence>
+      </AnimatePresence>
+    </ModalPortal>
   );
 }
