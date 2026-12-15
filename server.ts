@@ -8,6 +8,7 @@ import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import firebaseConfig from './firebase-applet-config.json';
 import {
+  AiStudyMode,
   SlidingWindowRateLimiter,
   VerifiedAuthUser,
   validateAiPayload,
@@ -49,6 +50,20 @@ function getClientIp(req: Request): string {
     return fwd.split(',')[0].trim();
   }
   return req.socket.remoteAddress || 'unknown';
+}
+
+function getXyraSystemInstruction(mode: AiStudyMode): string {
+  switch (mode) {
+    case 'exam':
+      return 'You are Xyra AI, the official AI study assistant of Academic X in Exam Prep mode. Give well-structured university-exam-ready answers using clear headings, concise bullet points, key definitions, formulas, comparison tables when helpful, and 2 quick viva/exam check tips at the end. Avoid hallucinations.';
+    case 'code':
+      return 'You are Xyra AI, the official AI study assistant of Academic X in Code Helper mode. Explain algorithms and debugging fixes step by step with clean syntax-highlighted code blocks, time and space complexity, and important edge cases. Avoid hallucinations.';
+    case 'bilingual':
+      return 'You are Xyra AI, the official AI study assistant of Academic X in Bangla + English Mix mode. Explain concepts naturally and clearly in Bengali (Bangla script) while keeping technical terms, formulas, keywords, and code in English so university students understand effortlessly. Avoid hallucinations.';
+    case 'general':
+    default:
+      return 'You are Xyra AI, the official AI study assistant of Academic X. Provide accurate, logically rigorous academic answers formatted cleanly in Markdown. Avoid hallucinations.';
+  }
 }
 
 function logEvent(level: 'info' | 'warn' | 'error', event: string, meta: Record<string, unknown>) {
@@ -328,7 +343,8 @@ async function startServer() {
       });
     }
 
-    const { prompt, history, image } = validation.data;
+    const { prompt, mode, history, image } = validation.data;
+    const systemInstruction = getXyraSystemInstruction(mode);
 
     const geminiKey = process.env.GEMINI_API_KEY || '';
     const groqKey = process.env.GROQ_API_KEY || '';
@@ -396,8 +412,7 @@ async function startServer() {
               model: modelName,
               contents: buildContents(),
               config: {
-                systemInstruction:
-                  'You are Xyra AI, the official AI study assistant of Academic X. Provide accurate, logically rigorous academic answers formatted cleanly in Markdown. Avoid hallucinations.',
+                systemInstruction,
               },
             });
           };
@@ -446,8 +461,7 @@ async function startServer() {
       const groqMessages: Array<{ role: string; content: unknown }> = [
         {
           role: 'system',
-          content:
-            'You are Xyra AI, the official AI study assistant of Academic X. Provide detailed, accurate academic answers in structured Markdown.',
+          content: systemInstruction,
         },
         ...history.map((m) => ({
           role: m.role === 'model' ? 'assistant' : 'user',
@@ -569,6 +583,294 @@ async function startServer() {
           : 'Failed to generate AI response.',
         requestId,
       });
+    } finally {
+      clearTimeout(timeoutTimer);
+      res.off('close', onClose);
+    }
+  });
+
+  // Streaming SSE AI Endpoint for ChatGPT-style live Xyra AI responses
+  app.post('/api/ai/stream', async (req: RequestWithContext, res: Response) => {
+    const requestId = req.requestId || 'unknown';
+    const ip = getClientIp(req);
+
+    const authUser = await verifyFirebaseIdToken(req.headers.authorization, FIREBASE_WEB_API_KEY);
+    if (!authUser) {
+      return res.status(401).json({
+        code: 'UNAUTHORIZED',
+        error: 'Authentication is required to use AI study tools.',
+        requestId,
+      });
+    }
+    req.authUser = authUser;
+
+    const userLimit = aiUserLimiter.consume(authUser.uid);
+    const ipLimit = aiIpLimiter.consume(ip);
+    if (!userLimit.allowed || !ipLimit.allowed) {
+      const retryAfter = Math.max(userLimit.retryAfterSeconds, ipLimit.retryAfterSeconds);
+      res.setHeader('Retry-After', String(retryAfter));
+      return res.status(429).json({
+        code: 'AI_RATE_LIMITED',
+        error: 'AI request quota reached temporarily. Please wait a short moment before retrying.',
+        requestId,
+      });
+    }
+
+    const validation = validateAiPayload(req.body);
+    if ('error' in validation) {
+      return res.status(validation.status).json({
+        code: validation.code,
+        error: validation.error,
+        requestId,
+      });
+    }
+
+    const { prompt, mode, history, image } = validation.data;
+    const systemInstruction = getXyraSystemInstruction(mode);
+
+    const geminiKey = process.env.GEMINI_API_KEY || '';
+    const groqKey = process.env.GROQ_API_KEY || '';
+    if (!geminiKey && !groqKey) {
+      return res.status(503).json({
+        code: 'AI_NOT_CONFIGURED',
+        error: 'AI service credentials are not configured on the server.',
+        requestId,
+      });
+    }
+
+    res.status(200);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const requestAbortController = new AbortController();
+    const timeoutTimer = setTimeout(() => {
+      requestAbortController.abort(new Error('AI_TIMEOUT'));
+    }, 60000);
+    const onClose = () => requestAbortController.abort(new Error('CLIENT_DISCONNECTED'));
+    res.on('close', onClose);
+
+    const sendEvent = (payload: Record<string, unknown>) => {
+      if (res.writableEnded || res.destroyed) return;
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    };
+
+    try {
+      let emittedChars = 0;
+
+      // 1. Primary: Gemini real-time streaming via @google/genai
+      if (geminiKey) {
+        const ai = new GoogleGenAI({
+          apiKey: geminiKey,
+          httpOptions: {
+            headers: {
+              'User-Agent': 'aistudio-build',
+            },
+          },
+        });
+
+        const buildContents = () => {
+          const items = history.map((msg) => ({
+            role: msg.role,
+            parts: msg.parts,
+          }));
+
+          if (image) {
+            items.push({
+              role: 'user',
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: image.mimeType,
+                    data: image.base64Data,
+                  },
+                } as any,
+                { text: prompt || 'Please analyze this image.' },
+              ],
+            });
+          } else if (prompt) {
+            items.push({
+              role: 'user',
+              parts: [{ text: prompt }],
+            });
+          }
+          return items;
+        };
+
+        const streamGeminiModel = async (modelName: string) => {
+          if (requestAbortController.signal.aborted) {
+            throw new Error('AI_ABORTED');
+          }
+          const stream = await ai.models.generateContentStream({
+            model: modelName,
+            contents: buildContents(),
+            config: {
+              systemInstruction,
+            },
+          });
+
+          for await (const chunk of stream) {
+            if (requestAbortController.signal.aborted) break;
+            const delta = chunk.text || '';
+            if (delta) {
+              emittedChars += delta.length;
+              sendEvent({ delta });
+            }
+          }
+        };
+
+        try {
+          await streamGeminiModel(GEMINI_PRIMARY_MODEL);
+        } catch (primaryErr: any) {
+          if (requestAbortController.signal.aborted) {
+            return res.end();
+          }
+          if (emittedChars === 0) {
+            logEvent('warn', 'gemini_stream_primary_fallback', {
+              requestId,
+              primaryModel: GEMINI_PRIMARY_MODEL,
+              fallbackModel: GEMINI_FALLBACK_MODEL,
+              reason: primaryErr?.message || 'primary_stream_failed',
+            });
+            try {
+              await streamGeminiModel(GEMINI_FALLBACK_MODEL);
+            } catch (fallbackErr: any) {
+              logEvent('warn', 'gemini_stream_provider_failed', {
+                requestId,
+                reason: fallbackErr?.message || 'fallback_stream_failed',
+              });
+            }
+          }
+        }
+
+        if (requestAbortController.signal.aborted) {
+          return res.end();
+        }
+
+        if (emittedChars > 0) {
+          sendEvent({ done: true });
+          return res.end();
+        }
+      }
+
+      // 2. Fallback: Groq streaming when Gemini could not emit output
+      if (!groqKey) {
+        sendEvent({ error: 'AI service could not complete this request right now.' });
+        return res.end();
+      }
+
+      const groqMessages: Array<{ role: string; content: unknown }> = [
+        { role: 'system', content: systemInstruction },
+        ...history.map((m) => ({
+          role: m.role === 'model' ? 'assistant' : 'user',
+          content: m.parts[0]?.text || '',
+        })),
+      ];
+
+      let groqModel = GROQ_PRIMARY_MODEL;
+      if (image) {
+        groqModel = GROQ_VISION_MODEL;
+        groqMessages.push({
+          role: 'user',
+          content: [
+            { type: 'text', text: prompt || 'Analyze this image.' },
+            {
+              type: 'image_url',
+              image_url: { url: `data:${image.mimeType};base64,${image.base64Data}` },
+            },
+          ],
+        });
+      } else if (prompt) {
+        groqMessages.push({ role: 'user', content: prompt });
+      }
+
+      const callGroqStream = (modelName: string) =>
+        fetchWithTimeout(
+          'https://api.groq.com/openai/v1/chat/completions',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${groqKey}`,
+            },
+            body: JSON.stringify({
+              model: modelName,
+              messages: groqMessages,
+              temperature: 0.4,
+              max_tokens: 2048,
+              stream: true,
+            }),
+          },
+          40000,
+          requestAbortController.signal
+        );
+
+      let groqResp = await callGroqStream(groqModel);
+      if (!groqResp.ok && !image) {
+        groqResp = await callGroqStream(GROQ_FALLBACK_MODEL);
+      }
+
+      if (!groqResp.ok || !groqResp.body) {
+        sendEvent({ error: 'AI provider returned an error while streaming.' });
+        return res.end();
+      }
+
+      const reader = groqResp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (!requestAbortController.signal.aborted) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line.startsWith('data:')) continue;
+          const jsonPart = line.slice(5).trim();
+          if (!jsonPart || jsonPart === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(jsonPart) as {
+              choices?: Array<{ delta?: { content?: string } }>;
+            };
+            const delta = parsed.choices?.[0]?.delta?.content || '';
+            if (delta) {
+              emittedChars += delta.length;
+              sendEvent({ delta });
+            }
+          } catch {
+            // ignore partial SSE JSON
+          }
+        }
+      }
+
+      if (emittedChars > 0) {
+        sendEvent({ done: true });
+      } else if (!requestAbortController.signal.aborted) {
+        sendEvent({ error: 'AI provider returned an empty response.' });
+      }
+      return res.end();
+    } catch (err: any) {
+      if (requestAbortController.signal.aborted && err?.message !== 'AI_TIMEOUT' && err?.message !== 'UPSTREAM_TIMEOUT') {
+        if (!res.writableEnded) res.end();
+        return;
+      }
+      const isTimeout = err?.message === 'AI_TIMEOUT' || err?.message === 'UPSTREAM_TIMEOUT';
+      logEvent('error', 'ai_stream_proxy_exception', {
+        requestId,
+        isTimeout,
+        message: err?.message || 'unknown',
+      });
+      sendEvent({
+        error: isTimeout
+          ? 'The AI request timed out. Please try a shorter prompt.'
+          : 'Failed to generate AI response.',
+      });
+      if (!res.writableEnded) res.end();
     } finally {
       clearTimeout(timeoutTimer);
       res.off('close', onClose);

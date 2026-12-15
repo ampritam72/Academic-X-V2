@@ -10,6 +10,7 @@ import { SafeMarkdown } from '../components/SafeMarkdown';
 import { showToast } from '../components/Toast';
 import { SaveToDriveButton } from '../components/SaveToDriveButton';
 import { buildGenericAcademicPDFBlob } from '../utils/pdfGenerator';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 interface CodeExplainerProps {
   onBack: () => void;
@@ -70,11 +71,11 @@ ${trimmedCode}
   };
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
+    const ok = await copyTextToClipboard(code);
+    if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
-    } catch {
+    } else {
       showToast('Could not copy code to clipboard.', 'error');
     }
   };

@@ -21,15 +21,16 @@ import {
   HelpCircle,
   Award,
   Cloud,
-  Flame,
-  Zap,
+  GraduationCap,
+  CalendarCheck,
   MessageCircle,
   Megaphone,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { useState, ReactNode, useEffect, ChangeEvent, FormEvent, useMemo } from 'react';
-import { auth } from '../lib/firebase';
+import { auth, db } from '../lib/firebase';
+import { collection, limit, onSnapshot, query } from 'firebase/firestore';
 import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { useTheme } from '../context/ThemeContext';
 import { AboutCSE } from './AboutCSE';
@@ -41,6 +42,7 @@ import {
   registerWebPushIfConfigured,
 } from '../services/notificationService';
 import { saveEncryptedStudentLogin } from '../utils/studentLoginCrypto';
+import { calculateCreditWeightedCgpa } from '../utils/academicCalc';
 import { usePWAInstall } from '../components/PWAInstallBanner';
 import { showToast } from '../components/Toast';
 import { DigitalStudentID } from '../components/DigitalStudentID';
@@ -152,6 +154,40 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
     } catch {}
     return 0;
   }, [user?.id]);
+
+  const cgpaValue = useMemo(() => {
+    if (user?.cgpa && Number(user.cgpa) > 0) return Number(user.cgpa);
+    if (!user?.id) return 0;
+    try {
+      const saved = localStorage.getItem(`academicx_cgpa_v2_${user.id}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const list = Array.isArray(parsed) ? parsed : parsed?.semesters;
+        if (Array.isArray(list) && list.length > 0) {
+          const summary = calculateCreditWeightedCgpa(list);
+          if (summary.cgpa > 0) return summary.cgpa;
+        }
+      }
+    } catch {}
+    return 0;
+  }, [user?.cgpa, user?.id]);
+
+  const [liveNotesCount, setLiveNotesCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!user?.id) {
+      setLiveNotesCount(null);
+      return;
+    }
+    const notesQuery = query(collection(db, 'users', user.id, 'studyNotes'), limit(100));
+    return onSnapshot(
+      notesQuery,
+      (snap) => setLiveNotesCount(snap.size),
+      () => setLiveNotesCount(null)
+    );
+  }, [user?.id]);
+
+  const aiNotesCount =
+    liveNotesCount !== null ? liveNotesCount : Math.max(0, Number(user?.savedNotesCount || 0));
 
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -344,53 +380,81 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
             {/* Compact Interactive 3D Digital Student ID Card */}
             <DigitalStudentID user={user} attendancePct={attendancePct} onEdit={() => setIsEditing(true)} />
 
-            {/* Live Study Streak & Academic XP Strip */}
+            {/* Clickable Academic Overview Strip (CGPA, Attendance, AI Notes) */}
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="ax-card rounded-[18px] p-3.5 text-center">
-                <div className="w-8 h-8 mx-auto rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-500 flex items-center justify-center mb-1.5">
-                  <Flame size={16} />
+              <TapRippleButton
+                onClick={() => onNavigate?.('/cgpa-calculator')}
+                className="ax-card clay-hover rounded-[18px] p-3.5 text-center border border-[#C7DBFD] dark:border-[#1E3A70] bg-gradient-to-b from-[#F7FAFF] to-white dark:from-[#122042] dark:to-[#0E1833] relative overflow-hidden group cursor-pointer"
+                aria-label="Open CGPA Calculator"
+              >
+                <span className="absolute inset-x-4 top-0 h-[2.5px] rounded-b-full bg-[#1A64F0] dark:bg-[#60A5FA]" />
+                <div className="w-9 h-9 mx-auto rounded-xl bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mb-2 group-hover:bg-[#1A64F0] group-hover:text-white transition-colors">
+                  <GraduationCap size={17} strokeWidth={2.2} />
                 </div>
-                <p className="text-[16px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
-                  {Math.max(1, Number(user.streakDays || 0))}d
+                <p className="text-[17px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
+                  {cgpaValue.toFixed(2)}
                 </p>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mt-1">
-                  Streak
+                <p className="mt-1.5 inline-flex items-center justify-center gap-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
+                  <span>CGPA</span>
+                  <ChevronRight size={11} className="group-hover:translate-x-0.5 transition-transform" />
                 </p>
-              </div>
-              <div className="ax-card rounded-[18px] p-3.5 text-center">
-                <div className="w-8 h-8 mx-auto rounded-xl bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mb-1.5">
-                  <Zap size={16} />
+              </TapRippleButton>
+
+              <TapRippleButton
+                onClick={() => onNavigate?.('/attendance')}
+                className="ax-card clay-hover rounded-[18px] p-3.5 text-center border border-[#C7DBFD] dark:border-[#1E3A70] bg-gradient-to-b from-[#F7FAFF] to-white dark:from-[#122042] dark:to-[#0E1833] relative overflow-hidden group cursor-pointer"
+                aria-label="Open Attendance Tracker"
+              >
+                <span className="absolute inset-x-4 top-0 h-[2.5px] rounded-b-full bg-[#1A64F0] dark:bg-[#60A5FA]" />
+                <div className="w-9 h-9 mx-auto rounded-xl bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mb-2 group-hover:bg-[#1A64F0] group-hover:text-white transition-colors">
+                  <CalendarCheck size={17} strokeWidth={2.2} />
                 </div>
-                <p className="text-[16px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
-                  {Math.max(0, Number(user.points || 0))}
+                <p className="text-[17px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
+                  {attendancePct}%
                 </p>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mt-1">
-                  Study XP
+                <p className="mt-1.5 inline-flex items-center justify-center gap-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
+                  <span>Attendance</span>
+                  <ChevronRight size={11} className="group-hover:translate-x-0.5 transition-transform" />
                 </p>
-              </div>
-              <div className="ax-card rounded-[18px] p-3.5 text-center">
-                <div className="w-8 h-8 mx-auto rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-1.5">
-                  <BookOpen size={16} />
+              </TapRippleButton>
+
+              <TapRippleButton
+                onClick={() => onNavigate?.('/recent-activities')}
+                className="ax-card clay-hover rounded-[18px] p-3.5 text-center border border-[#C7DBFD] dark:border-[#1E3A70] bg-gradient-to-b from-[#F7FAFF] to-white dark:from-[#122042] dark:to-[#0E1833] relative overflow-hidden group cursor-pointer"
+                aria-label="Open Saved AI Notes"
+              >
+                <span className="absolute inset-x-4 top-0 h-[2.5px] rounded-b-full bg-[#1A64F0] dark:bg-[#60A5FA]" />
+                <div className="w-9 h-9 mx-auto rounded-xl bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mb-2 group-hover:bg-[#1A64F0] group-hover:text-white transition-colors">
+                  <BookOpen size={17} strokeWidth={2.2} />
                 </div>
-                <p className="text-[16px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
-                  {Math.max(0, Number(user.savedNotesCount || 0))}
+                <p className="text-[17px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
+                  {aiNotesCount}
                 </p>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mt-1">
-                  AI Notes
+                <p className="mt-1.5 inline-flex items-center justify-center gap-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
+                  <span>AI Notes</span>
+                  <ChevronRight size={11} className="group-hover:translate-x-0.5 transition-transform" />
                 </p>
-              </div>
+              </TapRippleButton>
             </div>
 
-            {/* Account & Settings (Exact Mockup Structure) */}
+            {/* Account & Settings */}
             <section>
-              <h2 className="text-[14.5px] font-extrabold text-[#0F172A] dark:text-white px-0.5 mb-2.5">
-                Account &amp; Settings
-              </h2>
-              <div className="ax-card rounded-[22px] divide-y divide-[#EDF3FC] dark:divide-[#1B2A4A] overflow-hidden">
+              <div className="flex items-center justify-between px-0.5 mb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-1 h-4 rounded-full bg-[#1A64F0] dark:bg-[#60A5FA]" />
+                  <h2 className="text-[14.5px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+                    Account &amp; Settings
+                  </h2>
+                </div>
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
+                  Preferences
+                </span>
+              </div>
+              <div className="ax-card rounded-[22px] border border-[#CFE0FC] dark:border-[#1E3566] divide-y divide-[#E6EFFD] dark:divide-[#1A2D54] overflow-hidden shadow-[0_8px_22px_-12px_rgba(26,100,240,0.2)]">
                 <SettingsRow
                   onClick={() => setIsEditing(true)}
                   icon={<Users size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                  iconBg="bg-[#EBF3FF] dark:bg-[#17264A]"
+                  iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                   title="Academic Profile"
                   subtitle="Edit details, photo and identity"
                 />
@@ -400,16 +464,24 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                   <SettingsRow
                     onClick={() => setShowNotificationsDrawer((v) => !v)}
                     icon={<Bell size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                    iconBg="bg-[#EBF3FF] dark:bg-[#17264A]"
+                    iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                     title="Notifications"
                     subtitle="Class, CT & assignment alerts"
                     trailing={
-                      <ChevronDown
-                        size={17}
-                        className={`text-[#94A3B8] transition-transform duration-200 ${
-                          showNotificationsDrawer ? 'rotate-180 text-[#1A64F0]' : ''
+                      <span
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
+                          showNotificationsDrawer
+                            ? 'bg-[#1A64F0] text-white'
+                            : 'bg-[#F0F6FF] dark:bg-[#152447] text-[#1A64F0] dark:text-[#60A5FA]'
                         }`}
-                      />
+                      >
+                        <ChevronDown
+                          size={15}
+                          className={`transition-transform duration-200 ${
+                            showNotificationsDrawer ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </span>
                     }
                   />
                   <AnimatePresence initial={false}>
@@ -419,9 +491,9 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
                         transition={{ duration: 0.18 }}
-                        className="overflow-hidden bg-[#F8FBFF] dark:bg-[#0D162D] border-t border-[#EDF3FC] dark:border-[#1B2A4A]"
+                        className="overflow-hidden bg-[#F5F9FF] dark:bg-[#0D162D] border-t border-[#E6EFFD] dark:border-[#1A2D54]"
                       >
-                        <div className="px-4 py-2 divide-y divide-[#EDF3FC] dark:divide-[#1B2A4A]">
+                        <div className="px-4 py-2 divide-y divide-[#E6EFFD] dark:divide-[#1A2D54]">
                           <InlineToggleRow
                             icon={<Bell size={15} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
                             label="Live Class Reminders"
@@ -466,7 +538,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                             <button
                               type="button"
                               onClick={handleEnableOrTestPush}
-                              className="px-3 py-1.5 rounded-lg bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-extrabold shrink-0 cursor-pointer"
+                              className="px-3.5 py-1.5 rounded-lg bg-[#1A64F0] hover:bg-[#1555D4] text-white text-[11px] font-extrabold shrink-0 cursor-pointer shadow-xs transition-colors"
                             >
                               {notifPerm === 'granted' ? 'Send Test' : 'Enable'}
                             </button>
@@ -480,7 +552,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 {/* Appearance Direct Toggle Row */}
                 <div className="px-4 py-3.5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-[#17264A] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282] flex items-center justify-center shrink-0">
                       {theme === 'dark' ? (
                         <Moon size={18} className="text-[#60A5FA]" />
                       ) : (
@@ -491,7 +563,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                       <p className="text-[14px] font-bold text-[#0F172A] dark:text-white leading-snug truncate">
                         Appearance
                       </p>
-                      <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 leading-snug truncate mt-0.5">
+                      <p className="text-[12px] font-medium text-[#1A64F0] dark:text-[#60A5FA] leading-snug truncate mt-0.5">
                         {theme === 'dark' ? 'Deep Navy Dark active' : 'Pearl Light active'}
                       </p>
                     </div>
@@ -502,7 +574,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                     onClick={(e) => toggleTheme(e)}
                     aria-label="Toggle dark mode"
                     className={`w-12 h-7 rounded-full p-1 transition-colors relative shrink-0 cursor-pointer ${
-                      theme === 'dark' ? 'bg-[#1A64F0]' : 'bg-[#DCE7F7] dark:bg-[#1E2E52]'
+                      theme === 'dark' ? 'bg-[#1A64F0]' : 'bg-[#CFE0FC] dark:bg-[#1E2E52]'
                     }`}
                   >
                     <div
@@ -517,17 +589,25 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 <div>
                   <SettingsRow
                     onClick={() => setShowStorageDrawer((v) => !v)}
-                    icon={<Cloud size={18} className="text-[#0284C7] dark:text-[#38BDF8]" />}
-                    iconBg="bg-[#E6F4FF] dark:bg-[#14294A]"
+                    icon={<Cloud size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
+                    iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                     title="Storage & Backup"
                     subtitle="Google Drive sync"
                     trailing={
-                      <ChevronDown
-                        size={17}
-                        className={`text-[#94A3B8] transition-transform duration-200 ${
-                          showStorageDrawer ? 'rotate-180 text-[#1A64F0]' : ''
+                      <span
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
+                          showStorageDrawer
+                            ? 'bg-[#1A64F0] text-white'
+                            : 'bg-[#F0F6FF] dark:bg-[#152447] text-[#1A64F0] dark:text-[#60A5FA]'
                         }`}
-                      />
+                      >
+                        <ChevronDown
+                          size={15}
+                          className={`transition-transform duration-200 ${
+                            showStorageDrawer ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </span>
                     }
                   />
                   <AnimatePresence initial={false}>
@@ -537,7 +617,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
                         transition={{ duration: 0.2 }}
-                        className="overflow-hidden bg-[#F8FBFF] dark:bg-[#0D162D] border-t border-[#EDF3FC] dark:border-[#1B2A4A]"
+                        className="overflow-hidden bg-[#F5F9FF] dark:bg-[#0D162D] border-t border-[#E6EFFD] dark:border-[#1A2D54]"
                       >
                         <div className="p-3.5">
                           <DriveBackupPanel />
@@ -558,7 +638,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                       setConfirmNewPassword('');
                     }}
                     icon={<Lock size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                    iconBg="bg-[#EBF3FF] dark:bg-[#17264A]"
+                    iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                     title="Account Security"
                     subtitle="Change your account password"
                   />
@@ -567,8 +647,8 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 {!isInstalled && (
                   <SettingsRow
                     onClick={promptInstall}
-                    icon={<Smartphone size={18} className="text-emerald-600 dark:text-emerald-400" />}
-                    iconBg="bg-emerald-50 dark:bg-emerald-950/40"
+                    icon={<Smartphone size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
+                    iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                     title="Install Academic X App"
                     subtitle="Add to your phone home screen"
                   />
@@ -578,7 +658,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                   <SettingsRow
                     onClick={() => onNavigate('/help-support')}
                     icon={<HelpCircle size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                    iconBg="bg-[#EBF3FF] dark:bg-[#17264A]"
+                    iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                     title="Help & Support"
                     subtitle="FAQ, guides and contact"
                   />
@@ -588,30 +668,38 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
 
             {/* Campus Guides & Info */}
             <section>
-              <h2 className="text-[14.5px] font-extrabold text-[#0F172A] dark:text-white px-0.5 mb-2.5">
-                University &amp; Guides
-              </h2>
-              <div className="ax-card rounded-[22px] divide-y divide-[#EDF3FC] dark:divide-[#1B2A4A] overflow-hidden">
+              <div className="flex items-center justify-between px-0.5 mb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-1 h-4 rounded-full bg-[#1A64F0] dark:bg-[#60A5FA]" />
+                  <h2 className="text-[14.5px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+                    University &amp; Guides
+                  </h2>
+                </div>
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
+                  VU CSE
+                </span>
+              </div>
+              <div className="ax-card rounded-[22px] border border-[#CFE0FC] dark:border-[#1E3566] divide-y divide-[#E6EFFD] dark:divide-[#1A2D54] overflow-hidden shadow-[0_8px_22px_-12px_rgba(26,100,240,0.2)]">
                 {onNavigate && (
                   <>
                     <SettingsRow
                       onClick={() => onNavigate('/academic-calendar')}
                       icon={<Calendar size={17} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                      iconBg="bg-[#EBF3FF] dark:bg-[#17264A]"
+                      iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                       title="VU Academic Calendar"
                       subtitle="Semester dates, exams & holidays"
                     />
                     <SettingsRow
                       onClick={() => onNavigate('/syllabus')}
-                      icon={<BookOpen size={17} className="text-[#4F46E5] dark:text-[#818CF8]" />}
-                      iconBg="bg-[#EEF2FF] dark:bg-[#1E2452]"
+                      icon={<BookOpen size={17} className="text-[#1555D4] dark:text-[#60A5FA]" />}
+                      iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                       title="CSE 8-Semester Syllabus"
                       subtitle="Complete course curriculum"
                     />
                     <SettingsRow
                       onClick={() => onNavigate('/grading-guide')}
-                      icon={<Award size={17} className="text-amber-600 dark:text-amber-400" />}
-                      iconBg="bg-amber-50 dark:bg-amber-950/35"
+                      icon={<Award size={17} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
+                      iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                       title="Grading & Retake Policy"
                       subtitle="GPA scale and improvement rules"
                     />
@@ -619,15 +707,15 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 )}
                 <SettingsRow
                   onClick={() => setShowCSEAbout(true)}
-                  icon={<Info size={17} className="text-[#0284C7] dark:text-[#38BDF8]" />}
-                  iconBg="bg-[#E6F4FF] dark:bg-[#14294A]"
+                  icon={<Info size={17} className="text-[#1555D4] dark:text-[#60A5FA]" />}
+                  iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                   title="About Dept. of CSE, VU"
                   subtitle="Department overview & leadership"
                 />
                 <SettingsRow
                   onClick={() => setShowDevAbout(true)}
-                  icon={<Code size={17} className="text-[#64748B] dark:text-slate-300" />}
-                  iconBg="bg-slate-100 dark:bg-[#17264A]"
+                  icon={<Code size={17} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
+                  iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
                   title="About Developers"
                   subtitle="Meet the Academic X team"
                 />
@@ -637,20 +725,20 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
             {/* Sign Out Button */}
             <TapRippleButton
               onClick={() => setShowLogoutConfirm(true)}
-              className="w-full ax-card clay-hover border-rose-200/80 dark:border-rose-900/40 py-3.5 rounded-[18px] text-rose-500 font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full ax-card clay-hover border border-rose-200/90 dark:border-rose-900/45 py-3.5 rounded-[18px] text-rose-500 font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
             >
               <LogOut size={16} />
               Sign Out of Academic X
             </TapRippleButton>
 
-            <div className="flex items-center justify-center gap-2 pb-2 opacity-80">
+            <div className="flex items-center justify-center gap-2 pb-2">
               <img
                 src="/assets/images/logo.png"
                 alt="Academic X"
-                className="w-5 h-5 rounded-md object-cover shadow-xs"
+                className="w-5 h-5 rounded-md object-cover shadow-xs ring-1 ring-[#1A64F0]/25"
               />
               <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
-                Academic X v2.0 • Varendra University
+                <span className="text-[#1A64F0] dark:text-[#60A5FA]">Academic X v2.0</span> • Varendra University
               </p>
             </div>
           </div>
@@ -957,14 +1045,14 @@ function SettingsRow({
     <button
       type="button"
       onClick={onClick}
-      className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5F8FF] dark:hover:bg-[#152240] active:bg-[#EBF3FF] dark:active:bg-[#1A2A4D] transition-colors cursor-pointer group"
+      className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#EFF5FF] dark:hover:bg-[#152447] active:bg-[#E4EEFF] dark:active:bg-[#1A2D59] transition-colors cursor-pointer group"
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <div className={`w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0`}>
           {icon}
         </div>
         <div className="min-w-0">
-          <p className="text-[14px] font-bold text-[#0F172A] dark:text-white leading-snug truncate">
+          <p className="text-[14px] font-bold text-[#0F172A] dark:text-white group-hover:text-[#1A64F0] dark:group-hover:text-[#60A5FA] transition-colors leading-snug truncate">
             {title}
           </p>
           <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 leading-snug truncate mt-0.5">
@@ -973,10 +1061,12 @@ function SettingsRow({
         </div>
       </div>
       {trailing ?? (
-        <ChevronRight
-          className="text-[#94A3B8] group-hover:translate-x-0.5 transition-transform shrink-0"
-          size={17}
-        />
+        <span className="w-7 h-7 rounded-lg bg-[#F0F6FF] dark:bg-[#152447] text-[#1A64F0] dark:text-[#60A5FA] group-hover:bg-[#1A64F0] group-hover:text-white flex items-center justify-center transition-colors shrink-0">
+          <ChevronRight
+            className="group-hover:translate-x-0.5 transition-transform"
+            size={15}
+          />
+        </span>
       )}
     </button>
   );

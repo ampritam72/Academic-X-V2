@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
   ChevronLeft,
@@ -78,33 +78,9 @@ interface Conversation {
 
 interface ChatScreenProps {
   onBack?: () => void;
-  onOpenAI?: () => void;
 }
 
-function AcademicAIStarBadge() {
-  const prefersReduced = useReducedMotion();
-  return (
-    <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
-      {!prefersReduced && (
-        <motion.span
-          aria-hidden="true"
-          animate={{ scale: [1, 1.12, 1], opacity: [0.3, 0.58, 0.3] }}
-          transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute inset-0 rounded-2xl bg-[#4F46E5]/35 blur-md pointer-events-none"
-        />
-      )}
-      <div className="relative w-12 h-12 rounded-2xl border border-indigo-400/45 overflow-hidden shadow-[0_6px_16px_-4px_rgba(26,100,240,0.45)]">
-        <img
-          src="/assets/images/xyra-ai-logo.png"
-          alt="Xyra AI"
-          className="w-full h-full object-cover"
-        />
-      </div>
-    </div>
-  );
-}
-
-export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
+export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
   const [activeTab, setActiveTab] = useState<'Personal' | 'Group'>('Personal');
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedChat, setSelectedChat] = useState<Conversation | null>(null);
@@ -428,12 +404,6 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
     return displayName.includes(q) || lastMsg.includes(q);
   });
 
-  const showPinnedAI =
-    Boolean(onOpenAI) &&
-    activeTab === 'Personal' &&
-    (!convSearchQuery.trim() ||
-      'xyra ai academic x ai study assistant'.includes(convSearchQuery.trim().toLowerCase()));
-
   const openNewChatModal = () => {
     setShowUserSearch(true);
     searchUsers('');
@@ -581,7 +551,7 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
               ) : (
                 <>
                   {/* Conversations List Card */}
-                  {filteredConversations.length === 0 && !showPinnedAI ? (
+                  {filteredConversations.length === 0 ? (
                     <div className="ax-card rounded-[22px] py-12 px-6 flex flex-col items-center text-center space-y-3">
                       <div className="w-14 h-14 bg-[#EBF3FF] dark:bg-[#17264A] rounded-2xl flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA]">
                         <MessageSquare size={26} />
@@ -674,63 +644,15 @@ export function ChatScreen({ onBack: _onBack, onOpenAI }: ChatScreenProps) {
                         );
                       })}
 
-                      {/* Pinned Xyra AI Row */}
-                      {showPinnedAI && (
-                        <button
-                          type="button"
-                          onClick={onOpenAI}
-                          className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#F5F8FF] dark:hover:bg-[#152240] active:bg-[#EBF3FF] dark:active:bg-[#1A2A4D] transition-colors cursor-pointer"
-                        >
-                          <AcademicAIStarBadge />
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-2">
-                              <h4 className="font-bold text-[#0F172A] dark:text-white text-[14.5px] truncate">
-                                Xyra AI
-                              </h4>
-                              <span className="px-2 py-0.5 rounded-full bg-[#EBF3FF] dark:bg-[#18294F] text-[#1A64F0] dark:text-[#60A5FA] text-[10px] font-extrabold shrink-0">
-                                AI
-                              </span>
-                            </div>
-                            <p className="text-[#64748B] dark:text-slate-400 text-[12.5px] font-medium truncate mt-0.5">
-                              How can I help with your study?
-                            </p>
-                          </div>
-                        </button>
-                      )}
                     </div>
                   )}
 
-                  {/* Suggested Actions Section (Matches Mockup) */}
+                  {/* Suggested Actions Section */}
                   <section className="space-y-2.5 pb-2">
                     <h2 className="text-[14px] font-extrabold text-[#0F172A] dark:text-white px-0.5">
                       Suggested
                     </h2>
                     <div className="space-y-2.5">
-                      {onOpenAI && (
-                        <button
-                          type="button"
-                          onClick={onOpenAI}
-                          className="w-full ax-card clay-hover rounded-[18px] px-4 py-3.5 flex items-center gap-3.5 text-left cursor-pointer"
-                        >
-                          <div className="w-10 h-10 rounded-xl overflow-hidden border border-indigo-400/35 shadow-sm shrink-0">
-                            <img
-                              src="/assets/images/xyra-ai-logo.png"
-                              alt="Xyra AI"
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-[14px] font-bold text-[#0F172A] dark:text-white leading-snug truncate">
-                              Ask Xyra AI
-                            </p>
-                            <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 leading-snug truncate mt-0.5">
-                              Get instant academic help
-                            </p>
-                          </div>
-                          <ChevronRight size={17} className="text-[#94A3B8] shrink-0" />
-                        </button>
-                      )}
-
                       <button
                         type="button"
                         onClick={openNewChatModal}
@@ -1206,9 +1128,6 @@ function ChatWindow({
         </AnimatePresence>
       </ModalPortal>
 
-      <input type="file" ref={imageInputRef} className="hidden" onChange={handleFileUpload} accept="image/*" />
-      <input type="file" ref={docInputRef} className="hidden" onChange={handleFileUpload} accept=".pdf,.doc,.docx,.txt" />
-
       <header className="px-4 safe-top-header clay-header flex items-center justify-between">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
@@ -1394,8 +1313,9 @@ function ChatWindow({
                           <a
                             href={msg.fileUrl}
                             download={msg.text || 'attachment'}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            {...(msg.fileUrl.startsWith('data:')
+                              ? {}
+                              : { target: '_blank', rel: 'noopener noreferrer' })}
                             className="flex items-center gap-2.5 bg-white/15 p-2 rounded-[10px] hover:bg-white/25 transition-colors"
                           >
                             <FileText size={20} className="shrink-0" />
@@ -1477,7 +1397,13 @@ function ChatWindow({
             </button>
             <input type="file" accept="image/*" capture="environment" hidden ref={cameraInputRef} onChange={handleFileUpload} />
             <input type="file" accept="image/*" hidden ref={imageInputRef} onChange={handleFileUpload} />
-            <input type="file" accept=".pdf,.doc,.docx,.txt" hidden ref={docInputRef} onChange={handleFileUpload} />
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx,.txt,.zip,.pptx,.xlsx"
+              hidden
+              ref={docInputRef}
+              onChange={handleFileUpload}
+            />
 
             <div className="relative">
               <button

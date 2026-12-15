@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 interface SafeMarkdownProps {
   content: string;
@@ -109,10 +110,12 @@ export function SafeMarkdown({
 }: SafeMarkdownProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const handleCopyCode = (codeText: string, id: string) => {
-    navigator.clipboard?.writeText(codeText).catch(() => {});
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 1800);
+  const handleCopyCode = async (codeText: string, id: string) => {
+    const ok = await copyTextToClipboard(codeText);
+    if (ok) {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1800);
+    }
   };
 
   const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');

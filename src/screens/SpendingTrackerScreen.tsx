@@ -213,7 +213,7 @@ export function SpendingTrackerScreen({ onBack }: SpendingTrackerScreenProps) {
       <MonthlyReportView
         analytics={selectedMonthAnalytics}
         monthTransactions={monthTransactions}
-        studentName={user?.name || 'Student'}
+        studentName={user?.fullName || 'Student'}
         enableIncomeTracking={preferences.enableIncomeTracking}
         onBack={() => setSubView('dashboard')}
       />

@@ -15,9 +15,11 @@ import { ToastContainer } from './components/Toast';
 import { SkeletonBone } from './components/SkeletonLoaders';
 import { CalendarProvider } from './context/CalendarContext';
 import { SpendingProvider } from './context/SpendingContext';
+import { PlannerProvider } from './context/PlannerContext';
 import { UnreadProvider, useUnread } from './context/UnreadContext';
 import { BannerProvider } from './context/BannerContext';
 import { CalendarModalsHost } from './components/calendar/CalendarModalsHost';
+import type { AiModalLaunchAction } from './types/aiChat';
 
 const SlideAnalyzer = lazy(() => import('./screens/SlideAnalyzer').then((m) => ({ default: m.SlideAnalyzer })));
 const CGPACalculator = lazy(() => import('./screens/CGPACalculator').then((m) => ({ default: m.CGPACalculator })));
@@ -44,6 +46,8 @@ const CalendarScheduleScreen = lazy(() => import('./screens/CalendarScheduleScre
 const SpendingTrackerScreen = lazy(() => import('./screens/SpendingTrackerScreen').then((m) => ({ default: m.SpendingTrackerScreen })));
 const StudentsCorner = lazy(() => import('./screens/StudentsCorner').then((m) => ({ default: m.StudentsCorner })));
 const JobCorner = lazy(() => import('./screens/JobCorner').then((m) => ({ default: m.JobCorner })));
+const NotepadScreen = lazy(() => import('./screens/NotepadScreen').then((m) => ({ default: m.NotepadScreen })));
+const TaskPlannerScreen = lazy(() => import('./screens/TaskPlannerScreen').then((m) => ({ default: m.TaskPlannerScreen })));
 const AskAIModal = lazy(() => import('./components/AskAIModal').then((m) => ({ default: m.AskAIModal })));
 
 function ScreenLoadingFallback() {
@@ -97,6 +101,8 @@ const VALID_SUBPAGES = new Set([
   '/help-support',
   '/students-corner',
   '/job-corner',
+  '/notepad',
+  '/task-planner',
 ]);
 
 export default function AppContent() {
@@ -107,6 +113,7 @@ export default function AppContent() {
   const [tabDirection, setTabDirection] = useState(1);
   const [currentSubPage, setCurrentSubPage] = useState<string | null>(null);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [aiLaunchAction, setAiLaunchAction] = useState<AiModalLaunchAction | null>(null);
   const prevTabRef = useRef('home');
   const subPageScrollRef = useRef<HTMLDivElement>(null);
 
@@ -195,7 +202,15 @@ export default function AppContent() {
   };
 
   const handleNavigate = (path: string) => {
-    if (path === '/ask-ai') {
+    if (path === '/ask-ai' || path.startsWith('/ask-ai?')) {
+      const queryPart = path.includes('?') ? path.split('?')[1] : '';
+      const params = new URLSearchParams(queryPart);
+      const action = params.get('action');
+      if (action === 'voice' || action === 'photo') {
+        setAiLaunchAction({ mode: action });
+      } else {
+        setAiLaunchAction(null);
+      }
       setIsAiModalOpen(true);
       return;
     }
@@ -271,6 +286,7 @@ export default function AppContent() {
     <UnreadProvider>
     <CalendarProvider>
     <SpendingProvider>
+    <PlannerProvider>
     <div className="relative min-h-[100dvh] transition-colors overflow-x-hidden">
       <ToastContainer />
 
@@ -293,27 +309,12 @@ export default function AppContent() {
             animate="center"
             exit="exit"
           >
-            {activeTab === 'home' && (
-              <Dashboard
-                onNavigate={handleNavigate}
-                onOpenAI={() => setIsAiModalOpen(true)}
-              />
-            )}
+            {activeTab === 'home' && <Dashboard onNavigate={handleNavigate} />}
             {activeTab !== 'home' && (
               <Suspense fallback={<ScreenLoadingFallback />}>
-                {activeTab === 'tools' && (
-                  <StudyToolsScreen
-                    onNavigate={handleNavigate}
-                    onOpenAI={() => setIsAiModalOpen(true)}
-                  />
-                )}
+                {activeTab === 'tools' && <StudyToolsScreen onNavigate={handleNavigate} />}
                 {activeTab === 'clubs' && <ClubZone onBack={() => selectTab('home')} />}
-                {activeTab === 'chat' && (
-                  <ChatScreen
-                    onBack={() => selectTab('home')}
-                    onOpenAI={() => setIsAiModalOpen(true)}
-                  />
-                )}
+                {activeTab === 'chat' && <ChatScreen onBack={() => selectTab('home')} />}
                 {activeTab === 'profile' && <ProfileScreen onNavigate={handleNavigate} />}
               </Suspense>
             )}
@@ -404,6 +405,12 @@ export default function AppContent() {
               {currentSubPage === '/job-corner' && (
                 <JobCorner onBack={closeSubPage} onNavigate={handleNavigate} />
               )}
+              {currentSubPage === '/notepad' && (
+                <NotepadScreen onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/task-planner' && (
+                <TaskPlannerScreen onBack={closeSubPage} />
+              )}
             </Suspense>
           </motion.div>
         )}
@@ -422,13 +429,19 @@ export default function AppContent() {
       <AnimatePresence>
         {isAiModalOpen && (
           <Suspense fallback={null}>
-            <AskAIModal isOpen={isAiModalOpen} onClose={() => setIsAiModalOpen(false)} />
+            <AskAIModal
+              isOpen={isAiModalOpen}
+              onClose={() => setIsAiModalOpen(false)}
+              launchAction={aiLaunchAction}
+              onConsumeLaunchAction={() => setAiLaunchAction(null)}
+            />
           </Suspense>
         )}
       </AnimatePresence>
 
       <CalendarModalsHost />
     </div>
+    </PlannerProvider>
     </SpendingProvider>
     </CalendarProvider>
     </UnreadProvider>

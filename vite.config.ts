@@ -13,9 +13,19 @@ export default defineConfig(({mode}) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'script',
-        includeAssets: ['/assets/images/logo.png', '/robots.txt'],
+        includeAssets: [
+          'favicon.ico',
+          'favicon-32x32.png',
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+          'assets/images/logo.png',
+          'robots.txt',
+        ],
         devOptions: {
-          enabled: false
+          enabled: true,
+          type: 'module',
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
@@ -25,9 +35,9 @@ export default defineConfig(({mode}) => {
           runtimeCaching: [
             {
               urlPattern: /\/assets\/images\/.*/i,
-              handler: 'CacheFirst',
+              handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: 'app-images-cache',
+                cacheName: 'app-images-cache-v2',
                 expiration: {
                   maxEntries: 50,
                   maxAgeSeconds: 60 * 60 * 24 * 30
@@ -83,30 +93,31 @@ export default defineConfig(({mode}) => {
           ]
         },
         manifest: {
+          id: '/',
           name: 'Academic X',
-          short_name: 'AcademicX',
+          short_name: 'Academic X',
           description: 'Your Smart AI Club & Study Companion',
-          start_url: '.',
+          start_url: '/',
           scope: '/',
           display: 'standalone',
           orientation: 'portrait',
-          theme_color: '#0866F5',
-          background_color: '#F8FAFF',
+          theme_color: '#1A64F0',
+          background_color: '#0A062A',
           icons: [
             {
-              src: '/assets/images/logo.png',
+              src: '/pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: '/assets/images/logo.png',
+              src: '/pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: '/assets/images/logo.png',
+              src: '/pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable'

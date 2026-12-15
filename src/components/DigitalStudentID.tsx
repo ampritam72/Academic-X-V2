@@ -10,6 +10,7 @@ import { Copy, Edit2, QrCode, RotateCw, ShieldCheck } from 'lucide-react';
 import { UserProfile } from '../types';
 import { AnimatedCheckmark, AnimatedCounter, TapRippleButton, TiltCard } from './InteractivePrimitives';
 import { showToast } from './Toast';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 interface DigitalStudentIDProps {
   user: UserProfile;
@@ -55,12 +56,12 @@ export function DigitalStudentID({ user, attendancePct, onEdit }: DigitalStudent
 
   const handleCopyId = async () => {
     const idText = user.studentId || user.email || user.id;
-    try {
-      await navigator.clipboard.writeText(idText);
+    const ok = await copyTextToClipboard(idText);
+    if (ok) {
       setCopied(true);
       showToast('Student ID copied to clipboard!', 'success');
       window.setTimeout(() => setCopied(false), 1800);
-    } catch {
+    } else {
       showToast('Unable to copy ID', 'error');
     }
   };

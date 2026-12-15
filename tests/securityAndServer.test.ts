@@ -71,6 +71,7 @@ describe('Server Security & Rate Limiting', () => {
       prompt: 'x'.repeat(15_000),
       history,
       image: `data:image/png;base64,${tinyPng}`,
+      mode: 'exam',
     });
 
     expect(res.ok).toBe(true);
@@ -78,7 +79,11 @@ describe('Server Security & Rate Limiting', () => {
       expect(res.data.prompt.length).toBeLessThan(12_100);
       expect(res.data.history).toHaveLength(20);
       expect(res.data.image?.mimeType).toBe('image/png');
+      expect(res.data.mode).toBe('exam');
     }
+
+    const badMode = validateAiPayload({ prompt: 'hello', mode: 'hack_mode' });
+    expect(badMode).toMatchObject({ ok: false, status: 400, code: 'INVALID_AI_MODE' });
   });
 
   it('blocks SSRF against unapproved Google Sheets IDs or sheet names', () => {

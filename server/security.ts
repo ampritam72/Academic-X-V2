@@ -23,8 +23,18 @@ export interface VerifiedAuthUser {
   emailVerified: boolean;
 }
 
+export type AiStudyMode = 'general' | 'exam' | 'code' | 'bilingual';
+
+export const ALLOWED_AI_MODES = new Set<AiStudyMode>([
+  'general',
+  'exam',
+  'code',
+  'bilingual',
+]);
+
 export interface ValidatedAiPayload {
   prompt: string;
+  mode: AiStudyMode;
   history: { role: 'user' | 'model'; parts: { text: string }[] }[];
   image?: {
     mimeType: string;
@@ -87,6 +97,15 @@ export function validateAiPayload(rawBody: unknown): { ok: true; data: Validated
   const rawPrompt = body.prompt;
   const rawImage = body.image;
   const rawHistory = body.history;
+  const rawMode = body.mode;
+
+  let mode: AiStudyMode = 'general';
+  if (rawMode !== undefined) {
+    if (typeof rawMode !== 'string' || !ALLOWED_AI_MODES.has(rawMode as AiStudyMode)) {
+      return { ok: false, status: 400, code: 'INVALID_AI_MODE', error: 'Invalid AI study mode.' };
+    }
+    mode = rawMode as AiStudyMode;
+  }
 
   if (rawPrompt !== undefined && typeof rawPrompt !== 'string') {
     return { ok: false, status: 400, code: 'INVALID_PROMPT', error: 'Prompt must be a string.' };
@@ -171,6 +190,7 @@ export function validateAiPayload(rawBody: unknown): { ok: true; data: Validated
     ok: true,
     data: {
       prompt: safePrompt,
+      mode,
       history: validatedHistory,
       image: validatedImage,
     },

@@ -20,7 +20,7 @@ const SWIPE_THRESHOLD = 45;
 export function DashboardBannerCarousel({
   onNavigate,
   items,
-  autoPlayMs = 5000,
+  autoPlayMs = 2200,
 }: DashboardBannerCarouselProps) {
   const { dashboardBanners } = useBanners();
   const resolvedItems = items && items.length > 0 ? items : dashboardBanners;
@@ -39,16 +39,6 @@ export function DashboardBannerCarousel({
     }
   }, [activeIndex, count]);
 
-  const goTo = useCallback(
-    (nextIndex: number) => {
-      if (count <= 1) return;
-      const wrapped = ((nextIndex % count) + count) % count;
-      setDirection(nextIndex >= activeIndex ? 1 : -1);
-      setActiveIndex(wrapped);
-    },
-    [activeIndex, count]
-  );
-
   const handleNext = useCallback(() => {
     setDirection(1);
     setActiveIndex((prev) => (prev + 1) % count);
@@ -60,13 +50,13 @@ export function DashboardBannerCarousel({
   }, [count]);
 
   useEffect(() => {
-    if (count <= 1 || isPaused || prefersReduced) return;
+    if (count <= 1 || isPaused) return;
     const timer = window.setInterval(() => {
       setDirection(1);
       setActiveIndex((prev) => (prev + 1) % count);
     }, autoPlayMs);
     return () => window.clearInterval(timer);
-  }, [count, isPaused, prefersReduced, autoPlayMs]);
+  }, [count, isPaused, autoPlayMs]);
 
   if (count === 0) return null;
 
@@ -105,8 +95,12 @@ export function DashboardBannerCarousel({
     <section
       aria-label="Featured Highlights"
       aria-roledescription="carousel"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') setIsPaused(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse') setIsPaused(false);
+      }}
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
       className="select-none"
@@ -140,7 +134,7 @@ export function DashboardBannerCarousel({
             transition={
               prefersReduced
                 ? { duration: 0.16 }
-                : { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
+                : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
             }
             drag={count > 1 ? 'x' : false}
             dragConstraints={{ left: 0, right: 0 }}
@@ -250,39 +244,6 @@ export function DashboardBannerCarousel({
           </div>
         )}
       </div>
-
-      {/* Bottom Slide Indicators + Slide Counter */}
-      {count > 1 && (
-        <div className="flex items-center justify-between px-1 mt-1.5">
-          <div className="flex items-center gap-0.5" role="tablist" aria-label="Banner slides">
-            {resolvedItems.map((item, idx) => {
-              const isActive = idx === safeIndex;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-label={`View slide ${idx + 1}: ${item.imageAlt}`}
-                  onClick={() => goTo(idx)}
-                  className="min-w-[28px] min-h-[28px] flex items-center justify-center"
-                >
-                  <span
-                    className={`block h-1.5 rounded-full transition-all duration-200 ${
-                      isActive
-                        ? 'w-6 bg-[#1A64F0] dark:bg-[#60A5FA] shadow-[0_0_8px_rgba(26,100,240,0.45)]'
-                        : 'w-1.5 bg-[#BFD4F6] dark:bg-slate-700'
-                    }`}
-                  />
-                </button>
-              );
-            })}
-          </div>
-          <span className="text-[11px] font-semibold font-mono tabular-nums text-[#64748B] dark:text-slate-400">
-            {safeIndex + 1} / {count}
-          </span>
-        </div>
-      )}
     </section>
   );
 }

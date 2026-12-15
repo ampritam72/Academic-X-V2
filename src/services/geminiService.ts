@@ -5,7 +5,23 @@
 
 import { auth } from '../lib/firebase';
 
-export async function generateContent(prompt: string, image?: string, history?: unknown[]) {
+export type AiStudyMode = 'general' | 'exam' | 'code' | 'bilingual';
+
+export interface StreamAiOptions {
+  prompt: string;
+  image?: string;
+  history?: unknown[];
+  mode?: AiStudyMode;
+  signal?: AbortSignal;
+  onDelta: (delta: string, accumulated: string) => void;
+}
+
+export async function generateContent(
+  prompt: string,
+  image?: string,
+  history?: unknown[],
+  mode: AiStudyMode = 'general'
+) {
   const currentUser = auth.currentUser;
   if (!currentUser) {
     throw new Error('Please sign in to use AI study tools.');
@@ -22,7 +38,7 @@ export async function generateContent(prompt: string, image?: string, history?: 
         'Content-Type': 'application/json',
         Authorization: `Bearer ${idToken}`,
       },
-      body: JSON.stringify({ prompt, image, history }),
+      body: JSON.stringify({ prompt, image, history, mode }),
       signal: controller.signal,
     });
 
@@ -47,5 +63,119 @@ export async function generateContent(prompt: string, image?: string, history?: 
     throw error;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+export async function streamAiContent({
+  prompt,
+  image,
+  history,
+  mode = 'general',
+  signal,
+  onDelta,
+}: StreamAiOptions): Promise<{ text: string; aborted: boolean }> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Please sign in to use AI study tools.');
+  }
+
+  const idToken = await currentUser.getIdToken();
+  const internalController = new AbortController();
+  let timedOut = false;
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    internalController.abort();
+  }, 60000);
+
+  const onExternalAbort = () => internalController.abort();
+  if (signal) {
+    if (signal.aborted) {
+      clearTimeout(timer);
+      return { text: '', aborted: true };
+    }
+    signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+
+  let accumulated = '';
+
+  try {
+    const response = await fetch('/api/ai/stream', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ prompt, image, history, mode }),
+      signal: internalController.signal,
+    });
+
+    if (!response.ok) {
+      let errorMsg = 'Failed to connect to Xyra AI.';
+      try {
+        const errData = await response.json();
+        errorMsg = errData.error || errorMsg;
+      } catch {
+        // ignore non-JSON error body
+      }
+      throw new Error(errorMsg);
+    }
+
+    if (!response.body) {
+      throw new Error('Streaming is not supported in this browser.');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line.startsWith('data:')) continue;
+        const jsonPart = line.slice(5).trim();
+        if (!jsonPart) continue;
+
+        let parsed: { delta?: string; done?: boolean; error?: string };
+        try {
+          parsed = JSON.parse(jsonPart);
+        } catch {
+          continue;
+        }
+
+        if (parsed.error) {
+          throw new Error(parsed.error);
+        }
+        if (parsed.delta) {
+          accumulated += parsed.delta;
+          onDelta(parsed.delta, accumulated);
+        }
+      }
+    }
+
+    return { text: accumulated, aborted: false };
+  } catch (error: any) {
+    if (signal?.aborted) {
+      return { text: accumulated, aborted: true };
+    }
+    if (timedOut) {
+      throw new Error('AI request timed out. Please try a shorter prompt.');
+    }
+    if (error?.name === 'AbortError') {
+      return { text: accumulated, aborted: true };
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    if (signal) {
+      signal.removeEventListener('abort', onExternalAbort);
+    }
   }
 }

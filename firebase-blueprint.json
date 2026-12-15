@@ -807,6 +807,81 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["targetType", "targetId", "reason", "reportedBy", "status"]
+    },
+    "PersonalNote": {
+      "title": "Personal Notepad Entry",
+      "description": "Owner-only personal study note with optional course tag, pin flag, and inline checklist items",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "maxLength": 25000 },
+        "category": { "type": "string", "enum": ["Lecture", "Exam", "Lab", "Personal", "General"] },
+        "courseCode": { "type": "string", "maxLength": 32 },
+        "pinned": { "type": "boolean" },
+        "checklist": { "type": "array" },
+        "updatedEpoch": { "type": "integer", "minimum": 0 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "category", "pinned", "updatedEpoch"]
+    },
+    "PersonalTask": {
+      "title": "Personal Task Planner Item",
+      "description": "Owner-only personal study or campus task with priority, due date/time, completion flag, and subtasks",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "category": { "type": "string", "enum": ["Study", "Assignment", "Lab", "Exam", "Personal"] },
+        "courseCode": { "type": "string", "maxLength": 32 },
+        "dueDate": { "type": "string", "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$", "maxLength": 10 },
+        "dueTime": { "type": "string", "pattern": "^(|([01][0-9]|2[0-3]):[0-5][0-9])$", "maxLength": 10 },
+        "completed": { "type": "boolean" },
+        "subtasks": { "type": "array" },
+        "updatedEpoch": { "type": "integer", "minimum": 0 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "priority", "category", "completed", "updatedEpoch"]
+    },
+    "AiChatThread": {
+      "title": "Xyra AI Conversation Thread",
+      "description": "Owner-only Xyra AI chat conversation thread metadata for cloud-synced history sidebar",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mode": { "type": "string", "enum": ["general", "exam", "code", "bilingual"] },
+        "pinned": { "type": "boolean" },
+        "lastMessagePreview": { "type": "string", "maxLength": 220 },
+        "messageCount": { "type": "integer", "minimum": 0 },
+        "updatedEpoch": { "type": "integer", "minimum": 0 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "mode", "pinned", "messageCount", "updatedEpoch"]
+    },
+    "AiChatMessage": {
+      "title": "Xyra AI Chat Message",
+      "description": "Owner-only message inside a Xyra AI conversation thread",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "threadId": { "type": "string", "maxLength": 64 },
+        "sender": { "type": "string", "enum": ["user", "ai"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 45000 },
+        "mode": { "type": "string", "enum": ["general", "exam", "code", "bilingual"] },
+        "attachmentName": { "type": "string", "maxLength": 180 },
+        "attachmentType": { "type": "string", "enum": ["", "image", "pdf", "video"] },
+        "imageUrl": { "type": "string", "maxLength": 220000 },
+        "followUps": { "type": "array" },
+        "createdEpoch": { "type": "integer", "minimum": 0 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "threadId", "sender", "text", "createdEpoch"]
     }
   },
   "firestore": {
@@ -985,6 +1060,22 @@
     "/post_reports/{reportId}": {
       "schema": "PostReport",
       "description": "Moderation reports submitted by students for review by Admins and CRs"
+    },
+    "/users/{userId}/personalNotes/{noteId}": {
+      "schema": "PersonalNote",
+      "description": "Owner-only personal notepad entries synced across devices"
+    },
+    "/users/{userId}/personalTasks/{taskId}": {
+      "schema": "PersonalTask",
+      "description": "Owner-only personal task planner items and subtasks"
+    },
+    "/users/{userId}/aiThreads/{threadId}": {
+      "schema": "AiChatThread",
+      "description": "Owner-only Xyra AI chat threads synced across devices"
+    },
+    "/users/{userId}/aiThreads/{threadId}/messages/{messageId}": {
+      "schema": "AiChatMessage",
+      "description": "Owner-only Xyra AI conversation messages within a thread"
     }
   }
 }

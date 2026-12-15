@@ -69,8 +69,8 @@ export function showNotification(title: string, options?: NotificationOptions): 
   if (Notification.permission !== 'granted') return;
 
   const mergedOptions: NotificationOptions = {
-    icon: '/assets/images/logo.png',
-    badge: '/assets/images/logo.png',
+    icon: '/pwa-192x192.png',
+    badge: '/pwa-192x192.png',
     ...options,
   };
 

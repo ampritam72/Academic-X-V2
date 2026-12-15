@@ -16,12 +16,13 @@ import {
   Edit3,
   PieChart,
   X,
-  MessageSquareText,
+  Wallet,
+  FileEdit,
+  ListTodo,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { DASHBOARD_CARDS } from '../constants';
 import { TapRippleButton } from '../components/InteractivePrimitives';
-import { ToolsSpendingCard } from '../components/spending/ToolsSpendingCard';
 import { PageFeatureBanner } from '../components/PageFeatureBanner';
 import { PAGE_BANNERS } from '../data/banners';
 
@@ -29,7 +30,6 @@ type ToolCategory = 'all' | 'academic' | 'ai' | 'utilities';
 
 interface StudyToolsScreenProps {
   onNavigate: (path: string) => void;
-  onOpenAI?: () => void;
 }
 
 const CARD_CATEGORY_MAP: Record<string, Exclude<ToolCategory, 'all'>> = {
@@ -40,11 +40,11 @@ const CARD_CATEGORY_MAP: Record<string, Exclude<ToolCategory, 'all'>> = {
   'slide-analyzer': 'ai',
   'code-explainer': 'ai',
   'smart-study': 'ai',
-  'ask-ai': 'ai',
   'all-slides': 'utilities',
   'lr-cover': 'utilities',
   'resume-builder': 'utilities',
   'smart-navigation': 'utilities',
+  'spending-tracker': 'utilities',
 };
 
 const TOOL_ICON_ACCENTS: Record<string, string> = {
@@ -55,11 +55,11 @@ const TOOL_ICON_ACCENTS: Record<string, string> = {
   'slide-analyzer': 'bg-[#1A64F0]',
   'code-explainer': 'bg-[#134AC0]',
   'smart-study': 'bg-[#1A64F0]',
-  'ask-ai': 'bg-[#0E3EA8]',
   'all-slides': 'bg-[#1D5AE0]',
   'lr-cover': 'bg-[#1555D4]',
   'resume-builder': 'bg-[#1A64F0]',
   'smart-navigation': 'bg-[#134AC0]',
+  'spending-tracker': 'bg-[#0E3EA8]',
 };
 
 const EXTRA_AI_CARDS = [
@@ -74,18 +74,30 @@ const EXTRA_AI_CARDS = [
     path: '/smart-study',
   },
   {
-    id: 'ask-ai',
-    title: 'Xyra AI',
-    description: 'Instant Study Help',
-    icon: MessageSquareText,
+    id: 'spending-tracker',
+    title: 'Spending Tracker',
+    description: 'Expense & Budget',
+    icon: Wallet,
     color: 'bg-[#0E3EA8]',
     glow: 'shadow-[#1A64F0]/25',
     badgeBg: 'bg-[#EBF3FF] text-[#1A64F0] dark:text-[#60A5FA]',
-    path: '__open_ai__',
+    path: '/spending-tracker',
   },
 ];
 
 const ACADEMIC_GUIDES = [
+  {
+    title: 'Personal Notepad',
+    subtitle: 'Notes & Checklists',
+    route: '/notepad',
+    icon: FileEdit,
+  },
+  {
+    title: 'Task Planner',
+    subtitle: 'Tasks & Deadlines',
+    route: '/task-planner',
+    icon: ListTodo,
+  },
   {
     title: 'Academic Calendar',
     subtitle: 'Exam & Holiday Dates',
@@ -144,7 +156,7 @@ const GRID_CARD = {
   },
 };
 
-export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps) {
+export function StudyToolsScreen({ onNavigate }: StudyToolsScreenProps) {
   const { user } = useAuth();
   const prefersReduced = useReducedMotion();
   const [searchQuery, setSearchQuery] = useState('');
@@ -174,13 +186,6 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
         g.title.toLowerCase().includes(query) ||
         g.subtitle.toLowerCase().includes(query)
     );
-  }, [selectedCategory, query]);
-
-  const showSpendingCard = useMemo(() => {
-    if (selectedCategory !== 'all' && selectedCategory !== 'utilities') return false;
-    if (!query) return true;
-    const haystack = 'spending tracker budget expense income money finance daily monthly bdt wallet';
-    return haystack.includes(query);
   }, [selectedCategory, query]);
 
   const hasRoleTools = Boolean(
@@ -265,13 +270,6 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
           <PageFeatureBanner banner={PAGE_BANNERS.tools} />
         )}
 
-        {/* Live Student Spending Tracker Feature Card */}
-        {showSpendingCard && (
-          <section aria-label="Student Spending Tracker">
-            <ToolsSpendingCard onOpen={() => onNavigate('/spending-tracker')} />
-          </section>
-        )}
-
         {/* Campus & Study Tools — Exact 3-Column Card Grid UI from Dashboard */}
         {filteredTools.length > 0 && (
           <section>
@@ -312,31 +310,15 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
                     >
                       <TapRippleButton
                         whileTapScale={0.96}
-                        onClick={() => {
-                          if (card.path === '__open_ai__') {
-                            onOpenAI?.();
-                          } else {
-                            onNavigate(card.path);
-                          }
-                        }}
+                        onClick={() => onNavigate(card.path)}
                         className="w-full h-full clay-glass clay-hover rounded-[20px] p-3.5 flex flex-col items-start text-left group"
                       >
-                        {card.id === 'ask-ai' ? (
-                          <div className="w-10 h-10 rounded-xl overflow-hidden shadow-sm border border-indigo-400/35 mb-2.5 group-hover:scale-105 transition-transform">
-                            <img
-                              src="/assets/images/xyra-ai-logo.png"
-                              alt="Xyra AI"
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        ) : (
-                          <div
-                            className={`${TOOL_ICON_ACCENTS[card.id] || card.color} clay-icon-well w-10 h-10 rounded-xl flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform`}
-                          >
-                            <Icon className="text-white" size={18} strokeWidth={2.2} />
-                          </div>
-                        )}
-                        <span className="text-[12px] font-bold text-[#0F172A] dark:text-white leading-tight truncate w-full">
+                        <div
+                          className={`${TOOL_ICON_ACCENTS[card.id] || card.color} clay-icon-well w-10 h-10 rounded-xl flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform`}
+                        >
+                          <Icon className="text-white" size={18} strokeWidth={2.2} />
+                        </div>
+                        <span className="text-[11.5px] font-bold text-[#0F172A] dark:text-white leading-tight line-clamp-2 w-full">
                           {card.title}
                         </span>
                         <span className="text-[10px] font-medium text-[#64748B] dark:text-slate-400 truncate w-full mt-0.5">
@@ -469,7 +451,7 @@ export function StudyToolsScreen({ onNavigate, onOpenAI }: StudyToolsScreenProps
         )}
 
         {/* Empty State */}
-        {!showSpendingCard && filteredTools.length === 0 && filteredGuides.length === 0 && (
+        {filteredTools.length === 0 && filteredGuides.length === 0 && (
           <div className="ax-card rounded-[20px] p-8 text-center space-y-2">
             <p className="text-[14px] font-bold text-[#0F172A] dark:text-white">
               No tools matched &ldquo;{searchQuery}&rdquo;

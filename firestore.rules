@@ -974,6 +974,194 @@ service cloud.firestore {
       allow delete: if isOwner(userId) && isValidId(jobId);
     }
 
+    // ---------- 5f. Personal Notepad & Personal Task Planner (Strictly Owner-Only) ----------
+    function isValidNoteChecklistItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'text', 'done'])
+        && item.keys().hasOnly(['id', 'text', 'done'])
+        && item.id is string && item.id.size() >= 1 && item.id.size() <= 64
+        && item.text is string && item.text.size() >= 1 && item.text.size() <= 200
+        && item.done is bool;
+    }
+
+    function isValidPersonalNote(data) {
+      return data.keys().hasAll(['userId', 'title', 'content', 'category', 'pinned', 'updatedEpoch'])
+        && data.keys().hasOnly([
+          'userId', 'title', 'content', 'category', 'courseCode',
+          'pinned', 'checklist', 'updatedEpoch', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.content is string && data.content.size() <= 25000
+        && data.category in ['Lecture', 'Exam', 'Lab', 'Personal', 'General']
+        && data.get('courseCode', '') is string && data.get('courseCode', '').size() <= 32
+        && data.pinned is bool
+        && data.get('checklist', []) is list
+        && data.get('checklist', []).size() <= 30
+        && (data.get('checklist', []).size() == 0 || isValidNoteChecklistItem(data.get('checklist', [])[0]))
+        && data.updatedEpoch is int && data.updatedEpoch >= 0;
+    }
+
+    match /users/{userId}/personalNotes/{noteId} {
+      allow get: if isOwner(userId) && isValidId(noteId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && isValidId(noteId)
+        && isValidPersonalNote(incoming())
+        && incoming().userId == userId;
+
+      allow update: if isOwner(userId)
+        && isValidId(noteId)
+        && isValidPersonalNote(incoming())
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'content', 'category', 'courseCode',
+          'pinned', 'checklist', 'updatedEpoch', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+
+    function isValidTaskSubtask(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'title', 'done'])
+        && item.keys().hasOnly(['id', 'title', 'done'])
+        && item.id is string && item.id.size() >= 1 && item.id.size() <= 64
+        && item.title is string && item.title.size() >= 1 && item.title.size() <= 180
+        && item.done is bool;
+    }
+
+    function isValidPersonalTask(data) {
+      return data.keys().hasAll(['userId', 'title', 'priority', 'category', 'completed', 'updatedEpoch'])
+        && data.keys().hasOnly([
+          'userId', 'title', 'description', 'priority', 'category',
+          'courseCode', 'dueDate', 'dueTime', 'completed', 'subtasks',
+          'updatedEpoch', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.get('description', '') is string && data.get('description', '').size() <= 1500
+        && data.priority in ['high', 'medium', 'low']
+        && data.category in ['Study', 'Assignment', 'Lab', 'Exam', 'Personal']
+        && data.get('courseCode', '') is string && data.get('courseCode', '').size() <= 32
+        && (
+          data.get('dueDate', '') == '' ||
+          (data.get('dueDate', '') is string && data.get('dueDate', '').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+        )
+        && (
+          data.get('dueTime', '') == '' ||
+          (data.get('dueTime', '') is string && data.get('dueTime', '').matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'))
+        )
+        && data.completed is bool
+        && data.get('subtasks', []) is list
+        && data.get('subtasks', []).size() <= 20
+        && (data.get('subtasks', []).size() == 0 || isValidTaskSubtask(data.get('subtasks', [])[0]))
+        && data.updatedEpoch is int && data.updatedEpoch >= 0;
+    }
+
+    match /users/{userId}/personalTasks/{taskId} {
+      allow get: if isOwner(userId) && isValidId(taskId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && isValidId(taskId)
+        && isValidPersonalTask(incoming())
+        && incoming().userId == userId;
+
+      allow update: if isOwner(userId)
+        && isValidId(taskId)
+        && isValidPersonalTask(incoming())
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'priority', 'category',
+          'courseCode', 'dueDate', 'dueTime', 'completed', 'subtasks',
+          'updatedEpoch', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(taskId);
+    }
+
+    // ---------- 5g. Xyra AI Conversation History (Strictly Owner-Only) ----------
+    function isValidAiChatThread(data) {
+      return data.keys().hasAll(['userId', 'title', 'mode', 'pinned', 'messageCount', 'updatedEpoch'])
+        && data.keys().hasOnly([
+          'userId', 'title', 'mode', 'pinned', 'lastMessagePreview',
+          'messageCount', 'updatedEpoch', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.mode in ['general', 'exam', 'code', 'bilingual']
+        && data.pinned is bool
+        && data.get('lastMessagePreview', '') is string && data.get('lastMessagePreview', '').size() <= 220
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 500
+        && data.updatedEpoch is int && data.updatedEpoch >= 0;
+    }
+
+    function isValidAiChatMessage(data, threadId) {
+      return data.keys().hasAll(['userId', 'threadId', 'sender', 'text', 'createdEpoch'])
+        && data.keys().hasOnly([
+          'userId', 'threadId', 'sender', 'text', 'mode',
+          'attachmentName', 'attachmentType', 'imageUrl', 'followUps',
+          'createdEpoch', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.threadId == threadId
+        && data.sender in ['user', 'ai']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 45000
+        && data.get('mode', 'general') in ['general', 'exam', 'code', 'bilingual']
+        && data.get('attachmentName', '') is string && data.get('attachmentName', '').size() <= 180
+        && data.get('attachmentType', '') in ['', 'image', 'pdf', 'video']
+        && data.get('imageUrl', '') is string && data.get('imageUrl', '').size() <= 220000
+        && data.get('followUps', []) is list
+        && data.get('followUps', []).size() <= 4
+        && (data.get('followUps', []).size() == 0 || (data.get('followUps', [])[0] is string && data.get('followUps', [])[0].size() <= 140))
+        && data.createdEpoch is int && data.createdEpoch >= 0;
+    }
+
+    match /users/{userId}/aiThreads/{threadId} {
+      allow get: if isOwner(userId) && isValidId(threadId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && isValidId(threadId)
+        && isValidAiChatThread(incoming())
+        && incoming().userId == userId;
+
+      allow update: if isOwner(userId)
+        && isValidId(threadId)
+        && isValidAiChatThread(incoming())
+        && incoming().userId == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'mode', 'pinned', 'lastMessagePreview',
+          'messageCount', 'updatedEpoch', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(threadId);
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(threadId) && isValidId(messageId);
+        allow list: if isOwner(userId) && isValidId(threadId);
+
+        allow create: if isOwner(userId)
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/aiThreads/$(threadId))
+          && isValidAiChatMessage(incoming(), threadId)
+          && incoming().userId == userId;
+
+        allow update: if isOwner(userId)
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && exists(/databases/$(database)/documents/users/$(userId)/aiThreads/$(threadId))
+          && isValidAiChatMessage(incoming(), threadId)
+          && incoming().userId == existing().userId
+          && incoming().threadId == existing().threadId;
+
+        allow delete: if isOwner(userId) && isValidId(threadId) && isValidId(messageId);
+      }
+    }
+
     // ---------- 5d. Section Official Schedule Events (CR / Admin Managed) ----------
     function isValidSectionSchedule(data) {
       return data.keys().hasAll(['authorId', 'type', 'title', 'date', 'allDay', 'semester', 'section'])
