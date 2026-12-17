@@ -27,7 +27,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') onComplete();
       }}
-      className="fixed inset-0 bg-[#F5F8FF] dark:bg-[#070D1F] flex flex-col items-center justify-between text-[#0F172A] dark:text-white overflow-hidden pt-[max(2.25rem,env(safe-area-inset-top,0px))] pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] pl-[max(1.5rem,env(safe-area-inset-left,0px))] pr-[max(1.5rem,env(safe-area-inset-right,0px))] cursor-pointer select-none"
+      className="fixed inset-0 bg-[#F7F9FF] dark:bg-[#05091B] flex flex-col items-center justify-between text-[#0B1228] dark:text-white overflow-hidden pt-[max(2.25rem,env(safe-area-inset-top,0px))] pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] pl-[max(1.5rem,env(safe-area-inset-left,0px))] pr-[max(1.5rem,env(safe-area-inset-right,0px))] cursor-pointer select-none"
     >
       {/* Top & Bottom Soft Blue Decorative Waves */}
       <svg
@@ -112,8 +112,8 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
 
         {/* Title + v2.0 Badge */}
         <div className="relative inline-flex flex-col items-center mb-4">
-          <h1 className="text-[34px] leading-tight font-extrabold tracking-tight text-[#0F172A] dark:text-white">
-            Academic <span className="text-[#1A64F0]">X</span>
+          <h1 className="text-[34px] leading-tight font-extrabold tracking-tight text-[#0B1228] dark:text-white">
+            Academic <span className="bg-gradient-to-r from-[#06B6D4] via-[#1A64F0] to-[#6D28D9] bg-clip-text text-transparent">X</span>
           </h1>
           <div className="self-end -mt-1 mr-1 px-2.5 py-0.5 rounded-full clay-glass-blue text-white text-[11px] font-bold">
             v2.0
@@ -150,7 +150,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       >
         <div className="w-full h-2.5 bg-[#DCE8FA] dark:bg-slate-800 rounded-full overflow-hidden p-0.5 shadow-inner">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0]"
+            className="h-full rounded-full bg-gradient-to-r from-[#06B6D4] via-[#1A64F0] to-[#6D28D9]"
             initial={{ width: '15%' }}
             animate={{ width: '100%' }}
             transition={{ duration: 2.7, ease: 'easeInOut' }}

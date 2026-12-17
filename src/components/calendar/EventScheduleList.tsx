@@ -299,7 +299,13 @@ export function EventScheduleList({
 }
 
 /** Compact semantic color legend strip (used on Dashboard & collapsible on Calendar Screen) */
-export function EventColorLegend({ compact = false }: { compact?: boolean }) {
+export function EventColorLegend({
+  compact = false,
+  onDark = false,
+}: {
+  compact?: boolean;
+  onDark?: boolean;
+}) {
   return (
     <div
       className={`flex items-center flex-wrap ${
@@ -308,16 +314,24 @@ export function EventColorLegend({ compact = false }: { compact?: boolean }) {
     >
       {(['class', 'exam', 'presentation', 'assignment', 'study'] as const).map((cat) => {
         const meta = EVENT_CATEGORY_META[cat];
+        const dotColor =
+          onDark && cat === 'class'
+            ? 'bg-[#38BDF8] ring-1 ring-white/60'
+            : onDark
+            ? `${meta.dotClass} ring-1 ring-white/55`
+            : meta.dotClass;
         return (
           <div key={cat} className="inline-flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className={`w-2.5 h-2.5 rounded-full shrink-0 ${meta.dotClass}`}
+              className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`}
             />
             <span
               className={`${
                 compact ? 'text-[11px]' : 'text-[12px]'
-              } font-semibold text-[#334155] dark:text-slate-300`}
+              } font-semibold ${
+                onDark ? 'text-white/90' : 'text-[#334155] dark:text-slate-300'
+              }`}
             >
               {meta.label}
             </span>

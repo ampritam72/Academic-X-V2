@@ -361,8 +361,8 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
           transition={{ duration: 0.18 }}
           className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors"
         >
-          {/* Brand Cobalt Blue Top Header */}
-          <header className="px-5 safe-top-header bg-[#1A64F0] dark:bg-[#134AC0] text-white shadow-[0_6px_20px_rgba(19,74,192,0.2)] flex items-center gap-3 sticky top-0 z-30">
+          {/* Academic X Brand Top Header */}
+          <header className="px-5 safe-top-header ax-brand-header text-white flex items-center gap-3 sticky top-0 z-30">
             <div className="w-10 h-10 bg-white/15 border border-white/25 rounded-[13px] flex items-center justify-center text-white shrink-0">
               <User size={19} strokeWidth={2.3} />
             </div>
@@ -573,14 +573,14 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                     type="button"
                     onClick={(e) => toggleTheme(e)}
                     aria-label="Toggle dark mode"
-                    className={`w-12 h-7 rounded-full p-1 transition-colors relative shrink-0 cursor-pointer ${
-                      theme === 'dark' ? 'bg-[#1A64F0]' : 'bg-[#CFE0FC] dark:bg-[#1E2E52]'
+                    className={`w-12 h-7 rounded-full p-1 transition-colors flex items-center shrink-0 cursor-pointer ${
+                      theme === 'dark' ? 'bg-[#1A64F0] justify-end' : 'bg-[#CFE0FC] dark:bg-[#1E2E52] justify-start'
                     }`}
                   >
-                    <div
-                      className={`w-5 h-5 bg-white rounded-full transition-transform shadow-sm ${
-                        theme === 'dark' ? 'translate-x-5' : 'translate-x-0'
-                      }`}
+                    <motion.div
+                      layout
+                      transition={{ type: 'spring', stiffness: 520, damping: 28 }}
+                      className="w-5 h-5 bg-white rounded-full shadow-sm"
                     />
                   </button>
                 </div>
@@ -1041,14 +1041,18 @@ function SettingsRow({
   onClick?: () => void;
   trailing?: ReactNode;
 }) {
+  const prefersReduced = useReducedMotion();
   return (
-    <button
+    <motion.button
       type="button"
       onClick={onClick}
+      whileHover={prefersReduced ? undefined : { x: 2 }}
+      whileTap={prefersReduced ? undefined : { scale: 0.98 }}
+      transition={{ type: 'spring', stiffness: 460, damping: 28 }}
       className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#EFF5FF] dark:hover:bg-[#152447] active:bg-[#E4EEFF] dark:active:bg-[#1A2D59] transition-colors cursor-pointer group"
     >
       <div className="flex items-center gap-3.5 min-w-0">
-        <div className={`w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0`}>
+        <div className={`w-10 h-10 rounded-xl ${iconBg} clay-icon-well flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105`}>
           {icon}
         </div>
         <div className="min-w-0">
@@ -1068,7 +1072,7 @@ function SettingsRow({
           />
         </span>
       )}
-    </button>
+    </motion.button>
   );
 }
 
@@ -1102,14 +1106,14 @@ function InlineToggleRow({
         type="button"
         onClick={onToggle}
         aria-label={label}
-        className={`w-11 h-6 rounded-full p-0.5 transition-colors relative shrink-0 cursor-pointer ${
-          active ? 'bg-[#1A64F0]' : 'bg-[#DCE7F7] dark:bg-[#1E2E52]'
+        className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 cursor-pointer ${
+          active ? 'bg-[#1A64F0] justify-end' : 'bg-[#DCE7F7] dark:bg-[#1E2E52] justify-start'
         }`}
       >
-        <div
-          className={`w-5 h-5 bg-white rounded-full transition-transform shadow-sm ${
-            active ? 'translate-x-5' : 'translate-x-0'
-          }`}
+        <motion.div
+          layout
+          transition={{ type: 'spring', stiffness: 520, damping: 28 }}
+          className="w-5 h-5 bg-white rounded-full shadow-sm"
         />
       </button>
     </div>

@@ -40,10 +40,11 @@ export function PageFeatureBanner({
 
   return (
     <motion.div
-      initial={prefersReduced ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      whileTap={interactive && !prefersReduced ? { scale: 0.988 } : undefined}
+      initial={prefersReduced ? false : { opacity: 0, y: 12, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      whileHover={prefersReduced ? undefined : { y: -2.5, scale: 1.008 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+      whileTap={interactive && !prefersReduced ? { scale: 0.986 } : undefined}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       onClick={onClick}
@@ -57,9 +58,9 @@ export function PageFeatureBanner({
             }
           : undefined
       }
-      className={`relative w-full ${
+      className={`group relative w-full ${
         resolved.aspectRatio === '16/9' ? 'aspect-[16/9]' : 'aspect-[2/1]'
-      } rounded-[22px] overflow-hidden border border-[#C6DAFC]/75 dark:border-[#243B6A]/85 shadow-[0_14px_32px_-12px_rgba(10,25,64,0.34)] dark:shadow-[0_16px_38px_-10px_rgba(0,0,0,0.62)] bg-[#061332] select-none ${
+      } rounded-[22px] overflow-hidden border border-[#22D3EE]/35 dark:border-[#38BDF8]/30 ax-banner-card bg-[#061332] select-none ${
         interactive ? 'cursor-pointer focus-visible:outline-2 focus-visible:outline-[#60A5FA]' : ''
       } ${className}`}
     >
@@ -73,12 +74,16 @@ export function PageFeatureBanner({
         <img
           src={resolved.imageSrc}
           alt={resolved.imageAlt}
+          decoding="async"
           referrerPolicy="no-referrer"
           draggable={false}
           onError={() => setImgFailed(true)}
-          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
       )}
+
+      {/* Periodic specular glaze sweep across page banners */}
+      {!prefersReduced && <div aria-hidden="true" className="ax-banner-glaze" />}
 
       {/* Subtle glass rim highlight */}
       <div

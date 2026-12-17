@@ -678,7 +678,7 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
             </div>
           ) : (
             <>
-              {filteredPosts.map((post) => {
+              {filteredPosts.map((post, idx) => {
                 const isOwner = post.authorId === user?.id;
                 const isLiked = Boolean(user?.id && post.likedBy.includes(user.id));
                 const isLong = post.content.length > 240;
@@ -692,9 +692,13 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
                     : '/assets/images/profile.png';
 
                 return (
-                  <article
+                  <motion.article
                     key={post.id}
-                    className="ax-card rounded-[22px] p-4 space-y-3 relative"
+                    initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileHover={prefersReduced ? undefined : { y: -2.5 }}
+                    transition={{ type: 'spring', stiffness: 330, damping: 28, delay: prefersReduced ? 0 : Math.min(idx * 0.035, 0.22) }}
+                    className={`ax-card clay-hover rounded-[22px] p-4 space-y-3 relative ${activeMenuPostId === post.id ? 'z-30' : ''}`}
                   >
                     {/* Author Header Row */}
                     <div className="flex items-start justify-between gap-2.5">
@@ -953,7 +957,7 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
                         <span>Share</span>
                       </button>
                     </div>
-                  </article>
+                  </motion.article>
                 );
               })}
 

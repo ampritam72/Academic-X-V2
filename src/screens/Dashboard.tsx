@@ -15,13 +15,11 @@ import {
   ArrowRight,
   FileEdit,
   ListTodo,
-  Flame,
-  Zap,
   Users,
   Briefcase,
   Mic,
   Camera,
-  Sparkles,
+  Search,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUnread } from '../context/UnreadContext';
@@ -48,23 +46,23 @@ const DASHBOARD_STAGGER = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.055,
+      staggerChildren: 0.05,
       delayChildren: 0.02,
     },
   },
 };
 
 const DASHBOARD_REVEAL = {
-  hidden: { opacity: 0, y: 14, scale: 0.985 },
+  hidden: { opacity: 0, y: 12, scale: 0.99 },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
     transition: {
       type: 'spring' as const,
-      stiffness: 340,
-      damping: 26,
-      mass: 0.75,
+      stiffness: 350,
+      damping: 28,
+      mass: 0.72,
     },
   },
 };
@@ -87,11 +85,51 @@ function getFormattedDhakaDate(): string {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
-      year: 'numeric',
     }).format(new Date());
   } catch {
     return new Date().toDateString();
   }
+}
+
+const TYPEWRITER_TARGET = 'Ask Xyra AI anything...';
+
+function useTypewriterText(text: string, disabled: boolean): string {
+  const [charCount, setCharCount] = useState<number>(() => (disabled ? text.length : 0));
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    if (disabled) {
+      setCharCount(text.length);
+      return;
+    }
+
+    let delay = isDeleting ? 30 : 58;
+    if (!isDeleting && charCount === text.length) {
+      delay = 2200;
+    } else if (isDeleting && charCount === 0) {
+      delay = 380;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!isDeleting) {
+        if (charCount < text.length) {
+          setCharCount((c) => c + 1);
+        } else {
+          setIsDeleting(true);
+        }
+      } else {
+        if (charCount > 0) {
+          setCharCount((c) => c - 1);
+        } else {
+          setIsDeleting(false);
+        }
+      }
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [charCount, isDeleting, text, disabled]);
+
+  return disabled ? text : text.slice(0, charCount);
 }
 
 export function Dashboard({ onNavigate }: DashboardProps) {
@@ -99,6 +137,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   const { unreadNoticesCount } = useUnread();
   const { stats: plannerStats } = usePlanner();
   const prefersReduced = useReducedMotion();
+  const typedPrompt = useTypewriterText(TYPEWRITER_TARGET, Boolean(prefersReduced));
   const [todayClasses, setTodayClasses] = useState<any[]>([]);
   const [expandedActivity, setExpandedActivity] = useState<number | null>(null);
   const [upcomingReminders, setUpcomingReminders] = useState<any[]>([]);
@@ -124,8 +163,10 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           .map((d) => ({ id: d.id, ...(d.data() as any) }))
           .filter((asgn: any) => {
             if (asgn.status === 'done') return false;
-            const secOk = !asgn.section || !userSection || normalizeSection(asgn.section) === userSection;
-            const semOk = !asgn.semester || !userSemester || normalizeSemester(asgn.semester) === userSemester;
+            const secOk =
+              !asgn.section || !userSection || normalizeSection(asgn.section) === userSection;
+            const semOk =
+              !asgn.semester || !userSemester || normalizeSemester(asgn.semester) === userSemester;
             return secOk && semOk;
           });
 
@@ -175,7 +216,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             const title = String(data.title || 'AI Study Note');
             return {
               title,
-              shortTitle: title.length > 30 ? title.slice(0, 30) + '...' : title,
+              shortTitle: title.length > 32 ? title.slice(0, 32) + '...' : title,
               type: data.type || 'AI Note',
               time: data.createdAt?.toDate ? data.createdAt.toDate().toLocaleDateString() : 'Recent',
               icon: 'file',
@@ -225,6 +266,8 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
   const firstName = user.fullName?.split(' ')[0] || 'Student';
   const formattedDate = getFormattedDhakaDate();
+  const semLabel = normalizeSemester(user?.semester);
+  const secLabel = normalizeSection(user?.section);
 
   return (
     <motion.div
@@ -233,10 +276,10 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       animate="visible"
       className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors"
     >
-      {/* Solid Brand Cobalt Top Bar: Academic X Logo + Wordmark + Bell + Profile Avatar */}
-      <header className="sticky top-0 z-30 px-5 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] pb-3 flex items-center justify-between gap-3 bg-[#1A64F0] dark:bg-[#134AC0] text-white border-b border-[#1552D4] dark:border-[#1E3F8A] shadow-[0_4px_14px_-4px_rgba(26,100,240,0.42)]">
+      {/* Academic X Brand Top Bar: Logo + Wordmark + Bell + Profile Avatar */}
+      <header className="sticky top-0 z-30 px-5 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] pb-3 flex items-center justify-between gap-3 ax-brand-header text-white">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-[11px] overflow-hidden border border-white/30 shadow-sm shrink-0">
+          <div className="w-9 h-9 rounded-[11px] overflow-hidden border border-white/25 shadow-sm shrink-0 bg-[#060B28]">
             <img
               src="/assets/images/logo.png"
               alt="Academic X"
@@ -244,12 +287,11 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             />
           </div>
           <span className="text-[17px] font-extrabold text-white tracking-tight whitespace-nowrap">
-            Academic X
+            Academic <span className="text-[#22D3EE]">X</span>
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-
           <TapRippleButton
             onClick={() => onNavigate('/notices')}
             className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/22 border border-white/20 flex items-center justify-center text-white relative"
@@ -257,8 +299,8 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             aria-label="Open Notices"
           >
             <Bell size={18} strokeWidth={2.1} />
-            {(unreadNoticesCount + upcomingReminders.length) > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#1A64F0] dark:ring-[#134AC0] tabular-nums">
+            {unreadNoticesCount + upcomingReminders.length > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#143FA8] tabular-nums">
                 {unreadNoticesCount + upcomingReminders.length > 9
                   ? '9+'
                   : unreadNoticesCount + upcomingReminders.length}
@@ -266,11 +308,14 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             )}
           </TapRippleButton>
 
-          <button
+          <motion.button
             type="button"
+            whileHover={prefersReduced ? undefined : { scale: 1.08 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.91 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 24 }}
             onClick={() => onNavigate('/profile')}
             aria-label="Open Profile"
-            className="w-10 h-10 rounded-full overflow-hidden border-2 border-white/75 bg-white/20 shadow-xs active:scale-95 transition-transform shrink-0"
+            className="w-10 h-10 rounded-full overflow-hidden border-2 border-white/75 bg-white/20 shadow-xs shrink-0 cursor-pointer"
           >
             <img
               src={user.avatarUrl || '/assets/images/profile.png'}
@@ -286,129 +331,46 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                 }
               }}
             />
-          </button>
+          </motion.button>
         </div>
       </header>
 
-      {/* Greeting, Date & Student Context */}
-      <motion.div variants={DASHBOARD_REVEAL} className="px-5 pt-3.5 pb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-[22px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-snug truncate">
-            {getGreeting()}, {firstName}
-          </h1>
-          <p className="text-[12.5px] font-medium text-[#475569] dark:text-slate-400 mt-0.5 truncate">
-            {formattedDate}
-            {normalizeSemester(user?.semester) ? ` · ${normalizeSemester(user?.semester)} Sem` : ''}
-            {normalizeSection(user?.section) ? ` · Sec ${normalizeSection(user?.section)}` : ''}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('/profile')}
-          title="Study Streak & Academic XP"
-          className="shrink-0 mt-0.5 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full ax-card text-[11px] font-extrabold tabular-nums active:scale-95 transition-transform"
-        >
-          <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400">
-            <Flame size={13} className="fill-amber-500/20" />
-            {Math.max(1, Number(user.streakDays || 0))}d
-          </span>
-          <span className="text-[#CBD5E1] dark:text-slate-600">·</span>
-          <span className="inline-flex items-center gap-0.5 text-[#1A64F0] dark:text-[#60A5FA]">
-            <Zap size={12} className="fill-[#1A64F0]/20" />
-            {Math.max(0, Number(user.points || 0))}
-          </span>
-        </button>
+      {/* Clean Editorial Greeting & Academic Context */}
+      <motion.div variants={DASHBOARD_REVEAL} className="px-5 pt-4 pb-3">
+        <h1 className="text-[22px] font-extrabold text-[#0B1228] dark:text-white tracking-tight leading-snug truncate">
+          {getGreeting()}, {firstName}
+        </h1>
+        <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
+          {formattedDate}
+          {semLabel ? ` · ${semLabel} Sem` : ''}
+          {secLabel ? ` · Sec ${secLabel}` : ''}
+        </p>
       </motion.div>
 
-      {/* Dismissible PWA Install Banner */}
-      <PWAInstallBanner />
-
-      <div className="px-5 space-y-4">
-        {/* 1. 4-Slide Featured Highlights Carousel Banner */}
+      <div className="px-5 space-y-5 pb-4">
+        {/* 1. Primary Carousel Banner — Directly below Greeting & Date */}
         <motion.div variants={DASHBOARD_REVEAL}>
           <DashboardBannerCarousel onNavigate={onNavigate} />
         </motion.div>
 
-        {/* 2. Personal Notepad & Task Planner Quick Cards */}
-        <motion.div variants={DASHBOARD_REVEAL} className="grid grid-cols-2 gap-3">
-          {/* Personal Notepad Card */}
-          <TapRippleButton
-            onClick={() => onNavigate('/notepad')}
-            className="w-full ax-card clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[104px]"
-          >
-            <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-[9px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
-                <FileEdit size={15} />
-              </span>
-              <span className="text-[13px] font-bold text-[#334155] dark:text-slate-200 truncate">
-                Notepad
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 mt-3">
-              <span className="text-[24px] font-extrabold text-[#0F172A] dark:text-white leading-none font-mono tabular-nums">
-                <AnimatedCounter value={plannerStats.totalNotes} />
-              </span>
-              <span className="text-[11px] font-bold whitespace-nowrap text-[#1A64F0] dark:text-[#60A5FA]">
-                {plannerStats.pinnedNotes > 0
-                  ? `${plannerStats.pinnedNotes} Pinned`
-                  : plannerStats.totalNotes === 0
-                  ? 'Write Note'
-                  : plannerStats.totalNotes === 1
-                  ? 'Saved Note'
-                  : 'Saved Notes'}
-              </span>
-            </div>
-          </TapRippleButton>
-
-          {/* Personal Task Planner Card */}
-          <TapRippleButton
-            onClick={() => onNavigate('/task-planner')}
-            className="w-full ax-card clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[104px]"
-          >
-            <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-[9px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
-                <ListTodo size={15} />
-              </span>
-              <span className="text-[13px] font-bold text-[#334155] dark:text-slate-200 truncate">
-                Task Planner
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 mt-2.5">
-              <div className="flex items-baseline gap-1.5 min-w-0">
-                <span className="text-[24px] font-extrabold text-[#0F172A] dark:text-white leading-none font-mono tabular-nums">
-                  <AnimatedCounter value={plannerStats.pendingTasks} />
-                </span>
-                <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 truncate">
-                  {plannerStats.todayPendingTasks > 0
-                    ? `· ${plannerStats.todayPendingTasks} Today`
-                    : 'Pending'}
-                </span>
-              </div>
-              {plannerStats.totalTasks > 0 ? (
-                <RadialGauge
-                  progress={plannerStats.completionPct}
-                  size={38}
-                  strokeWidth={4.5}
-                  fromColor="#1A64F0"
-                  toColor="#2B7BFF"
-                  trackClassName="text-[#E2ECF9] dark:text-[#1D2D50]"
-                />
-              ) : (
-                <span className="text-[11px] font-bold whitespace-nowrap text-[#1A64F0] dark:text-[#60A5FA]">
-                  Plan Tasks
-                </span>
-              )}
-            </div>
-          </TapRippleButton>
-        </motion.div>
-
-        {/* 3. Next Class Routine Card */}
-        <motion.div variants={DASHBOARD_REVEAL}>
+        {/* 2. Today's Schedule (Next Class Countdown) */}
+        <motion.section variants={DASHBOARD_REVEAL}>
+          <div className="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 className="text-[15px] font-extrabold text-[#0B1228] dark:text-white tracking-tight">
+              Today&apos;s Class
+            </h2>
+            <motion.button
+              type="button"
+              whileHover={prefersReduced ? undefined : { x: 2 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.94 }}
+              onClick={() => onNavigate('/routine')}
+              className="text-[12px] font-bold text-[#1A64F0] dark:text-[#38BDF8] hover:underline cursor-pointer"
+            >
+              Full Routine →
+            </motion.button>
+          </div>
           {loadingRoutine ? (
-            <div className="ax-card rounded-[22px] p-4.5 space-y-3">
+            <div className="ax-card rounded-[20px] p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <SkeletonBone className="h-3.5 w-24 rounded-md" />
                 <SkeletonBone className="h-5 w-16 rounded-full" />
@@ -422,9 +384,152 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               onOpenRoutine={() => onNavigate('/routine')}
             />
           )}
+        </motion.section>
+
+        {/* 3. Highlighted Animated AI Hero — Xyra AI Command Card */}
+        <motion.div variants={DASHBOARD_REVEAL} className="relative">
+          {/* Animated ambient cyan-indigo halo behind card */}
+          {!prefersReduced && (
+            <motion.div
+              aria-hidden="true"
+              animate={{ opacity: [0.42, 0.85, 0.42], scale: [0.99, 1.01, 0.99] }}
+              transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+              className="pointer-events-none absolute -inset-1 rounded-[26px] bg-gradient-to-r from-[#22D3EE]/35 via-[#1A64F0]/40 to-[#7C3AED]/38 blur-md"
+            />
+          )}
+
+          <TiltCard maxTilt={2.5}>
+            {/* Luminous cyan-blue-indigo rim frame */}
+            <div className="relative rounded-[23px] p-[1.5px] bg-gradient-to-br from-[#22D3EE]/75 via-[#2B7BFF]/65 to-[#8B5CF6]/75 shadow-[0_14px_34px_-8px_rgba(26,100,240,0.48),0_0_24px_-6px_rgba(34,211,238,0.34)]">
+              <motion.div
+                onClick={() => onNavigate('/ask-ai')}
+                role="button"
+                tabIndex={0}
+                whileTap={prefersReduced ? undefined : { scale: 0.99 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onNavigate('/ask-ai');
+                  }
+                }}
+                className="rounded-[21.5px] ax-hero-blue after:hidden text-white cursor-pointer relative overflow-hidden"
+              >
+                {/* Specular light sweep across the card */}
+                {!prefersReduced && (
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ x: ['-130%', '240%'] }}
+                    transition={{
+                      duration: 2.2,
+                      repeat: Infinity,
+                      repeatDelay: 3.4,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/14 to-transparent z-10"
+                  />
+                )}
+
+                {/* Top Ask Xyra AI Visual Banner Inside the Card */}
+                <div className="relative w-full aspect-[16/9] overflow-hidden bg-[#060B28] border-b border-white/15">
+                  <img
+                    src="/assets/images/banner_xyra_ai.webp"
+                    alt="Ask Xyra AI — Instant answers, PDF analysis, code help & 24/7 academic study assistant"
+                    decoding="async"
+                    loading="eager"
+                    draggable={false}
+                    className="w-full h-full object-cover object-center pointer-events-none"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#0E266E]/80 to-transparent"
+                  />
+                </div>
+
+                <div className="relative z-10 p-4">
+                  <div className="flex items-center justify-between gap-3 mb-3.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <motion.div
+                        animate={prefersReduced ? undefined : { y: [0, -2.5, 0] }}
+                        transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
+                        className="w-11 h-11 rounded-[14px] p-0.5 bg-gradient-to-br from-[#22D3EE]/60 via-white/30 to-[#8B5CF6]/60 border border-white/35 shadow-[0_8px_20px_rgba(34,211,238,0.28)] shrink-0"
+                      >
+                        <img
+                          src="/assets/images/xyra-ai-logo.png"
+                          alt="Xyra AI"
+                          className="w-full h-full rounded-[12px] object-cover"
+                        />
+                      </motion.div>
+                      <div className="min-w-0">
+                        <h2 className="text-[17px] font-extrabold text-white tracking-tight leading-tight">
+                          Xyra AI
+                        </h2>
+                        <p className="text-[11.5px] font-medium text-white/85 leading-snug mt-0.5 truncate">
+                          Study assistant for doubts, PDFs &amp; code
+                        </p>
+                      </div>
+                    </div>
+                    <motion.span
+                      animate={prefersReduced ? undefined : { x: [0, 3, 0] }}
+                      transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                      className="w-8 h-8 rounded-full bg-white/16 border border-[#22D3EE]/35 flex items-center justify-center text-white shrink-0 shadow-[0_0_12px_rgba(34,211,238,0.25)]"
+                    >
+                      <ArrowRight size={15} />
+                    </motion.span>
+                  </div>
+
+                  {/* ChatGPT-Style Interactive Prompt Bar with Typewriter Animation */}
+                  <div className="flex items-center gap-2 bg-white dark:bg-[#09122B] border border-[#22D3EE]/40 dark:border-[#22D3EE]/30 rounded-[15px] pl-3.5 pr-1.5 py-1.5 shadow-[0_8px_22px_rgba(6,182,212,0.22)]">
+                    <Search size={15} className="text-[#1A64F0] dark:text-[#38BDF8] shrink-0" />
+                    <div className="flex-1 min-w-0 flex items-center">
+                      <span
+                        className="text-[13px] font-semibold text-[#334155] dark:text-slate-200 truncate"
+                        aria-label={TYPEWRITER_TARGET}
+                      >
+                        {typedPrompt}
+                      </span>
+                      {!prefersReduced && (
+                        <motion.span
+                          aria-hidden="true"
+                          animate={{ opacity: [1, 0, 1] }}
+                          transition={{ duration: 0.85, repeat: Infinity, ease: 'linear' }}
+                          className="inline-block w-[2px] h-[15px] ml-0.5 rounded-full bg-[#1A64F0] dark:bg-[#22D3EE] shrink-0"
+                        />
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-label="Ask Xyra AI by voice"
+                      title="Voice input"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onNavigate('/ask-ai?action=voice');
+                      }}
+                      className="w-9 h-9 rounded-[11px] bg-[#EEF4FF] hover:bg-[#DCE9FF] dark:bg-[#14224A] dark:hover:bg-[#1C3066] text-[#1A64F0] dark:text-[#38BDF8] flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0"
+                    >
+                      <Mic size={16} strokeWidth={2.2} />
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label="Scan photo with Xyra AI"
+                      title="Ask with photo"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onNavigate('/ask-ai?action=photo');
+                      }}
+                      className="w-9 h-9 rounded-[11px] gradient-btn text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0"
+                    >
+                      <Camera size={16} strokeWidth={2.2} />
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          </TiltCard>
         </motion.div>
 
-        {/* Urgent Tomorrow-Deadline Alert Banner (Conditional) */}
+        {/* Urgent Tomorrow-Deadline Alert (when active) */}
         <AnimatePresence>
           {upcomingReminders.length > 0 && (
             <motion.div
@@ -441,7 +546,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <h4 className="text-[13px] font-bold text-[#B91C1C] dark:text-amber-300 leading-snug truncate">
-                    Tomorrow: {upcomingReminders[0].type === 'ct' ? 'Class Test' : 'Assignment'} Due!
+                    Tomorrow: {upcomingReminders[0].type === 'ct' ? 'Class Test' : 'Assignment'} Due
                   </h4>
                   <p className="text-[11px] font-medium text-[#7F1D1D] dark:text-amber-200/80 truncate mt-0.5">
                     {upcomingReminders[0].course}: {upcomingReminders[0].title}
@@ -453,88 +558,102 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           )}
         </AnimatePresence>
 
-        {/* 3. Xyra AI Flagship Hero Banner */}
-        <motion.div variants={DASHBOARD_REVEAL}>
-          <TiltCard maxTilt={3.5}>
-            <motion.div
-              onClick={() => onNavigate('/ask-ai')}
-              role="button"
-              tabIndex={0}
-              whileTap={prefersReduced ? undefined : { scale: 0.985 }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') onNavigate('/ask-ai');
-              }}
-              className="rounded-[20px] p-5 ax-hero-blue text-white flex items-center justify-between gap-3 cursor-pointer relative overflow-hidden"
+        {/* Dismissible PWA Install Banner */}
+        <PWAInstallBanner className="" />
+
+        {/* 3. My Workspace (Personal Notepad & Task Planner Bento) */}
+        <motion.section variants={DASHBOARD_REVEAL}>
+          <div className="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+              My Workspace
+            </h2>
+            <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
+              {plannerStats.pendingTasks} active task{plannerStats.pendingTasks === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {/* Personal Notepad Card */}
+            <TapRippleButton
+              onClick={() => onNavigate('/notepad')}
+              className="w-full ax-card clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[106px] group"
             >
-              <div className="flex-1 min-w-0 relative z-10">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <h2 className="text-[18.5px] font-extrabold text-white tracking-tight leading-tight">
-                    Xyra AI
-                  </h2>
-                  <Sparkles size={15} className="text-blue-200 shrink-0" />
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-8 h-8 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+                    <FileEdit size={16} />
+                  </span>
+                  <span className="text-[13.5px] font-bold text-[#0F172A] dark:text-slate-100 truncate">
+                    Notepad
+                  </span>
                 </div>
-                <p className="text-[12px] font-medium text-white/88 leading-relaxed mb-3.5 max-w-[215px]">
-                  Ask doubts, analyze PDFs &amp; code, and plan your study live.
-                </p>
-                <div className="flex items-center gap-2">
-                  <TapRippleButton
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onNavigate('/ask-ai');
-                    }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] rounded-full bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-[12.5px] font-extrabold shadow-[0_6px_16px_rgba(0,0,0,0.16)]"
-                  >
-                    <span>Ask Xyra AI</span>
-                    <ArrowRight size={14} />
-                  </TapRippleButton>
-
-                  <button
-                    type="button"
-                    aria-label="Voice ask Xyra AI"
-                    title="Ask by voice"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onNavigate('/ask-ai?action=voice');
-                    }}
-                    className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center backdrop-blur-sm active:scale-95 transition-all cursor-pointer shrink-0"
-                  >
-                    <Mic size={15} strokeWidth={2.2} />
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-label="Photo scan with Xyra AI"
-                    title="Ask with photo"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onNavigate('/ask-ai?action=photo');
-                    }}
-                    className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center backdrop-blur-sm active:scale-95 transition-all cursor-pointer shrink-0"
-                  >
-                    <Camera size={15} strokeWidth={2.2} />
-                  </button>
-                </div>
+                <ChevronRight size={15} className="text-[#94A3B8] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
               </div>
 
-              {/* Luminous Floating Xyra AI Visual */}
-              <motion.div
-                animate={prefersReduced ? undefined : { y: [0, -4.5, 0] }}
-                transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                className="w-[80px] h-[80px] shrink-0 relative z-10 flex items-center justify-center pointer-events-none will-change-transform"
-              >
-                <div className="w-[74px] h-[74px] rounded-[20px] p-1 bg-white/16 border border-white/30 backdrop-blur-md shadow-[0_14px_28px_rgba(8,26,81,0.4)]">
-                  <img
-                    src="/assets/images/xyra-ai-logo.png"
-                    alt="Xyra AI"
-                    className="w-full h-full rounded-[16px] object-cover"
-                  />
-                </div>
-              </motion.div>
-            </motion.div>
-          </TiltCard>
-        </motion.div>
+              <div className="flex items-end justify-between gap-2 mt-3.5">
+                <span className="text-[25px] font-extrabold text-[#0F172A] dark:text-white leading-none font-mono tabular-nums">
+                  <AnimatedCounter value={plannerStats.totalNotes} />
+                </span>
+                <span className="text-[11px] font-bold whitespace-nowrap text-[#1A64F0] dark:text-[#60A5FA]">
+                  {plannerStats.pinnedNotes > 0
+                    ? `${plannerStats.pinnedNotes} Pinned`
+                    : plannerStats.totalNotes === 0
+                    ? 'New Note'
+                    : plannerStats.totalNotes === 1
+                    ? 'Saved Note'
+                    : 'Saved Notes'}
+                </span>
+              </div>
+            </TapRippleButton>
 
-        {/* 4. Complete Monthly Academic Calendar + Merged Selected-Date Schedule */}
+            {/* Personal Task Planner Card */}
+            <TapRippleButton
+              onClick={() => onNavigate('/task-planner')}
+              className="w-full ax-card clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[106px] group"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-8 h-8 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
+                    <ListTodo size={16} />
+                  </span>
+                  <span className="text-[13.5px] font-bold text-[#0F172A] dark:text-slate-100 truncate">
+                    Tasks
+                  </span>
+                </div>
+                <ChevronRight size={15} className="text-[#94A3B8] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 mt-3">
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <span className="text-[25px] font-extrabold text-[#0F172A] dark:text-white leading-none font-mono tabular-nums">
+                    <AnimatedCounter value={plannerStats.pendingTasks} />
+                  </span>
+                  <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 truncate">
+                    {plannerStats.todayPendingTasks > 0
+                      ? `· ${plannerStats.todayPendingTasks} Today`
+                      : 'Pending'}
+                  </span>
+                </div>
+                {plannerStats.totalTasks > 0 ? (
+                  <RadialGauge
+                    progress={plannerStats.completionPct}
+                    size={36}
+                    strokeWidth={4.5}
+                    fromColor="#06B6D4"
+                    toColor="#4338CA"
+                    trackClassName="text-[#E2ECF9] dark:text-[#1D2D50]"
+                  />
+                ) : (
+                  <span className="text-[11px] font-bold whitespace-nowrap text-[#1A64F0] dark:text-[#38BDF8]">
+                    Plan Tasks
+                  </span>
+                )}
+              </div>
+            </TapRippleButton>
+          </div>
+        </motion.section>
+
+        {/* 4. Monthly Academic Calendar + Selected-Date Schedule */}
         <motion.div variants={DASHBOARD_REVEAL}>
           <DashboardCalendarSection
             onOpenFullCalendar={() => onNavigate('/calendar-schedule')}
@@ -543,15 +662,15 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
         {/* 5. Recent AI Study Notes (Compact, shown cleanly when user has notes) */}
         {!loadingNotes && recentActivities.length > 0 && (
-          <motion.section variants={DASHBOARD_REVEAL} className="pb-2">
-            <div className="flex items-center justify-between mb-2.5">
-              <h2 className="text-[16px] font-bold text-[#0F172A] dark:text-white tracking-tight">
+          <motion.section variants={DASHBOARD_REVEAL}>
+            <div className="flex items-center justify-between mb-2.5 px-0.5">
+              <h2 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
                 Recent AI Notes
               </h2>
               <button
                 type="button"
                 onClick={() => onNavigate('/recent-activities')}
-                className="text-[12.5px] font-bold text-[#1A64F0] dark:text-[#60A5FA] hover:underline"
+                className="text-[12px] font-bold text-[#1A64F0] dark:text-[#60A5FA] hover:underline cursor-pointer"
               >
                 View All →
               </button>
@@ -562,11 +681,14 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                 <motion.div
                   layout
                   key={idx}
+                  whileHover={prefersReduced ? undefined : { y: -2.5, scale: 1.008 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.98 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 26 }}
                   onClick={() => setExpandedActivity(expandedActivity === idx ? null : idx)}
-                  className="relative ax-card clay-hover rounded-[18px] p-3.5 flex flex-col cursor-pointer overflow-hidden"
+                  className="relative ax-card clay-hover rounded-[18px] p-3.5 flex flex-col cursor-pointer overflow-hidden group"
                 >
                   <div className="flex items-center gap-3 w-full pr-8">
-                    <div className="w-9 h-9 bg-[#EBF3FF] dark:bg-[#1A64F0]/20 rounded-[11px] flex shrink-0 items-center justify-center text-[#1A64F0] dark:text-[#60A5FA]">
+                    <div className="w-9 h-9 bg-[#EBF3FF] dark:bg-[#1A64F0]/20 rounded-[11px] flex shrink-0 items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] transition-transform duration-200 group-hover:scale-110">
                       {activity.icon === 'file' ? <FileText size={16} /> : <BookOpen size={16} />}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -585,7 +707,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                       e.stopPropagation();
                       setExpandedActivity(expandedActivity === idx ? null : idx);
                     }}
-                    className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center text-[#64748B] hover:text-[#0F172A] dark:hover:text-white rounded-full"
+                    className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center text-[#64748B] hover:text-[#0F172A] dark:hover:text-white rounded-full cursor-pointer"
                     aria-label="Toggle note preview"
                   >
                     <ChevronDown
@@ -614,7 +736,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                               e.stopPropagation();
                               onNavigate('/recent-activities');
                             }}
-                            className="text-[12px] font-bold text-[#1A64F0] dark:text-[#60A5FA]"
+                            className="text-[12px] font-bold text-[#1A64F0] dark:text-[#60A5FA] cursor-pointer"
                           >
                             Open Full Note →
                           </button>
@@ -628,130 +750,68 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           </motion.section>
         )}
 
-        {/* 6. Students Corner Flagship Hero Banner (Matches Smart Study Suite Style) */}
-        <motion.div variants={DASHBOARD_REVEAL}>
-          <TiltCard maxTilt={3.5}>
-            <motion.div
+        {/* 6. Campus & Career Hub — Positioned last with Academic X Brand Theme Cards */}
+        <motion.section variants={DASHBOARD_REVEAL} className="pb-1">
+          <div className="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 className="text-[15px] font-extrabold text-[#0B1228] dark:text-white tracking-tight">
+              Campus &amp; Career
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {/* Students Corner — Brand Cyan-to-Cobalt Theme Card */}
+            <TapRippleButton
               onClick={() => onNavigate('/students-corner')}
-              role="button"
-              tabIndex={0}
-              whileTap={prefersReduced ? undefined : { scale: 0.985 }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') onNavigate('/students-corner');
-              }}
-              className="rounded-[20px] p-5 ax-hero-blue text-white flex items-center justify-between gap-3 cursor-pointer relative overflow-hidden"
+              className="w-full relative overflow-hidden ax-glaze-surface clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[142px] bg-gradient-to-br from-[#0B2264] via-[#175BE8] to-[#0891B2] dark:from-[#081746] dark:via-[#1246C4] dark:to-[#0E6480] border border-[#22D3EE]/40 dark:border-[#38BDF8]/35 shadow-[0_14px_30px_-8px_rgba(26,100,240,0.44),0_4px_14px_-4px_rgba(34,211,238,0.28)] text-white group"
             >
-              <div className="flex-1 min-w-0 relative z-10">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <h2 className="text-[18px] font-extrabold text-white tracking-tight leading-tight">
-                    Students Corner
-                  </h2>
-                  <Users size={15} className="text-blue-200 shrink-0" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full bg-[#22D3EE]/25 blur-xl transition-transform duration-300 group-hover:scale-125"
+              />
+              <div className="relative z-10">
+                <div className="w-10 h-10 rounded-[12px] bg-white/15 border border-[#22D3EE]/40 text-[#A5F3FC] flex items-center justify-center mb-3 shadow-xs transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+                  <Users size={19} strokeWidth={2.1} />
                 </div>
-                <p className="text-[12px] font-medium text-white/88 leading-relaxed mb-3.5 max-w-[205px]">
-                  Help posts, inquiries, lost &amp; found, buy/sell &amp; campus suggestions.
+                <h3 className="text-[14px] font-extrabold text-white leading-snug">
+                  Students Corner
+                </h3>
+                <p className="text-[11.5px] font-medium text-white/85 leading-snug mt-1 line-clamp-2">
+                  Help posts, lost &amp; found, buy/sell feed
                 </p>
-                <TapRippleButton
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onNavigate('/students-corner');
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] rounded-full bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-[12.5px] font-extrabold shadow-[0_6px_16px_rgba(0,0,0,0.16)]"
-                >
-                  <span>Open Feed</span>
-                  <ArrowRight size={14} />
-                </TapRippleButton>
               </div>
+              <span className="relative z-10 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#A5F3FC] mt-3">
+                <span>Open Feed</span>
+                <ArrowRight size={13} className="transition-transform duration-200 group-hover:translate-x-1" />
+              </span>
+            </TapRippleButton>
 
-              {/* Layered Campus Community Feed Vector Illustration with Gentle Float */}
-              <motion.div
-                animate={prefersReduced ? undefined : { y: [0, -4.5, 0] }}
-                transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut' }}
-                className="w-[84px] h-[78px] shrink-0 relative z-10 flex items-center justify-center pointer-events-none will-change-transform"
-              >
-                <svg viewBox="0 0 96 86" className="w-full h-full drop-shadow-[0_8px_14px_rgba(8,26,81,0.34)]" fill="none">
-                  {/* Back Community Card */}
-                  <rect x="26" y="10" width="56" height="38" rx="9" fill="#0F172A" stroke="#93C5FD" strokeWidth="1.6" />
-                  <circle cx="38" cy="24" r="5" fill="#60A5FA" />
-                  <rect x="47" y="20" width="26" height="3.5" rx="1.75" fill="#EBF3FF" />
-                  <rect x="47" y="27" width="18" height="3" rx="1.5" fill="#93C5FD" />
-                  <rect x="33" y="36" width="40" height="3" rx="1.5" fill="#3B82F6" />
-                  {/* Front Active Post Bubble */}
-                  <rect x="12" y="34" width="60" height="36" rx="10" fill="#EBF3FF" />
-                  <circle cx="24" cy="48" r="6" fill="#1A64F0" />
-                  <rect x="34" y="43" width="30" height="4" rx="2" fill="#0F172A" />
-                  <rect x="34" y="51" width="22" height="3" rx="1.5" fill="#64748B" />
-                  <rect x="20" y="60" width="18" height="3.5" rx="1.75" fill="#60A5FA" />
-                  {/* Helpful Star Badge */}
-                  <circle cx="74" cy="60" r="10" fill="#FBBF24" />
-                  <path d="M70 60.5L73 63.5L78.5 57.5" stroke="#0F172A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </motion.div>
-            </motion.div>
-          </TiltCard>
-        </motion.div>
-
-        {/* 7. Job & Hiring Corner Flagship Hero Banner (Matches Smart Study Suite Style) */}
-        <motion.div variants={DASHBOARD_REVEAL} className="pb-2">
-          <TiltCard maxTilt={3.5}>
-            <motion.div
+            {/* Job & Hiring Corner — Brand Cobalt-to-Violet Indigo Theme Card */}
+            <TapRippleButton
               onClick={() => onNavigate('/job-corner')}
-              role="button"
-              tabIndex={0}
-              whileTap={prefersReduced ? undefined : { scale: 0.985 }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') onNavigate('/job-corner');
-              }}
-              className="rounded-[20px] p-5 ax-hero-blue text-white flex items-center justify-between gap-3 cursor-pointer relative overflow-hidden"
+              className="w-full relative overflow-hidden ax-glaze-surface clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[142px] bg-gradient-to-br from-[#0D1E61] via-[#1D4ED8] to-[#5B21B6] dark:from-[#091544] dark:via-[#193FA8] dark:to-[#431F8E] border border-[#8B5CF6]/40 dark:border-[#818CF8]/35 shadow-[0_14px_30px_-8px_rgba(67,56,202,0.46),0_4px_14px_-4px_rgba(139,92,246,0.28)] text-white group"
             >
-              <div className="flex-1 min-w-0 relative z-10">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <h2 className="text-[18px] font-extrabold text-white tracking-tight leading-tight">
-                    Job &amp; Hiring Corner
-                  </h2>
-                  <Briefcase size={15} className="text-blue-200 shrink-0" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full bg-[#8B5CF6]/28 blur-xl transition-transform duration-300 group-hover:scale-125"
+              />
+              <div className="relative z-10">
+                <div className="w-10 h-10 rounded-[12px] bg-white/15 border border-[#A78BFA]/40 text-[#DDD6FE] flex items-center justify-center mb-3 shadow-xs transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
+                  <Briefcase size={19} strokeWidth={2.1} />
                 </div>
-                <p className="text-[12px] font-medium text-white/88 leading-relaxed mb-3.5 max-w-[205px]">
-                  Verified internships, tech hirings, role requirements &amp; direct apply.
+                <h3 className="text-[14px] font-extrabold text-white leading-snug">
+                  Job &amp; Hiring
+                </h3>
+                <p className="text-[11.5px] font-medium text-white/85 leading-snug mt-1 line-clamp-2">
+                  Verified internships &amp; direct tech roles
                 </p>
-                <TapRippleButton
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onNavigate('/job-corner');
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[36px] rounded-full bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-[12.5px] font-extrabold shadow-[0_6px_16px_rgba(0,0,0,0.16)]"
-                >
-                  <span>Browse Jobs</span>
-                  <ArrowRight size={14} />
-                </TapRippleButton>
               </div>
-
-              {/* Layered Briefcase + Verified Career Card Vector Illustration */}
-              <motion.div
-                animate={prefersReduced ? undefined : { y: [0, -4.5, 0] }}
-                transition={{ duration: 4.4, repeat: Infinity, ease: 'easeInOut' }}
-                className="w-[84px] h-[78px] shrink-0 relative z-10 flex items-center justify-center pointer-events-none will-change-transform"
-              >
-                <svg viewBox="0 0 96 86" className="w-full h-full drop-shadow-[0_8px_14px_rgba(8,26,81,0.34)]" fill="none">
-                  {/* Briefcase Handle */}
-                  <path d="M36 22V17C36 14.8 37.8 13 40 13H56C58.2 13 60 14.8 60 17V22" stroke="#DBEAFE" strokeWidth="3.2" strokeLinecap="round" />
-                  {/* Briefcase Body */}
-                  <rect x="14" y="22" width="68" height="46" rx="10" fill="#0F172A" stroke="#93C5FD" strokeWidth="1.8" />
-                  {/* Upper Flap */}
-                  <path d="M15 34C15 27.9 19.9 23 26 23H70C76.1 23 81 27.9 81 34V38C81 41.3 78.3 44 75 44H21C17.7 44 15 41.3 15 38V34Z" fill="#EBF3FF" />
-                  {/* Center Clasp */}
-                  <rect x="42" y="39" width="12" height="9" rx="3" fill="#1A64F0" />
-                  {/* Accent Detail Lines */}
-                  <rect x="24" y="54" width="26" height="3.5" rx="1.75" fill="#60A5FA" />
-                  <rect x="24" y="60" width="18" height="3" rx="1.5" fill="#93C5FD" />
-                  {/* Verified Hiring Badge */}
-                  <circle cx="74" cy="58" r="11" fill="#FBBF24" />
-                  <path d="M69.5 58.5L72.8 61.8L79 55" stroke="#0F172A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </motion.div>
-            </motion.div>
-          </TiltCard>
-        </motion.div>
+              <span className="relative z-10 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#DDD6FE] mt-3">
+                <span>Browse Jobs</span>
+                <ArrowRight size={13} className="transition-transform duration-200 group-hover:translate-x-1" />
+              </span>
+            </TapRippleButton>
+          </div>
+        </motion.section>
       </div>
     </motion.div>
   );

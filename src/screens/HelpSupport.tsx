@@ -154,19 +154,30 @@ export function HelpSupport({ onBack }: HelpSupportProps) {
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            {(['All', 'AI Tools', 'Routine & CR', 'Account'] as const).map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setCategory(cat)}
-                className={`px-3.5 py-2 rounded-[12px] text-xs font-bold whitespace-nowrap transition-all ${
-                  category === cat
-                    ? 'bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] text-white shadow-sm'
-                    : 'clay-glass text-[#475569] dark:text-slate-300'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+            {(['All', 'AI Tools', 'Routine & CR', 'Account'] as const).map((cat) => {
+              const active = category === cat;
+              return (
+                <motion.button
+                  key={cat}
+                  type="button"
+                  whileTap={prefersReduced ? undefined : { scale: 0.96 }}
+                  onClick={() => setCategory(cat)}
+                  className={`relative px-3.5 py-2 rounded-[12px] text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                    active ? 'text-white' : 'clay-glass clay-hover text-[#475569] dark:text-slate-300'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="helpFaqCategoryPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-[12px] bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] shadow-sm"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{cat}</span>
+                </motion.button>
+              );
+            })}
           </div>
         </div>
 
@@ -179,13 +190,20 @@ export function HelpSupport({ onBack }: HelpSupportProps) {
               </p>
             </div>
           ) : (
-            filteredFaqs.map((faq) => {
+            filteredFaqs.map((faq, idx) => {
             const isOpen = openId === faq.id;
             return (
-              <div key={faq.id} className="clay-glass rounded-[20px] overflow-hidden">
+              <motion.div
+                key={faq.id}
+                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={prefersReduced ? undefined : { y: -2 }}
+                transition={{ type: 'spring', stiffness: 340, damping: 28, delay: prefersReduced ? 0 : Math.min(idx * 0.04, 0.2) }}
+                className="clay-glass clay-hover rounded-[20px] overflow-hidden"
+              >
                 <button
                   onClick={() => setOpenId(isOpen ? null : faq.id)}
-                  className="w-full p-4 text-left flex items-center justify-between gap-3"
+                  className="w-full p-4 text-left flex items-center justify-between gap-3 cursor-pointer"
                 >
                   <div>
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
@@ -216,14 +234,20 @@ export function HelpSupport({ onBack }: HelpSupportProps) {
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
+              </motion.div>
             );
           })
           )}
         </div>
 
         {/* Student Account Quick Diagnostic Card */}
-        <div className="clay-glass rounded-[20px] p-4 flex items-center justify-between gap-3">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ type: 'spring', stiffness: 340, damping: 28, delay: prefersReduced ? 0 : 0.16 }}
+          className="clay-glass clay-hover rounded-[20px] p-4 flex items-center justify-between gap-3"
+        >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-[12px] bg-[#EBF3FF] dark:bg-slate-800 clay-icon-well flex items-center justify-center text-[#1A64F0] shrink-0">
               <Shield size={18} />
@@ -237,14 +261,17 @@ export function HelpSupport({ onBack }: HelpSupportProps) {
               </p>
             </div>
           </div>
-          <button
+          <motion.button
+            type="button"
+            whileHover={prefersReduced ? undefined : { scale: 1.04 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.95 }}
             onClick={handleCopyDiagnostic}
-            className="px-3 py-2 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 rounded-[12px] text-[11px] font-bold text-[#1A64F0] dark:text-[#60A5FA] flex items-center gap-1 shrink-0 active:scale-95 transition-transform"
+            className="px-3 py-2 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 rounded-[12px] text-[11px] font-bold text-[#1A64F0] dark:text-[#60A5FA] flex items-center gap-1 shrink-0 cursor-pointer"
           >
             {copiedInfo ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
             {copiedInfo ? 'Copied' : 'Copy'}
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       </div>
     </div>
   );

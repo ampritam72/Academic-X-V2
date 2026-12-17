@@ -6,6 +6,7 @@
 import { auth } from '../lib/firebase';
 
 export type AiStudyMode = 'general' | 'exam' | 'code' | 'bilingual';
+export type AiStreamStage = 'analyzing' | 'reading_image' | 'reasoning' | 'writing';
 
 export interface StreamAiOptions {
   prompt: string;
@@ -14,6 +15,7 @@ export interface StreamAiOptions {
   mode?: AiStudyMode;
   signal?: AbortSignal;
   onDelta: (delta: string, accumulated: string) => void;
+  onStage?: (stage: AiStreamStage) => void;
 }
 
 export async function generateContent(
@@ -29,7 +31,7 @@ export async function generateContent(
 
   const idToken = await currentUser.getIdToken();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30000);
+  const timer = setTimeout(() => controller.abort(), 35000);
 
   try {
     const response = await fetch('/api/ai', {
@@ -59,7 +61,7 @@ export async function generateContent(
     if (error?.name === 'AbortError') {
       throw new Error('AI request timed out. Please try again.');
     }
-    console.error('Gemini Service Error:', error);
+    console.error('AI Service Error:', error);
     throw error;
   } finally {
     clearTimeout(timer);
@@ -73,6 +75,7 @@ export async function streamAiContent({
   mode = 'general',
   signal,
   onDelta,
+  onStage,
 }: StreamAiOptions): Promise<{ text: string; aborted: boolean }> {
   const currentUser = auth.currentUser;
   if (!currentUser) {
@@ -86,7 +89,7 @@ export async function streamAiContent({
   const timer = setTimeout(() => {
     timedOut = true;
     internalController.abort();
-  }, 60000);
+  }, 65000);
 
   const onExternalAbort = () => internalController.abort();
   if (signal) {
@@ -143,7 +146,12 @@ export async function streamAiContent({
         const jsonPart = line.slice(5).trim();
         if (!jsonPart) continue;
 
-        let parsed: { delta?: string; done?: boolean; error?: string };
+        let parsed: {
+          stage?: AiStreamStage;
+          delta?: string;
+          done?: boolean;
+          error?: string;
+        };
         try {
           parsed = JSON.parse(jsonPart);
         } catch {
@@ -152,6 +160,9 @@ export async function streamAiContent({
 
         if (parsed.error) {
           throw new Error(parsed.error);
+        }
+        if (parsed.stage) {
+          onStage?.(parsed.stage);
         }
         if (parsed.delta) {
           accumulated += parsed.delta;

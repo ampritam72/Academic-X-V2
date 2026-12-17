@@ -24,6 +24,7 @@ import { setupSectionConfigs } from '../lib/chatService';
 import { assignUserRolesAtomically, recordAuditLog } from '../lib/roleService';
 import { UserRole } from '../types';
 import { useState, useEffect, useMemo } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { ManageRoles } from './ManageRoles';
@@ -41,6 +42,7 @@ interface AdminDashboardProps {
 
 export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
   const { user } = useAuth();
+  const prefersReduced = useReducedMotion();
   const [users, setUsers] = useState<any[]>([]);
   const [pendingPapersCount, setPendingPapersCount] = useState<number>(0);
   const [slidesCount, setSlidesCount] = useState<number>(0);
@@ -332,20 +334,24 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                   User & Role Management
                 </h3>
                 <div className="flex gap-2">
-                  <button
+                  <motion.button
                     type="button"
+                    whileHover={prefersReduced ? undefined : { y: -1.5, scale: 1.03 }}
+                    whileTap={prefersReduced ? undefined : { scale: 0.96 }}
                     onClick={() => setIsAddingUser(true)}
-                    className="text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold bg-[#EBF3FF] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 px-3 py-1.5 rounded-[10px] flex items-center gap-1"
+                    className="text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold bg-[#EBF3FF] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 px-3 py-1.5 rounded-[10px] flex items-center gap-1 cursor-pointer"
                   >
                     <UserPlus size={12} /> Assign Role
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    whileHover={prefersReduced ? undefined : { y: -1.5, scale: 1.03 }}
+                    whileTap={prefersReduced ? undefined : { scale: 0.96 }}
                     onClick={() => setShowManageRoles(true)}
-                    className="text-white text-[11px] font-bold bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] px-3 py-1.5 rounded-[10px] shadow-sm"
+                    className="text-white text-[11px] font-bold bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] px-3 py-1.5 rounded-[10px] shadow-sm cursor-pointer"
                   >
                     All Users ({totalStudents})
-                  </button>
+                  </motion.button>
                 </div>
               </div>
 
@@ -384,14 +390,17 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
             System Actions
           </h3>
           <div className="grid grid-cols-1 gap-2.5">
-            <button
+            <motion.button
               type="button"
+              whileHover={prefersReduced ? undefined : { y: -2.5, scale: 1.008 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 28 }}
               onClick={handleSetupChats}
               disabled={isInitializingChats}
-              className="w-full clay-glass clay-hover p-4 rounded-[18px] flex items-center justify-between"
+              className="w-full clay-glass clay-hover p-4 rounded-[18px] flex items-center justify-between cursor-pointer group"
             >
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-slate-700 rounded-[12px] flex items-center justify-center">
+                <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-slate-700 clay-icon-well rounded-[12px] flex items-center justify-center">
                   {chatSuccess ? (
                     <CheckCircle className="text-emerald-500" size={18} />
                   ) : (
@@ -402,8 +411,8 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                   {isInitializingChats ? 'Configuring...' : chatSuccess ? 'Configs Active' : 'Setup Chat Sections'}
                 </span>
               </div>
-              <ChevronLeft className="text-slate-400 rotate-180" size={16} />
-            </button>
+              <ChevronLeft className="text-slate-400 rotate-180 transition-transform duration-200 group-hover:translate-x-0.5" size={16} />
+            </motion.button>
             <ActionItem
               icon={<Settings className="text-[#1A64F0]" size={18} />}
               label="Database Configuration"
@@ -543,14 +552,21 @@ function StatCard({
   value: string;
   color: string;
 }) {
+  const prefersReduced = useReducedMotion();
   return (
-    <div className="clay-glass clay-hover p-4 rounded-[20px]">
+    <motion.div
+      initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={prefersReduced ? undefined : { y: -3, scale: 1.016 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+      className="clay-glass clay-hover p-4 rounded-[20px]"
+    >
       <div className={`w-9 h-9 rounded-[11px] border clay-icon-well flex items-center justify-center mb-2.5 ${color}`}>
         {icon}
       </div>
       <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mb-0.5">{label}</p>
       <p className="text-xl font-extrabold text-[#0F172A] dark:text-slate-100 font-mono">{value}</p>
-    </div>
+    </motion.div>
   );
 }
 
@@ -567,11 +583,17 @@ function ActionItem({
   badge?: string;
   onClick?: () => void;
 }) {
+  const prefersReduced = useReducedMotion();
   return (
-    <button
+    <motion.button
       type="button"
       onClick={onClick}
-      className="w-full text-left clay-glass clay-hover p-4 rounded-[18px] flex items-center justify-between gap-2.5"
+      initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={prefersReduced ? undefined : { y: -2.5, scale: 1.008 }}
+      whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 27 }}
+      className="w-full text-left clay-glass clay-hover p-4 rounded-[18px] flex items-center justify-between gap-2.5 cursor-pointer group"
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <div className="w-10 h-10 bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 clay-icon-well rounded-[12px] flex items-center justify-center shrink-0">
@@ -595,7 +617,7 @@ function ActionItem({
           )}
         </div>
       </div>
-      <ChevronLeft className="text-slate-400 rotate-180 shrink-0" size={16} />
-    </button>
+      <ChevronLeft className="text-slate-400 rotate-180 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" size={16} />
+    </motion.button>
   );
 }

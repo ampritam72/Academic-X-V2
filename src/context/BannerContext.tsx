@@ -76,8 +76,17 @@ const BannerContext = createContext<BannerContextValue>({
   getCloudPageOverride: () => undefined,
 });
 
+function normalizeBannerAssetPath(src: string): string {
+  return src.replace(
+    /^\/assets\/images\/(banner_[a-z0-9_]+)\.(png|jpe?g)$/i,
+    '/assets/images/$1.webp'
+  );
+}
+
 function toFeatureBanner(docData: CloudBannerDoc, fallbackGradient: string): FeatureBannerConfig {
-  const safeImage = isSafeImageUrl(docData.imageSrc) ? docData.imageSrc : '';
+  const safeImage = isSafeImageUrl(docData.imageSrc)
+    ? normalizeBannerAssetPath(docData.imageSrc)
+    : '';
   return {
     id: docData.id,
     imageSrc: safeImage,

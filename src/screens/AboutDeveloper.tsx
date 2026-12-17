@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, Code, Github, Globe, Award } from 'lucide-react';
 
 interface AboutDeveloperProps {
@@ -43,6 +44,8 @@ const DEVELOPERS = [
 ];
 
 export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
+  const prefersReduced = useReducedMotion();
+
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
       <header className="px-5 safe-top-header clay-header flex items-center gap-3.5">
@@ -69,8 +72,12 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
 
       <div className="p-5 space-y-5">
         {DEVELOPERS.map((dev, idx) => (
-          <div
+          <motion.div
             key={idx}
+            initial={prefersReduced ? false : { opacity: 0, y: 16, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            whileHover={prefersReduced ? undefined : { y: -3, scale: 1.01 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 28, delay: prefersReduced ? 0 : idx * 0.07 }}
             className="clay-glass clay-hover rounded-[24px] p-6 flex flex-col items-center relative overflow-hidden"
           >
             <div className="absolute top-0 left-0 w-full h-20 bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] opacity-15" />
@@ -121,15 +128,17 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
 
               <div className="grid grid-cols-2 gap-3">
                 {dev.website !== '#' ? (
-                  <a
+                  <motion.a
                     href={dev.website}
                     target="_blank"
                     rel="noopener noreferrer"
+                    whileHover={prefersReduced ? undefined : { y: -2, scale: 1.02 }}
+                    whileTap={prefersReduced ? undefined : { scale: 0.96 }}
                     className="clay-glass clay-hover p-3 rounded-[14px] flex items-center justify-center gap-2 text-[#1A64F0] dark:text-[#60A5FA]"
                   >
                     <Globe size={17} />
                     <span className="text-xs font-bold">Website</span>
-                  </a>
+                  </motion.a>
                 ) : (
                   <div className="bg-[#EDF3FC]/70 dark:bg-slate-800/50 p-3 rounded-[14px] border border-[#DCE8FA]/60 dark:border-[#1E2E52] flex items-center justify-center gap-2 text-[#64748B] opacity-75">
                     <Globe size={16} />
@@ -137,15 +146,17 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
                   </div>
                 )}
                 {dev.github !== '#' ? (
-                  <a
+                  <motion.a
                     href={dev.github}
                     target="_blank"
                     rel="noopener noreferrer"
+                    whileHover={prefersReduced ? undefined : { y: -2, scale: 1.02 }}
+                    whileTap={prefersReduced ? undefined : { scale: 0.96 }}
                     className="clay-glass clay-hover p-3 rounded-[14px] flex items-center justify-center gap-2 text-[#0F172A] dark:text-slate-200"
                   >
                     <Github size={17} />
                     <span className="text-xs font-bold">GitHub</span>
-                  </a>
+                  </motion.a>
                 ) : (
                   <div className="bg-[#EDF3FC]/70 dark:bg-slate-800/50 p-3 rounded-[14px] border border-[#DCE8FA]/60 dark:border-[#1E2E52] flex items-center justify-center gap-2 text-[#64748B] opacity-75">
                     <Github size={16} />
@@ -154,14 +165,19 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
                 )}
               </div>
             </div>
-          </div>
+          </motion.div>
         ))}
 
-        <div className="clay-glass rounded-[20px] p-5 border border-[#D4E4FC] dark:border-[#1E2E52]">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.26, delay: prefersReduced ? 0 : 0.24 }}
+          className="clay-glass rounded-[20px] p-5 border border-[#D4E4FC] dark:border-[#1E2E52]"
+        >
           <p className="text-xs text-[#1A64F0] dark:text-[#60A5FA] font-bold leading-relaxed italic text-center">
             &quot;Coding dreams into reality to empower the students of Varendra University.&quot;
           </p>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

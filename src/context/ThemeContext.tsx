@@ -30,6 +30,11 @@ function applyThemeToDOM(t: Theme) {
     root.classList.add('light');
   }
   root.setAttribute('data-accent', 'cyan');
+
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', t === 'dark' ? '#071033' : '#1854E8');
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

@@ -8,14 +8,23 @@ import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import firebaseConfig from './firebase-applet-config.json';
 import {
-  AiStudyMode,
   SlidingWindowRateLimiter,
   VerifiedAuthUser,
   validateAiPayload,
   validateRoutineQuery,
   validateStudentIdInput,
   verifyFirebaseIdToken,
+  type ValidatedAiPayload,
 } from './server/security.ts';
+import {
+  buildOpenAiMessages,
+  buildProviderPlan,
+  createThinkTagFilter,
+  getModeGenerationConfig,
+  stripThinkBlocks,
+  type AiProviderId,
+  type ProviderCredentials,
+} from './server/aiRouter.ts';
 
 dotenv.config();
 
@@ -26,11 +35,76 @@ interface RequestWithContext extends Request {
 
 const PORT = Number(process.env.PORT) || 3000;
 const FIREBASE_WEB_API_KEY = firebaseConfig.apiKey;
-const GEMINI_PRIMARY_MODEL = 'gemini-4-hydrogen';
-const GEMINI_FALLBACK_MODEL = 'gemini-4-argon';
-const GROQ_PRIMARY_MODEL = 'llama-3.3-70b-versatile';
-const GROQ_VISION_MODEL = 'llama-3.2-11b-vision-preview';
-const GROQ_FALLBACK_MODEL = 'llama-3.1-8b-instant';
+// gemini-3.5-flash-lite responds in ~1s (vs 24-50s heavy thinking delay on gemini-4-hydrogen)
+const GEMINI_SAFETY_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
+
+// Cooldown cache (5 min) keyed by hash(provider:key) so invalid/expired keys don't delay every chat turn
+const INVALID_KEY_COOLDOWN_MS = 5 * 60 * 1000;
+const invalidKeyCache = new Map<string, number>();
+
+function getKeyFingerprint(provider: AiProviderId, apiKey: string): string {
+  return crypto.createHash('sha256').update(`${provider}:${apiKey}`).digest('hex');
+}
+
+function isProviderKeyCoolingDown(provider: AiProviderId, apiKey: string): boolean {
+  const fp = getKeyFingerprint(provider, apiKey);
+  const until = invalidKeyCache.get(fp);
+  if (!until) return false;
+  if (Date.now() > until) {
+    invalidKeyCache.delete(fp);
+    return false;
+  }
+  return true;
+}
+
+function markProviderKeyInvalid(provider: AiProviderId, apiKey: string): void {
+  const fp = getKeyFingerprint(provider, apiKey);
+  invalidKeyCache.set(fp, Date.now() + INVALID_KEY_COOLDOWN_MS);
+}
+
+function getAiProviderCredentials(): ProviderCredentials {
+  return {
+    cerebrasKey: (process.env.CEREBRAS_API_KEY || '').trim(),
+    groqKey: (process.env.GROQ_API_KEY || '').trim(),
+    openrouterKey: (process.env.OPENROUTER_API_KEY || '').trim(),
+    appUrl: (process.env.APP_URL || '').trim(),
+  };
+}
+
+function getGeminiSafetyKey(): string {
+  return (process.env.GEMINI_API_KEY || '').trim();
+}
+
+function buildGeminiInteractionInput(payload: ValidatedAiPayload): any {
+  const userBlocks: any[] = [];
+  if (payload.image) {
+    userBlocks.push({
+      type: 'image',
+      mime_type: payload.image.mimeType,
+      data: payload.image.base64Data,
+    });
+  }
+  userBlocks.push({
+    type: 'text',
+    text:
+      payload.prompt ||
+      'Analyze this image thoroughly and explain every important concept, formula, or text shown.',
+  });
+
+  if (payload.history.length === 0) {
+    return payload.image ? userBlocks : userBlocks[0].text;
+  }
+
+  const turns: any[] = payload.history.map((m) => ({
+    type: m.role === 'model' ? 'model_output' : 'user_input',
+    content: [{ type: 'text', text: m.parts[0]?.text || '' }],
+  }));
+  turns.push({
+    type: 'user_input',
+    content: userBlocks,
+  });
+  return turns;
+}
 
 const DEFAULT_ROUTINE_SHEET_ID = '1Sdmr60rcZeBCa2ofswUr9mxIreIj71W9HYM1RRhvfMM';
 const APPROVED_ROUTINE_SHEET_IDS = new Set([DEFAULT_ROUTINE_SHEET_ID]);
@@ -52,19 +126,7 @@ function getClientIp(req: Request): string {
   return req.socket.remoteAddress || 'unknown';
 }
 
-function getXyraSystemInstruction(mode: AiStudyMode): string {
-  switch (mode) {
-    case 'exam':
-      return 'You are Xyra AI, the official AI study assistant of Academic X in Exam Prep mode. Give well-structured university-exam-ready answers using clear headings, concise bullet points, key definitions, formulas, comparison tables when helpful, and 2 quick viva/exam check tips at the end. Avoid hallucinations.';
-    case 'code':
-      return 'You are Xyra AI, the official AI study assistant of Academic X in Code Helper mode. Explain algorithms and debugging fixes step by step with clean syntax-highlighted code blocks, time and space complexity, and important edge cases. Avoid hallucinations.';
-    case 'bilingual':
-      return 'You are Xyra AI, the official AI study assistant of Academic X in Bangla + English Mix mode. Explain concepts naturally and clearly in Bengali (Bangla script) while keeping technical terms, formulas, keywords, and code in English so university students understand effortlessly. Avoid hallucinations.';
-    case 'general':
-    default:
-      return 'You are Xyra AI, the official AI study assistant of Academic X. Provide accurate, logically rigorous academic answers formatted cleanly in Markdown. Avoid hallucinations.';
-  }
-}
+
 
 function logEvent(level: 'info' | 'warn' | 'error', event: string, meta: Record<string, unknown>) {
   const payload = {
@@ -115,10 +177,13 @@ async function startServer() {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
+  const startupCreds = getAiProviderCredentials();
   logEvent('info', 'server_config_checked', {
     nodeEnv: process.env.NODE_ENV || 'development',
-    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
-    groqConfigured: Boolean(process.env.GROQ_API_KEY),
+    cerebrasConfigured: Boolean(startupCreds.cerebrasKey),
+    groqConfigured: Boolean(startupCreds.groqKey),
+    openrouterConfigured: Boolean(startupCreds.openrouterKey),
+    fallbackConfigured: Boolean(getGeminiSafetyKey()),
     projectId: firebaseConfig.projectId,
   });
 
@@ -126,7 +191,7 @@ async function startServer() {
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), geolocation=()');
+    res.setHeader('Permissions-Policy', 'camera=(self), geolocation=()');
     next();
   });
 
@@ -157,13 +222,20 @@ async function startServer() {
 
   // Health Endpoint
   app.get('/api/health', (_req: Request, res: Response) => {
+    const creds = getAiProviderCredentials();
+    const fallbackConfigured = Boolean(getGeminiSafetyKey());
     res.json({
       status: 'ok',
       uptimeSeconds: Math.round(process.uptime()),
       environment: process.env.NODE_ENV || 'development',
       services: {
-        geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
-        groqConfigured: Boolean(process.env.GROQ_API_KEY),
+        aiConfigured: Boolean(
+          creds.cerebrasKey || creds.groqKey || creds.openrouterKey || fallbackConfigured
+        ),
+        cerebrasConfigured: Boolean(creds.cerebrasKey),
+        groqConfigured: Boolean(creds.groqKey),
+        openrouterConfigured: Boolean(creds.openrouterKey),
+        fallbackConfigured,
       },
       timestamp: new Date().toISOString(),
     });
@@ -307,7 +379,7 @@ async function startServer() {
     }
   });
 
-  // Protected AI Endpoint (Firebase ID token required + rate limiting + strict validation)
+  // Protected AI Endpoint (Firebase ID token + rate limiting + free-cloud accuracy router)
   app.post('/api/ai', async (req: RequestWithContext, res: Response) => {
     const requestId = req.requestId || 'unknown';
     const ip = getClientIp(req);
@@ -343,12 +415,10 @@ async function startServer() {
       });
     }
 
-    const { prompt, mode, history, image } = validation.data;
-    const systemInstruction = getXyraSystemInstruction(mode);
-
-    const geminiKey = process.env.GEMINI_API_KEY || '';
-    const groqKey = process.env.GROQ_API_KEY || '';
-    if (!geminiKey && !groqKey) {
+    const payload = validation.data;
+    const creds = getAiProviderCredentials();
+    const geminiSafetyKey = getGeminiSafetyKey();
+    if (!creds.cerebrasKey && !creds.groqKey && !creds.openrouterKey && !geminiSafetyKey) {
       return res.status(503).json({
         code: 'AI_NOT_CONFIGURED',
         error: 'AI service credentials are not configured on the server.',
@@ -356,218 +426,130 @@ async function startServer() {
       });
     }
 
+    const plan = buildProviderPlan(payload, creds);
+    if (plan.length === 0 && !geminiSafetyKey) {
+      return res.status(503).json({
+        code: 'AI_VISION_UNAVAILABLE',
+        error: payload.image
+          ? 'Image analysis requires Groq or OpenRouter to be configured on the server.'
+          : 'No suitable AI provider is configured for this request.',
+        requestId,
+      });
+    }
+
+    const modeConfig = getModeGenerationConfig(payload.mode);
+    const messages = buildOpenAiMessages(payload, modeConfig.systemInstruction);
+
     const requestAbortController = new AbortController();
     const timeoutTimer = setTimeout(() => {
       requestAbortController.abort(new Error('AI_TIMEOUT'));
-    }, 25000);
+    }, 35000);
     const onClose = () => requestAbortController.abort(new Error('CLIENT_DISCONNECTED'));
     res.on('close', onClose);
 
     try {
-      // 1. Primary: Gemini via @google/genai
-      if (geminiKey) {
-        try {
-          const ai = new GoogleGenAI({
-            apiKey: geminiKey,
-            httpOptions: {
-              headers: {
-                'User-Agent': 'aistudio-build',
-              },
-            },
-          });
+      const failedAuthProviders = new Set<AiProviderId>();
 
-          const buildContents = () => {
-            const items = history.map((msg) => ({
-              role: msg.role,
-              parts: msg.parts,
-            }));
-
-            if (image) {
-              items.push({
-                role: 'user',
-                parts: [
-                  {
-                    inlineData: {
-                      mimeType: image.mimeType,
-                      data: image.base64Data,
-                    },
-                  } as any,
-                  { text: prompt || 'Please analyze this image.' },
-                ],
-              });
-            } else if (prompt) {
-              items.push({
-                role: 'user',
-                parts: [{ text: prompt }],
-              });
-            }
-            return items;
-          };
-
-          const callGeminiModel = async (modelName: string) => {
-            if (requestAbortController.signal.aborted) {
-              throw new Error('AI_ABORTED');
-            }
-            return ai.models.generateContent({
-              model: modelName,
-              contents: buildContents(),
-              config: {
-                systemInstruction,
-              },
-            });
-          };
-
-          let geminiResponse;
-          try {
-            geminiResponse = await callGeminiModel(GEMINI_PRIMARY_MODEL);
-          } catch (primaryErr: any) {
-            logEvent('warn', 'gemini_primary_fallback', {
-              requestId,
-              primaryModel: GEMINI_PRIMARY_MODEL,
-              fallbackModel: GEMINI_FALLBACK_MODEL,
-              reason: primaryErr?.message || 'primary_failed',
-            });
-            geminiResponse = await callGeminiModel(GEMINI_FALLBACK_MODEL);
-          }
-
-          const text = geminiResponse.text || '';
-          if (text.trim()) {
-            return res.json({ text });
-          }
-        } catch (geminiErr: any) {
-          logEvent('warn', 'gemini_provider_failed', {
-            requestId,
-            reason: geminiErr?.message || 'gemini_failed',
-          });
-          if (!groqKey) {
-            return res.status(502).json({
-              code: 'AI_PROVIDER_ERROR',
-              error: 'AI service could not complete this request right now.',
-              requestId,
-            });
-          }
+      for (const attempt of plan) {
+        if (requestAbortController.signal.aborted) break;
+        if (failedAuthProviders.has(attempt.provider)) continue;
+        if (isProviderKeyCoolingDown(attempt.provider, attempt.apiKey)) {
+          failedAuthProviders.add(attempt.provider);
+          continue;
         }
-      }
 
-      // 2. Fallback: Groq / Llama (when configured)
-      if (!groqKey) {
-        return res.status(503).json({
-          code: 'AI_PROVIDER_UNAVAILABLE',
-          error: 'No fallback AI provider is configured.',
-          requestId,
-        });
-      }
-
-      const groqMessages: Array<{ role: string; content: unknown }> = [
-        {
-          role: 'system',
-          content: systemInstruction,
-        },
-        ...history.map((m) => ({
-          role: m.role === 'model' ? 'assistant' : 'user',
-          content: m.parts[0]?.text || '',
-        })),
-      ];
-
-      if (image) {
-        const visionMessages = [
-          ...groqMessages,
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: prompt || 'Analyze this image.' },
-              {
-                type: 'image_url',
-                image_url: { url: `data:${image.mimeType};base64,${image.base64Data}` },
+        try {
+          const upstreamResp = await fetchWithTimeout(
+            attempt.endpoint,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${attempt.apiKey}`,
+                ...attempt.headers,
               },
-            ],
-          },
-        ];
-
-        const visionResp = await fetchWithTimeout(
-          'https://api.groq.com/openai/v1/chat/completions',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${groqKey}`,
+              body: JSON.stringify({
+                model: attempt.model,
+                messages,
+                temperature: modeConfig.temperature,
+                max_tokens: modeConfig.maxTokens,
+              }),
             },
-            body: JSON.stringify({
-              model: GROQ_VISION_MODEL,
-              messages: visionMessages,
-              temperature: 0.4,
-              max_tokens: 1536,
-            }),
-          },
-          20000,
-          requestAbortController.signal
-        );
+            18000,
+            requestAbortController.signal
+          );
 
-        if (visionResp.ok) {
-          const data = (await visionResp.json()) as {
+          if (!upstreamResp.ok) {
+            if (upstreamResp.status === 401 || upstreamResp.status === 403) {
+              failedAuthProviders.add(attempt.provider);
+              markProviderKeyInvalid(attempt.provider, attempt.apiKey);
+            }
+            logEvent('warn', 'ai_provider_attempt_failed', {
+              requestId,
+              provider: attempt.provider,
+              model: attempt.model,
+              status: upstreamResp.status,
+            });
+            continue;
+          }
+
+          const data = (await upstreamResp.json()) as {
             choices?: Array<{ message?: { content?: string } }>;
           };
-          const text = data.choices?.[0]?.message?.content || '';
-          if (text.trim()) return res.json({ text });
+          const rawText = data.choices?.[0]?.message?.content || '';
+          const cleanText = stripThinkBlocks(rawText);
+          if (cleanText) {
+            return res.json({ text: cleanText });
+          }
+        } catch (attemptErr: any) {
+          if (requestAbortController.signal.aborted) {
+            throw attemptErr;
+          }
+          logEvent('warn', 'ai_provider_attempt_error', {
+            requestId,
+            provider: attempt.provider,
+            model: attempt.model,
+            reason: attemptErr?.message || 'request_failed',
+          });
         }
       }
 
-      const textMessages = [...groqMessages];
-      if (prompt) {
-        textMessages.push({ role: 'user', content: prompt });
-      }
-
-      const callGroqText = async (modelName: string) =>
-        fetchWithTimeout(
-          'https://api.groq.com/openai/v1/chat/completions',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${groqKey}`,
-            },
-            body: JSON.stringify({
-              model: modelName,
-              messages: textMessages,
-              temperature: 0.4,
-              max_tokens: 1536,
-            }),
-          },
-          20000,
-          requestAbortController.signal
-        );
-
-      let groqResp = await callGroqText(GROQ_PRIMARY_MODEL);
-      if (!groqResp.ok) {
-        logEvent('warn', 'groq_primary_fallback', {
-          requestId,
-          status: groqResp.status,
-          fallbackModel: GROQ_FALLBACK_MODEL,
+      // Automatic safety-net fallback when free-cloud keys are unconfigured or rejected
+      if (geminiSafetyKey && !requestAbortController.signal.aborted) {
+        const ai = new GoogleGenAI({
+          apiKey: geminiSafetyKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
         });
-        groqResp = await callGroqText(GROQ_FALLBACK_MODEL);
+        const input = buildGeminiInteractionInput(payload);
+
+        for (const fallbackModel of GEMINI_SAFETY_MODELS) {
+          if (requestAbortController.signal.aborted) break;
+          try {
+            const interaction = await ai.interactions.create({
+              model: fallbackModel,
+              input,
+              system_instruction: modeConfig.systemInstruction,
+              store: false,
+            });
+            const cleanText = stripThinkBlocks(interaction.output_text || '');
+            if (cleanText) {
+              return res.json({ text: cleanText });
+            }
+          } catch (fallbackErr: any) {
+            logEvent('warn', 'ai_safety_fallback_failed', {
+              requestId,
+              model: fallbackModel,
+              reason: fallbackErr?.message || 'fallback_failed',
+            });
+          }
+        }
       }
 
-      if (!groqResp.ok) {
-        return res.status(502).json({
-          code: 'AI_PROVIDER_ERROR',
-          error: 'AI provider returned an error while processing your request.',
-          requestId,
-        });
-      }
-
-      const data = (await groqResp.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      const text = data.choices?.[0]?.message?.content || '';
-      if (!text.trim()) {
-        return res.status(502).json({
-          code: 'EMPTY_AI_RESPONSE',
-          error: 'AI provider returned an empty response.',
-          requestId,
-        });
-      }
-
-      return res.json({ text });
+      return res.status(502).json({
+        code: 'AI_PROVIDER_ERROR',
+        error: 'Xyra AI is temporarily busy across providers. Please try again in a moment.',
+        requestId,
+      });
     } catch (err: any) {
       if (res.headersSent || res.writableEnded) return;
       const isTimeout = err?.message === 'AI_TIMEOUT' || err?.message === 'UPSTREAM_TIMEOUT';
@@ -589,7 +571,7 @@ async function startServer() {
     }
   });
 
-  // Streaming SSE AI Endpoint for ChatGPT-style live Xyra AI responses
+  // Streaming SSE AI Endpoint (Cerebras -> Groq -> OpenRouter with live stages & <think> filtering)
   app.post('/api/ai/stream', async (req: RequestWithContext, res: Response) => {
     const requestId = req.requestId || 'unknown';
     const ip = getClientIp(req);
@@ -625,18 +607,30 @@ async function startServer() {
       });
     }
 
-    const { prompt, mode, history, image } = validation.data;
-    const systemInstruction = getXyraSystemInstruction(mode);
-
-    const geminiKey = process.env.GEMINI_API_KEY || '';
-    const groqKey = process.env.GROQ_API_KEY || '';
-    if (!geminiKey && !groqKey) {
+    const payload = validation.data;
+    const creds = getAiProviderCredentials();
+    const geminiSafetyKey = getGeminiSafetyKey();
+    if (!creds.cerebrasKey && !creds.groqKey && !creds.openrouterKey && !geminiSafetyKey) {
       return res.status(503).json({
         code: 'AI_NOT_CONFIGURED',
         error: 'AI service credentials are not configured on the server.',
         requestId,
       });
     }
+
+    const plan = buildProviderPlan(payload, creds);
+    if (plan.length === 0 && !geminiSafetyKey) {
+      return res.status(503).json({
+        code: 'AI_VISION_UNAVAILABLE',
+        error: payload.image
+          ? 'Image analysis requires Groq or OpenRouter to be configured on the server.'
+          : 'No suitable AI provider is configured for this request.',
+        requestId,
+      });
+    }
+
+    const modeConfig = getModeGenerationConfig(payload.mode);
+    const messages = buildOpenAiMessages(payload, modeConfig.systemInstruction);
 
     res.status(200);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -648,214 +642,228 @@ async function startServer() {
     const requestAbortController = new AbortController();
     const timeoutTimer = setTimeout(() => {
       requestAbortController.abort(new Error('AI_TIMEOUT'));
-    }, 60000);
+    }, 65000);
     const onClose = () => requestAbortController.abort(new Error('CLIENT_DISCONNECTED'));
     res.on('close', onClose);
 
-    const sendEvent = (payload: Record<string, unknown>) => {
+    const sendEvent = (eventPayload: Record<string, unknown>) => {
       if (res.writableEnded || res.destroyed) return;
-      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+      res.write(`data: ${JSON.stringify(eventPayload)}\n\n`);
     };
 
     try {
       let emittedChars = 0;
+      let lastStage = '';
+      const emitStage = (stage: 'analyzing' | 'reading_image' | 'reasoning' | 'writing') => {
+        if (lastStage === stage) return;
+        lastStage = stage;
+        sendEvent({ stage });
+      };
 
-      // 1. Primary: Gemini real-time streaming via @google/genai
-      if (geminiKey) {
-        const ai = new GoogleGenAI({
-          apiKey: geminiKey,
-          httpOptions: {
-            headers: {
-              'User-Agent': 'aistudio-build',
-            },
-          },
-        });
+      emitStage(payload.image ? 'reading_image' : 'analyzing');
 
-        const buildContents = () => {
-          const items = history.map((msg) => ({
-            role: msg.role,
-            parts: msg.parts,
-          }));
+      const failedAuthProviders = new Set<AiProviderId>();
 
-          if (image) {
-            items.push({
-              role: 'user',
-              parts: [
-                {
-                  inlineData: {
-                    mimeType: image.mimeType,
-                    data: image.base64Data,
-                  },
-                } as any,
-                { text: prompt || 'Please analyze this image.' },
-              ],
-            });
-          } else if (prompt) {
-            items.push({
-              role: 'user',
-              parts: [{ text: prompt }],
-            });
-          }
-          return items;
-        };
+      for (let i = 0; i < plan.length; i += 1) {
+        const attempt = plan[i];
+        if (requestAbortController.signal.aborted) break;
+        if (failedAuthProviders.has(attempt.provider)) continue;
+        if (isProviderKeyCoolingDown(attempt.provider, attempt.apiKey)) {
+          failedAuthProviders.add(attempt.provider);
+          continue;
+        }
 
-        const streamGeminiModel = async (modelName: string) => {
-          if (requestAbortController.signal.aborted) {
-            throw new Error('AI_ABORTED');
-          }
-          const stream = await ai.models.generateContentStream({
-            model: modelName,
-            contents: buildContents(),
-            config: {
-              systemInstruction,
-            },
-          });
-
-          for await (const chunk of stream) {
-            if (requestAbortController.signal.aborted) break;
-            const delta = chunk.text || '';
-            if (delta) {
-              emittedChars += delta.length;
-              sendEvent({ delta });
-            }
-          }
-        };
+        if (i > 0) {
+          emitStage('reasoning');
+        }
 
         try {
-          await streamGeminiModel(GEMINI_PRIMARY_MODEL);
-        } catch (primaryErr: any) {
-          if (requestAbortController.signal.aborted) {
+          const upstreamResp = await fetchWithTimeout(
+            attempt.endpoint,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${attempt.apiKey}`,
+                ...attempt.headers,
+              },
+              body: JSON.stringify({
+                model: attempt.model,
+                messages,
+                temperature: modeConfig.temperature,
+                max_tokens: modeConfig.maxTokens,
+                stream: true,
+              }),
+            },
+            20000,
+            requestAbortController.signal
+          );
+
+          if (!upstreamResp.ok || !upstreamResp.body) {
+            if (upstreamResp.status === 401 || upstreamResp.status === 403) {
+              failedAuthProviders.add(attempt.provider);
+              markProviderKeyInvalid(attempt.provider, attempt.apiKey);
+            }
+            logEvent('warn', 'ai_stream_attempt_failed', {
+              requestId,
+              provider: attempt.provider,
+              model: attempt.model,
+              status: upstreamResp.status,
+            });
+            continue;
+          }
+
+          const reader = upstreamResp.body.getReader();
+          const decoder = new TextDecoder();
+          const thinkFilter = createThinkTagFilter();
+          let buffer = '';
+
+          while (!requestAbortController.signal.aborted) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() ?? '';
+
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line.startsWith('data:')) continue;
+              const jsonPart = line.slice(5).trim();
+              if (!jsonPart || jsonPart === '[DONE]') continue;
+
+              try {
+                const parsed = JSON.parse(jsonPart) as {
+                  choices?: Array<{
+                    delta?: { content?: string; reasoning_content?: string; reasoning?: string };
+                  }>;
+                };
+                const choiceDelta = parsed.choices?.[0]?.delta;
+                if (!choiceDelta) continue;
+
+                if (choiceDelta.reasoning_content || choiceDelta.reasoning) {
+                  if (emittedChars === 0) emitStage('reasoning');
+                }
+
+                const rawDelta = choiceDelta.content || '';
+                if (!rawDelta) continue;
+
+                const filtered = thinkFilter.push(rawDelta);
+                if (filtered.isReasoning && emittedChars === 0) {
+                  emitStage('reasoning');
+                }
+                if (filtered.visible) {
+                  if (emittedChars === 0) emitStage('writing');
+                  emittedChars += filtered.visible.length;
+                  sendEvent({ delta: filtered.visible });
+                }
+              } catch {
+                // ignore partial SSE JSON
+              }
+            }
+          }
+
+          const flushed = thinkFilter.flush();
+          if (flushed && !requestAbortController.signal.aborted) {
+            if (emittedChars === 0) emitStage('writing');
+            emittedChars += flushed.length;
+            sendEvent({ delta: flushed });
+          }
+
+          if (emittedChars > 0) {
+            sendEvent({ done: true });
             return res.end();
           }
-          if (emittedChars === 0) {
-            logEvent('warn', 'gemini_stream_primary_fallback', {
-              requestId,
-              primaryModel: GEMINI_PRIMARY_MODEL,
-              fallbackModel: GEMINI_FALLBACK_MODEL,
-              reason: primaryErr?.message || 'primary_stream_failed',
-            });
-            try {
-              await streamGeminiModel(GEMINI_FALLBACK_MODEL);
-            } catch (fallbackErr: any) {
-              logEvent('warn', 'gemini_stream_provider_failed', {
-                requestId,
-                reason: fallbackErr?.message || 'fallback_stream_failed',
-              });
-            }
+
+          logEvent('warn', 'ai_stream_empty_attempt', {
+            requestId,
+            provider: attempt.provider,
+            model: attempt.model,
+          });
+        } catch (attemptErr: any) {
+          if (requestAbortController.signal.aborted) {
+            throw attemptErr;
           }
-        }
-
-        if (requestAbortController.signal.aborted) {
-          return res.end();
-        }
-
-        if (emittedChars > 0) {
-          sendEvent({ done: true });
-          return res.end();
+          if (emittedChars > 0) {
+            sendEvent({ done: true });
+            return res.end();
+          }
+          logEvent('warn', 'ai_stream_attempt_error', {
+            requestId,
+            provider: attempt.provider,
+            model: attempt.model,
+            reason: attemptErr?.message || 'stream_failed',
+          });
         }
       }
 
-      // 2. Fallback: Groq streaming when Gemini could not emit output
-      if (!groqKey) {
-        sendEvent({ error: 'AI service could not complete this request right now.' });
-        return res.end();
-      }
-
-      const groqMessages: Array<{ role: string; content: unknown }> = [
-        { role: 'system', content: systemInstruction },
-        ...history.map((m) => ({
-          role: m.role === 'model' ? 'assistant' : 'user',
-          content: m.parts[0]?.text || '',
-        })),
-      ];
-
-      let groqModel = GROQ_PRIMARY_MODEL;
-      if (image) {
-        groqModel = GROQ_VISION_MODEL;
-        groqMessages.push({
-          role: 'user',
-          content: [
-            { type: 'text', text: prompt || 'Analyze this image.' },
-            {
-              type: 'image_url',
-              image_url: { url: `data:${image.mimeType};base64,${image.base64Data}` },
-            },
-          ],
+      // Automatic safety-net fallback when free-cloud keys are unconfigured or rejected
+      if (emittedChars === 0 && geminiSafetyKey && !requestAbortController.signal.aborted) {
+        emitStage('reasoning');
+        const ai = new GoogleGenAI({
+          apiKey: geminiSafetyKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
         });
-      } else if (prompt) {
-        groqMessages.push({ role: 'user', content: prompt });
-      }
+        const input = buildGeminiInteractionInput(payload);
 
-      const callGroqStream = (modelName: string) =>
-        fetchWithTimeout(
-          'https://api.groq.com/openai/v1/chat/completions',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${groqKey}`,
-            },
-            body: JSON.stringify({
-              model: modelName,
-              messages: groqMessages,
-              temperature: 0.4,
-              max_tokens: 2048,
-              stream: true,
-            }),
-          },
-          40000,
-          requestAbortController.signal
-        );
-
-      let groqResp = await callGroqStream(groqModel);
-      if (!groqResp.ok && !image) {
-        groqResp = await callGroqStream(GROQ_FALLBACK_MODEL);
-      }
-
-      if (!groqResp.ok || !groqResp.body) {
-        sendEvent({ error: 'AI provider returned an error while streaming.' });
-        return res.end();
-      }
-
-      const reader = groqResp.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (!requestAbortController.signal.aborted) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
-
-        for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line.startsWith('data:')) continue;
-          const jsonPart = line.slice(5).trim();
-          if (!jsonPart || jsonPart === '[DONE]') continue;
+        for (const fallbackModel of GEMINI_SAFETY_MODELS) {
+          if (requestAbortController.signal.aborted) break;
           try {
-            const parsed = JSON.parse(jsonPart) as {
-              choices?: Array<{ delta?: { content?: string } }>;
-            };
-            const delta = parsed.choices?.[0]?.delta?.content || '';
-            if (delta) {
-              emittedChars += delta.length;
-              sendEvent({ delta });
+            const stream = await ai.interactions.create({
+              model: fallbackModel,
+              input,
+              system_instruction: modeConfig.systemInstruction,
+              stream: true,
+              store: false,
+            });
+
+            for await (const event of stream) {
+              if (requestAbortController.signal.aborted) break;
+              if (event.event_type === 'step.delta') {
+                if (
+                  (event.delta?.type === 'thought_summary' ||
+                    event.delta?.type === 'thought_signature') &&
+                  emittedChars === 0
+                ) {
+                  emitStage('reasoning');
+                } else if (event.delta?.type === 'text' && event.delta.text) {
+                  if (emittedChars === 0) emitStage('writing');
+                  emittedChars += event.delta.text.length;
+                  sendEvent({ delta: event.delta.text });
+                }
+              }
             }
-          } catch {
-            // ignore partial SSE JSON
+
+            if (emittedChars > 0) {
+              sendEvent({ done: true });
+              return res.end();
+            }
+          } catch (fallbackErr: any) {
+            if (requestAbortController.signal.aborted) break;
+            if (emittedChars > 0) {
+              sendEvent({ done: true });
+              return res.end();
+            }
+            logEvent('warn', 'ai_stream_safety_fallback_failed', {
+              requestId,
+              model: fallbackModel,
+              reason: fallbackErr?.message || 'fallback_stream_failed',
+            });
           }
         }
       }
 
-      if (emittedChars > 0) {
-        sendEvent({ done: true });
-      } else if (!requestAbortController.signal.aborted) {
-        sendEvent({ error: 'AI provider returned an empty response.' });
+      if (!requestAbortController.signal.aborted) {
+        sendEvent({
+          error: 'Xyra AI is temporarily busy right now. Please try again in a few seconds.',
+        });
       }
       return res.end();
     } catch (err: any) {
-      if (requestAbortController.signal.aborted && err?.message !== 'AI_TIMEOUT' && err?.message !== 'UPSTREAM_TIMEOUT') {
+      if (
+        requestAbortController.signal.aborted &&
+        err?.message !== 'AI_TIMEOUT' &&
+        err?.message !== 'UPSTREAM_TIMEOUT'
+      ) {
         if (!res.writableEnded) res.end();
         return;
       }

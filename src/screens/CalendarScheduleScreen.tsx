@@ -42,8 +42,8 @@ interface CalendarScheduleScreenProps {
 }
 
 const VIEW_MODES: { id: CalendarViewMode; label: string }[] = [
-  { id: 'month', label: 'Month' },
   { id: 'week', label: 'Week' },
+  { id: 'month', label: 'Month' },
   { id: 'agenda', label: 'Agenda' },
 ];
 
@@ -68,7 +68,7 @@ export function CalendarScheduleScreen({ onBack }: CalendarScheduleScreenProps) 
     toggleEventCompletion,
   } = useAcademicCalendar();
 
-  const [viewMode, setViewMode] = useState<CalendarViewMode>('month');
+  const [viewMode, setViewMode] = useState<CalendarViewMode>('week');
   const [categoryFilter, setCategoryFilter] = useState<CalendarEventType | 'all'>('all');
   const [showLegend, setShowLegend] = useState<boolean>(true);
   const [monthDirection, setMonthDirection] = useState<number>(0);
@@ -364,33 +364,37 @@ export function CalendarScheduleScreen({ onBack }: CalendarScheduleScreenProps) 
               transition={{ duration: 0.18 }}
               className="space-y-4"
             >
-              {/* Week Strip Navigation Card */}
-              <div className="ax-card rounded-[22px] p-4 space-y-3.5">
-                <div className="flex items-center justify-between gap-2">
+              {/* Brand-Blue Week Strip Navigation Card */}
+              <div className="ax-hero-blue rounded-[22px] p-4 space-y-3.5 text-white relative overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-[#22D3EE]/20 blur-2xl"
+                />
+                <div className="relative z-10 flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={handlePrevWeek}
                     aria-label="Previous week"
-                    className="w-8 h-8 rounded-[10px] bg-[#F1F5FF] dark:bg-[#162342] text-[#334155] dark:text-slate-200 flex items-center justify-center active:scale-90 transition-transform shrink-0"
+                    className="w-8 h-8 rounded-[10px] bg-white/14 hover:bg-white/24 border border-white/20 text-white flex items-center justify-center active:scale-90 transition-all shrink-0"
                   >
                     <ChevronLeft size={16} strokeWidth={2.4} />
                   </button>
-                  <div className="flex items-center gap-1.5 text-[13px] font-extrabold text-[#0F172A] dark:text-white truncate">
-                    <CalendarRange size={14} className="text-[#1A64F0] dark:text-[#60A5FA] shrink-0" />
+                  <div className="flex items-center gap-1.5 text-[13px] font-extrabold text-white truncate">
+                    <CalendarRange size={14} className="text-[#A5F3FC] shrink-0" />
                     <span className="truncate">{weekRangeLabel}</span>
                   </div>
                   <button
                     type="button"
                     onClick={handleNextWeek}
                     aria-label="Next week"
-                    className="w-8 h-8 rounded-[10px] bg-[#F1F5FF] dark:bg-[#162342] text-[#334155] dark:text-slate-200 flex items-center justify-center active:scale-90 transition-transform shrink-0"
+                    className="w-8 h-8 rounded-[10px] bg-white/14 hover:bg-white/24 border border-white/20 text-white flex items-center justify-center active:scale-90 transition-all shrink-0"
                   >
                     <ChevronRight size={16} strokeWidth={2.4} />
                   </button>
                 </div>
 
                 {/* 7-Day Interactive Week Strip */}
-                <div className="grid grid-cols-7 gap-1">
+                <div className="relative z-10 grid grid-cols-7 gap-1">
                   {weekCells.map((cell) => {
                     const isSelected = cell.dateStr === selectedDate;
                     const dayEvts = weekEventsByDate.get(cell.dateStr) || [];
@@ -403,7 +407,7 @@ export function CalendarScheduleScreen({ onBack }: CalendarScheduleScreenProps) 
                         key={cell.dateStr}
                         type="button"
                         onClick={() => setSelectedDate(cell.dateStr)}
-                        className="relative py-2.5 rounded-[14px] flex flex-col items-center justify-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A64F0]"
+                        className="relative py-2.5 rounded-[14px] flex flex-col items-center justify-center gap-1 hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                       >
                         {isSelected && (
                           <motion.span
@@ -413,17 +417,19 @@ export function CalendarScheduleScreen({ onBack }: CalendarScheduleScreenProps) 
                                 ? { duration: 0 }
                                 : { type: 'spring', stiffness: 460, damping: 32 }
                             }
-                            className="absolute inset-0 rounded-[14px] bg-gradient-to-b from-[#2B7BFF] to-[#1A64F0] shadow-[0_6px_14px_-4px_rgba(26,100,240,0.48)]"
+                            className="absolute inset-0 rounded-[14px] bg-white shadow-[0_8px_18px_-4px_rgba(11,22,65,0.45)]"
                           />
                         )}
                         {!isSelected && cell.isToday && (
-                          <span className="absolute inset-0 rounded-[14px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 ring-1.5 ring-[#1A64F0]/40" />
+                          <span className="absolute inset-0 rounded-[14px] bg-white/16 ring-1.5 ring-[#22D3EE]/85" />
                         )}
                         <span
                           className={`relative z-10 text-[10.5px] font-bold ${
                             isSelected
-                              ? 'text-white/90'
-                              : 'text-[#64748B] dark:text-slate-400'
+                              ? 'text-[#1D4ED8]'
+                              : cell.isToday
+                              ? 'text-[#A5F3FC]'
+                              : 'text-white/75'
                           }`}
                         >
                           {cell.weekdayShort}
@@ -431,10 +437,10 @@ export function CalendarScheduleScreen({ onBack }: CalendarScheduleScreenProps) 
                         <span
                           className={`relative z-10 text-[14px] font-extrabold font-mono tabular-nums ${
                             isSelected
-                              ? 'text-white'
+                              ? 'text-[#0B1E5B]'
                               : cell.isToday
-                              ? 'text-[#1A64F0] dark:text-[#93C5FD]'
-                              : 'text-[#0F172A] dark:text-white'
+                              ? 'text-[#A5F3FC]'
+                              : 'text-white'
                           }`}
                         >
                           {cell.day}
@@ -444,7 +450,11 @@ export function CalendarScheduleScreen({ onBack }: CalendarScheduleScreenProps) 
                             <span
                               key={cat}
                               className={`w-[4.5px] h-[4.5px] rounded-full ${
-                                isSelected ? 'bg-white' : EVENT_CATEGORY_META[cat].dotClass
+                                isSelected
+                                  ? EVENT_CATEGORY_META[cat].dotClass
+                                  : cat === 'class'
+                                  ? 'bg-[#38BDF8] ring-1 ring-white/55'
+                                  : `${EVENT_CATEGORY_META[cat].dotClass} ring-1 ring-white/55`
                               }`}
                             />
                           ))}

@@ -31,7 +31,6 @@ import type {
   ClubAnnouncementReactions,
   ClubApplication,
   ClubApplicationStatus,
-  ClubCommitteeMember,
   ClubEvent,
   ClubEventCategory,
   ClubGalleryPhoto,

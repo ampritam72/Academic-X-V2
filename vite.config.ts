@@ -1,11 +1,10 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig, loadEnv} from 'vite';
+import {defineConfig} from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(({mode}) => {
-  const env = loadEnv(mode, '.', '');
+export default defineConfig(() => {
   return {
     plugins: [
       react(), 
@@ -24,22 +23,22 @@ export default defineConfig(({mode}) => {
           'robots.txt',
         ],
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module',
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-          globIgnores: ['**/assets/aistudio/**', '**/assets/images/banner_*.png', '**/assets/images/xyra-ai-logo.png', '**/pdf.worker.min*'],
+          globPatterns: ['**/*.{js,css,html,ico,png,webp,svg}'],
+          globIgnores: ['**/assets/aistudio/**', '**/pdf.worker.min*'],
           maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
-              urlPattern: /\/assets\/images\/.*/i,
+              urlPattern: /\/assets\/(images|aistudio)\/.*/i,
               handler: 'StaleWhileRevalidate',
               options: {
-                cacheName: 'app-images-cache-v2',
+                cacheName: 'app-images-cache-v3',
                 expiration: {
-                  maxEntries: 50,
+                  maxEntries: 60,
                   maxAgeSeconds: 60 * 60 * 24 * 30
                 },
                 cacheableResponse: {
@@ -101,8 +100,8 @@ export default defineConfig(({mode}) => {
           scope: '/',
           display: 'standalone',
           orientation: 'portrait',
-          theme_color: '#1A64F0',
-          background_color: '#0A062A',
+          theme_color: '#1854E8',
+          background_color: '#05091B',
           icons: [
             {
               src: '/pwa-192x192.png',

@@ -165,7 +165,7 @@ export function RadialGauge({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 3. TiltCard (Crisp Native Card Container — Zero 3D Wobble)                 */
+/* 3. TiltCard (Smooth Spring 3D Pointer Parallax + Hover Lift)               */
 /* -------------------------------------------------------------------------- */
 interface TiltCardProps {
   children: ReactNode;
@@ -179,10 +179,55 @@ export function TiltCard({
   children,
   className = '',
   wrapperClassName = 'w-full',
+  maxTilt = 3,
 }: TiltCardProps) {
+  const prefersReduced = useReducedMotion();
+  const [tilt, setTilt] = useState<{ rx: number; ry: number; hovered: boolean }>({
+    rx: 0,
+    ry: 0,
+    hovered: false,
+  });
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefersReduced || e.pointerType !== 'mouse') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({
+      rx: Number((-py * maxTilt * 2).toFixed(2)),
+      ry: Number((px * maxTilt * 2).toFixed(2)),
+      hovered: true,
+    });
+  };
+
+  const resetTilt = () => {
+    if (tilt.hovered || tilt.rx !== 0 || tilt.ry !== 0) {
+      setTilt({ rx: 0, ry: 0, hovered: false });
+    }
+  };
+
   return (
-    <div className={wrapperClassName}>
-      <div className={`relative ${className}`}>{children}</div>
+    <div className={`perspective-1200 ${wrapperClassName}`}>
+      <motion.div
+        onPointerMove={handlePointerMove}
+        onPointerLeave={resetTilt}
+        animate={
+          prefersReduced
+            ? undefined
+            : {
+                rotateX: tilt.rx,
+                rotateY: tilt.ry,
+                y: tilt.hovered ? -2 : 0,
+                scale: tilt.hovered ? 1.007 : 1,
+              }
+        }
+        whileTap={prefersReduced ? undefined : { scale: 0.988 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 26, mass: 0.7 }}
+        className={`relative ${className}`}
+      >
+        {children}
+      </motion.div>
     </div>
   );
 }
@@ -211,8 +256,8 @@ interface TapRippleButtonProps
 export function TapRippleButton({
   children,
   className = '',
-  whileTapScale = 0.96,
-  hoverY = -1.5,
+  whileTapScale = 0.945,
+  hoverY = -3,
   onClick,
   ...rest
 }: TapRippleButtonProps) {
@@ -229,14 +274,14 @@ export function TapRippleButton({
     setRipples((prev) => [...prev.slice(-3), { id, x, y, size }]);
     window.setTimeout(() => {
       setRipples((prev) => prev.filter((r) => r.id !== id));
-    }, 580);
+    }, 520);
   };
 
   return (
     <motion.button
-      whileHover={prefersReduced ? undefined : { y: hoverY, scale: 1.015 }}
+      whileHover={prefersReduced ? undefined : { y: hoverY, scale: 1.02 }}
       whileTap={prefersReduced ? undefined : { scale: whileTapScale }}
-      transition={{ type: 'spring', stiffness: 450, damping: 26 }}
+      transition={{ type: 'spring', stiffness: 470, damping: 22, mass: 0.72 }}
       onClick={(e) => {
         spawnRipple(e);
         onClick?.(e);
@@ -275,16 +320,16 @@ interface ClayHoverCardProps {
 export function ClayHoverCard({
   children,
   className = '',
-  hoverY = -2.5,
+  hoverY = -3.5,
   onClick,
 }: ClayHoverCardProps) {
   const prefersReduced = useReducedMotion();
   return (
     <motion.div
       onClick={onClick}
-      whileHover={prefersReduced ? undefined : { y: hoverY, scale: 1.008 }}
-      whileTap={prefersReduced ? undefined : { scale: 0.985 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+      whileHover={prefersReduced ? undefined : { y: hoverY, scale: 1.016 }}
+      whileTap={prefersReduced ? undefined : { scale: 0.965 }}
+      transition={{ type: 'spring', stiffness: 440, damping: 24 }}
       className={`clay-glass ${className}`}
     >
       {children}

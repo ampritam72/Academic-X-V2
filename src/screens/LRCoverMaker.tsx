@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, Download, Plus, Trash2, FileText, CheckCircle2, Eye } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { jsPDF } from 'jspdf';
@@ -26,6 +26,7 @@ interface IndexExperiment {
 
 export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
   const { user } = useAuth();
+  const prefersReduced = useReducedMotion();
   const [docType, setDocType] = useState<'cover' | 'index'>('cover');
   const [showPreview, setShowPreview] = useState(false);
 
@@ -354,26 +355,30 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
         {!showPreview && <PageFeatureBanner banner={PAGE_BANNERS.coverMaker} />}
         {/* Mode Switcher */}
         <div className="clay-glass p-1.5 rounded-[16px] grid grid-cols-2 gap-1.5">
-          <button
-            onClick={() => setDocType('cover')}
-            className={`py-2.5 rounded-[11px] text-xs font-bold transition-all ${
-              docType === 'cover'
-                ? 'clay-glass-blue text-white'
-                : 'text-[#475569] dark:text-slate-400'
-            }`}
-          >
-            Cover Page
-          </button>
-          <button
-            onClick={() => setDocType('index')}
-            className={`py-2.5 rounded-[11px] text-xs font-bold transition-all ${
-              docType === 'index'
-                ? 'clay-glass-blue text-white'
-                : 'text-[#475569] dark:text-slate-400'
-            }`}
-          >
-            Index Page
-          </button>
+          {(['cover', 'index'] as const).map((type) => {
+            const active = docType === type;
+            return (
+              <motion.button
+                key={type}
+                type="button"
+                whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+                onClick={() => setDocType(type)}
+                className={`relative py-2.5 rounded-[11px] text-xs font-bold transition-colors cursor-pointer ${
+                  active ? 'text-white' : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="lrDocTypePill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-[11px] clay-glass-blue"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{type === 'cover' ? 'Cover Page' : 'Index Page'}</span>
+              </motion.button>
+            );
+          })}
         </div>
 
         {showPreview ? (
@@ -457,7 +462,13 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
         ) : (
           /* Form Controls */
           <div className="space-y-4">
-            <div className="clay-glass p-5 rounded-[22px] space-y-4">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={prefersReduced ? undefined : { y: -2 }}
+              transition={{ type: 'spring', stiffness: 330, damping: 27, delay: prefersReduced ? 0 : 0.04 }}
+              className="clay-glass clay-hover p-5 rounded-[22px] space-y-4"
+            >
               <div className="flex items-center gap-2">
                 <FileText size={16} className="text-[#1A64F0]" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">
@@ -468,18 +479,20 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
               {docType === 'cover' && (
                 <div className="grid grid-cols-3 gap-2">
                   {['Lab Report', 'Assignment', 'Project Report'].map((cat) => (
-                    <button
+                    <motion.button
                       key={cat}
                       type="button"
+                      whileHover={prefersReduced ? undefined : { y: -1.5, scale: 1.02 }}
+                      whileTap={prefersReduced ? undefined : { scale: 0.96 }}
                       onClick={() => setCoverData({ ...coverData, docCategory: cat })}
-                      className={`py-2.5 px-2 rounded-[12px] text-[10px] font-bold uppercase tracking-wider border transition-all ${
+                      className={`py-2.5 px-2 rounded-[12px] text-[10px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
                         coverData.docCategory === cat
                           ? 'bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] text-white border-transparent shadow-sm'
                           : 'bg-[#EDF3FC] dark:bg-slate-800 text-[#475569] dark:text-slate-400 border-[#DCE8FA] dark:border-slate-700'
                       }`}
                     >
                       {cat}
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
               )}
@@ -536,11 +549,17 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
                   </div>
                 </>
               )}
-            </div>
+            </motion.div>
 
             {docType === 'cover' ? (
               <>
-                <div className="clay-glass p-5 rounded-[22px] space-y-3.5">
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileHover={prefersReduced ? undefined : { y: -2 }}
+                  transition={{ type: 'spring', stiffness: 330, damping: 27, delay: prefersReduced ? 0 : 0.09 }}
+                  className="clay-glass clay-hover p-5 rounded-[22px] space-y-3.5"
+                >
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">
                     Submitted To (Faculty)
                   </h3>
@@ -562,9 +581,15 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
                       className="w-full bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 rounded-[12px] p-3 text-xs font-bold text-[#0F172A] dark:text-white outline-none focus:border-[#1A64F0]"
                     />
                   </div>
-                </div>
+                </motion.div>
 
-                <div className="clay-glass p-5 rounded-[22px] space-y-3.5">
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileHover={prefersReduced ? undefined : { y: -2 }}
+                  transition={{ type: 'spring', stiffness: 330, damping: 27, delay: prefersReduced ? 0 : 0.14 }}
+                  className="clay-glass clay-hover p-5 rounded-[22px] space-y-3.5"
+                >
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">
                       Submitted By (Student)
@@ -617,10 +642,16 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
                       />
                     </div>
                   </div>
-                </div>
+                </motion.div>
               </>
             ) : (
-              <div className="clay-glass p-5 rounded-[22px] space-y-4">
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={prefersReduced ? undefined : { y: -2 }}
+                transition={{ type: 'spring', stiffness: 330, damping: 27, delay: prefersReduced ? 0 : 0.08 }}
+                className="clay-glass clay-hover p-5 rounded-[22px] space-y-4"
+              >
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">
                     Experiment List ({experiments.length})
@@ -670,19 +701,22 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
                     </div>
                   ))}
                 </div>
-              </div>
+              </motion.div>
             )}
           </div>
         )}
 
         <div className="space-y-2.5">
-          <button
+          <motion.button
+            type="button"
+            whileHover={prefersReduced ? undefined : { y: -2, scale: 1.01 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.975 }}
             onClick={handleDownloadPDF}
-            className="w-full py-4 rounded-[16px] gradient-btn text-xs uppercase tracking-wider flex items-center justify-center gap-2"
+            className="w-full py-4 rounded-[16px] gradient-btn text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
           >
             <Download size={17} />
             Download Print-Ready {docType === 'cover' ? 'Cover' : 'Index'} PDF
-          </button>
+          </motion.button>
           <SaveToDriveButton
             className="w-full"
             label={`Save ${docType === 'cover' ? 'Lab Cover' : 'Lab Index'} PDF to Google Drive`}

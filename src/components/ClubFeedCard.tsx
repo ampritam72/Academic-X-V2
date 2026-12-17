@@ -220,10 +220,12 @@ export function ClubFeedCard({
       ) : (
         <motion.article
           key={`club-feed-post-${post.id}`}
-          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={prefersReduced ? false : { opacity: 0, y: 12, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={prefersReduced ? undefined : { opacity: 0 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          whileHover={prefersReduced ? undefined : { y: -3, scale: 1.008 }}
+          whileTap={prefersReduced ? undefined : { scale: 0.988 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 28 }}
           className={`clay-glass clay-hover rounded-[20px] overflow-hidden ${className}`}
         >
           {/* Club Identity & Unboxed Post Metadata Header */}

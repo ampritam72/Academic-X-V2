@@ -9,7 +9,7 @@
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "bun test tests/securityAndServer.test.ts tests/academicMath.test.ts tests/routineParser.test.ts tests/spendingMath.test.ts tests/calendarEngine.test.ts tests/questionBank.test.ts tests/community.test.ts tests/clubSystem.test.ts tests/plannerUtils.test.ts tests/aiChatUtils.test.ts"
+    "test": "bun test tests/securityAndServer.test.ts tests/aiRouter.test.ts tests/academicMath.test.ts tests/routineParser.test.ts tests/spendingMath.test.ts tests/calendarEngine.test.ts tests/questionBank.test.ts tests/community.test.ts tests/clubSystem.test.ts tests/plannerUtils.test.ts tests/aiChatUtils.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

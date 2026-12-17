@@ -206,48 +206,59 @@ export async function persistAiTurn(params: {
   const safeTitle = (thread.title || 'New Study Chat').trim().slice(0, 160) || 'New Study Chat';
   const safePreview = derivePreviewText(thread.lastMessagePreview || '').slice(0, 220);
 
-  const batch = writeBatch(db);
-
-  if (isNewThread) {
-    batch.set(threadRef, {
-      userId,
-      title: safeTitle,
-      mode: VALID_MODES.has(thread.mode) ? thread.mode : 'general',
-      pinned: Boolean(thread.pinned),
-      lastMessagePreview: safePreview,
-      messageCount: Math.min(500, Math.max(0, Math.round(thread.messageCount))),
-      updatedEpoch: nowEpoch,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  } else {
-    batch.update(threadRef, {
-      title: safeTitle,
-      mode: VALID_MODES.has(thread.mode) ? thread.mode : 'general',
-      pinned: Boolean(thread.pinned),
-      lastMessagePreview: safePreview,
-      messageCount: Math.min(500, Math.max(0, Math.round(thread.messageCount))),
-      updatedEpoch: nowEpoch,
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  for (const oldId of removedMessageIds) {
-    if (oldId && /^[a-zA-Z0-9_-]{3,128}$/.test(oldId)) {
-      batch.delete(doc(db, 'users', userId, 'aiThreads', thread.id, 'messages', oldId));
+  const buildBatch = (createDoc: boolean) => {
+    const batch = writeBatch(db);
+    if (createDoc) {
+      batch.set(threadRef, {
+        userId,
+        title: safeTitle,
+        mode: VALID_MODES.has(thread.mode) ? thread.mode : 'general',
+        pinned: Boolean(thread.pinned),
+        lastMessagePreview: safePreview,
+        messageCount: Math.min(500, Math.max(0, Math.round(thread.messageCount))),
+        updatedEpoch: nowEpoch,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.update(threadRef, {
+        title: safeTitle,
+        mode: VALID_MODES.has(thread.mode) ? thread.mode : 'general',
+        pinned: Boolean(thread.pinned),
+        lastMessagePreview: safePreview,
+        messageCount: Math.min(500, Math.max(0, Math.round(thread.messageCount))),
+        updatedEpoch: nowEpoch,
+        updatedAt: serverTimestamp(),
+      });
     }
-  }
 
-  for (const msg of messagesToAdd) {
-    const msgRef = doc(db, 'users', userId, 'aiThreads', thread.id, 'messages', msg.id);
-    batch.set(msgRef, sanitizeMessageForWrite(userId, thread.id, msg));
-  }
+    for (const oldId of removedMessageIds) {
+      if (oldId && /^[a-zA-Z0-9_-]{3,128}$/.test(oldId)) {
+        batch.delete(doc(db, 'users', userId, 'aiThreads', thread.id, 'messages', oldId));
+      }
+    }
+
+    for (const msg of messagesToAdd) {
+      const msgRef = doc(db, 'users', userId, 'aiThreads', thread.id, 'messages', msg.id);
+      batch.set(msgRef, sanitizeMessageForWrite(userId, thread.id, msg));
+    }
+
+    return batch;
+  };
 
   await setCacheData(getAiMessagesCacheKey(userId, thread.id), allThreadMessagesForCache);
 
   try {
-    await batch.commit();
-  } catch (err) {
+    await buildBatch(isNewThread).commit();
+  } catch (err: any) {
+    if (!isNewThread && err?.code === 'not-found') {
+      try {
+        await buildBatch(true).commit();
+        return;
+      } catch (retryErr) {
+        handleFirestoreError(retryErr, 'create', `users/${userId}/aiThreads/${thread.id}`);
+      }
+    }
     handleFirestoreError(err, isNewThread ? 'create' : 'update', `users/${userId}/aiThreads/${thread.id}`);
   }
 }

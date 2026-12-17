@@ -253,8 +253,8 @@ export function AuthScreen() {
               </div>
             )}
           </div>
-          <h1 className="text-[28px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-tight">
-            Academic <span className="text-[#1A64F0]">X</span>
+          <h1 className="text-[28px] font-extrabold text-[#0B1228] dark:text-white tracking-tight leading-tight">
+            Academic <span className="bg-gradient-to-r from-[#06B6D4] via-[#1A64F0] to-[#6D28D9] bg-clip-text text-transparent">X</span>
           </h1>
           <p className="text-[#475569] dark:text-slate-400 text-[13px] font-semibold mt-0.5">
             {lang === 'EN' ? 'Varendra University – CSE' : 'বরেন্দ্র বিশ্ববিদ্যালয় – সিএসই'}

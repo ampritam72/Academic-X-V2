@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, PenLine, Download, Plus, Trash2, Briefcase, GraduationCap, Code2, RotateCcw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { jsPDF } from 'jspdf';
@@ -46,6 +47,7 @@ interface SavedResumeDraft {
 
 export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
   const { user } = useAuth();
+  const prefersReduced = useReducedMotion();
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [hasSavedDraft, setHasSavedDraft] = useState(false);
 
@@ -392,7 +394,13 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
       <div className="p-5 space-y-4">
         <PageFeatureBanner banner={PAGE_BANNERS.resume} />
         {/* Personal & Contact Info */}
-        <div className="clay-glass p-5 rounded-[22px] space-y-3">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ type: 'spring', stiffness: 330, damping: 27, delay: prefersReduced ? 0 : 0.04 }}
+          className="clay-glass clay-hover p-5 rounded-[22px] space-y-3"
+        >
           <div className="flex items-center gap-2">
             <Briefcase size={16} className="text-[#1A64F0]" />
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">Personal Header</h3>
@@ -431,22 +439,30 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
               className="bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 rounded-[12px] p-3 text-xs font-bold text-[#0F172A] dark:text-white outline-none focus:border-[#1A64F0]"
             />
           </div>
-        </div>
+        </motion.div>
 
         {/* AI Summary Section */}
-        <div className="clay-glass p-5 rounded-[22px] space-y-3">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ type: 'spring', stiffness: 330, damping: 27, delay: prefersReduced ? 0 : 0.09 }}
+          className="clay-glass clay-hover p-5 rounded-[22px] space-y-3"
+        >
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">
               Executive Summary
             </h3>
-            <button
+            <motion.button
               type="button"
+              whileHover={prefersReduced ? undefined : { y: -1.5, scale: 1.03 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.96 }}
               onClick={handleAISummary}
               disabled={isGeneratingAI}
-              className="px-3 py-1.5 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-transform"
+              className="px-3 py-1.5 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold flex items-center gap-1 cursor-pointer"
             >
               <PenLine size={12} /> {isGeneratingAI ? 'Writing...' : 'Polish Summary'}
-            </button>
+            </motion.button>
           </div>
           <textarea
             rows={3}
@@ -454,10 +470,16 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
             onChange={(e) => setProfile({ ...profile, summary: e.target.value })}
             className="w-full bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 rounded-[12px] p-3 text-xs font-medium text-[#334155] dark:text-slate-200 outline-none leading-relaxed focus:border-[#1A64F0]"
           />
-        </div>
+        </motion.div>
 
         {/* Academic & Skills */}
-        <div className="clay-glass p-5 rounded-[22px] space-y-3">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ type: 'spring', stiffness: 330, damping: 27, delay: prefersReduced ? 0 : 0.14 }}
+          className="clay-glass clay-hover p-5 rounded-[22px] space-y-3"
+        >
           <div className="flex items-center gap-2">
             <GraduationCap size={16} className="text-[#1A64F0]" />
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">Academic & Skills</h3>
@@ -486,10 +508,16 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
               className="w-full bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 rounded-[12px] p-3 text-xs font-bold text-[#0F172A] dark:text-white outline-none"
             />
           </div>
-        </div>
+        </motion.div>
 
         {/* Projects */}
-        <div className="clay-glass p-5 rounded-[22px] space-y-3.5">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ type: 'spring', stiffness: 330, damping: 27, delay: prefersReduced ? 0 : 0.19 }}
+          className="clay-glass clay-hover p-5 rounded-[22px] space-y-3.5"
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Code2 size={16} className="text-[#10B981]" />
@@ -497,19 +525,24 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
                 Projects ({projects.length})
               </h3>
             </div>
-            <button
+            <motion.button
               type="button"
+              whileHover={prefersReduced ? undefined : { y: -1.5, scale: 1.03 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.96 }}
               onClick={addProject}
-              className="px-3 py-1.5 rounded-[10px] bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold flex items-center gap-1"
+              className="px-3 py-1.5 rounded-[10px] bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
             >
               <Plus size={12} /> Add Project
-            </button>
+            </motion.button>
           </div>
 
           <div className="space-y-3">
             {projects.map((proj, idx) => (
-              <div
+              <motion.div
                 key={idx}
+                initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: prefersReduced ? 0 : Math.min(idx * 0.04, 0.2) }}
                 className="p-3.5 rounded-[14px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -525,7 +558,7 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
                   <button
                     type="button"
                     onClick={() => removeProject(idx)}
-                    className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg"
+                    className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg transition-colors"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -549,19 +582,22 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
                   placeholder="Key impact & features built..."
                   className="w-full bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-slate-700 rounded-lg px-3 py-2 text-xs text-[#475569] dark:text-slate-300 outline-none"
                 />
-              </div>
+              </motion.div>
             ))}
           </div>
-        </div>
+        </motion.div>
 
         <div className="space-y-2.5">
-          <button
+          <motion.button
+            type="button"
+            whileHover={prefersReduced ? undefined : { y: -2, scale: 1.01 }}
+            whileTap={prefersReduced ? undefined : { scale: 0.975 }}
             onClick={handleExportPDF}
-            className="w-full py-4 rounded-[16px] gradient-btn text-xs uppercase tracking-wider flex items-center justify-center gap-2"
+            className="w-full py-4 rounded-[16px] gradient-btn text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
           >
             <Download size={17} />
             Download ATS Resume PDF
-          </button>
+          </motion.button>
           <SaveToDriveButton
             className="w-full"
             label="Save Resume PDF to Google Drive"

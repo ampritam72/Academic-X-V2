@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -13,8 +14,18 @@ import {
   CloudOff,
 } from 'lucide-react';
 import { useAcademicCalendar } from '../../context/CalendarContext';
-import { formatMonthYear } from '../../utils/calendarDateUtils';
-import { MonthCalendarGrid } from './MonthCalendarGrid';
+import {
+  addDays,
+  formatLongReadableDate,
+  formatReadableDate,
+  getWeekDates,
+} from '../../utils/calendarDateUtils';
+import {
+  EVENT_CATEGORY_META,
+  EVENT_CATEGORY_ORDER,
+  type CalendarEventType,
+  type UnifiedCalendarEvent,
+} from '../../types/calendar';
 import { EventColorLegend, EventScheduleList } from './EventScheduleList';
 import { TapRippleButton } from '../InteractivePrimitives';
 import { SkeletonBone } from '../SkeletonLoaders';
@@ -23,58 +34,108 @@ interface DashboardCalendarSectionProps {
   onOpenFullCalendar: () => void;
 }
 
+const WEEK_SLIDE_VARIANTS = {
+  enter: (dir: number) => ({
+    x: dir >= 0 ? 22 : -22,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (dir: number) => ({
+    x: dir >= 0 ? -22 : 22,
+    opacity: 0,
+  }),
+};
+
 export function DashboardCalendarSection({
   onOpenFullCalendar,
 }: DashboardCalendarSectionProps) {
+  const prefersReduced = useReducedMotion();
   const {
     todayStr,
     selectedDate,
     setSelectedDate,
-    displayedYear,
-    displayedMonth,
-    goToNextMonth,
-    goToPrevMonth,
     goToToday,
     isLoading,
     isOnline,
     hasPendingSync,
     getEventsForDate,
-    getEventsForMonthGrid,
     openAddEventFlow,
     openEventDetail,
     toggleEventCompletion,
   } = useAcademicCalendar();
 
-  const [monthDirection, setMonthDirection] = useState<number>(0);
+  const [weekDirection, setWeekDirection] = useState<number>(0);
 
-  const monthEventsMap = useMemo(
-    () => getEventsForMonthGrid(displayedYear, displayedMonth, 'all'),
-    [getEventsForMonthGrid, displayedYear, displayedMonth]
+  const weekCells = useMemo(
+    () => getWeekDates(selectedDate, todayStr),
+    [selectedDate, todayStr]
   );
+
+  const weekEventsByDate = useMemo(() => {
+    const map = new Map<string, UnifiedCalendarEvent[]>();
+    for (const cell of weekCells) {
+      map.set(cell.dateStr, getEventsForDate(cell.dateStr, 'all'));
+    }
+    return map;
+  }, [weekCells, getEventsForDate]);
 
   const selectedDayEvents = useMemo(
     () => getEventsForDate(selectedDate, 'all'),
     [getEventsForDate, selectedDate]
   );
 
-  const isViewingToday = (() => {
-    const [ty, tm] = todayStr.split('-').map(Number);
-    return selectedDate === todayStr && displayedYear === ty && displayedMonth === tm;
-  })();
+  const weekKey = weekCells[0]?.dateStr || selectedDate;
 
-  const handlePrev = () => {
-    setMonthDirection(-1);
-    goToPrevMonth();
+  const weekRangeLabel =
+    weekCells.length === 7
+      ? `${formatReadableDate(weekCells[0].dateStr)
+          .replace(/^[A-Za-z]+,\s*/, '')
+          .replace(/,\s*\d{4}$/, '')} – ${formatReadableDate(weekCells[6].dateStr).replace(
+          /^[A-Za-z]+,\s*/,
+          ''
+        )}`
+      : '';
+
+  const isViewingToday = selectedDate === todayStr;
+
+  const handlePrevWeek = () => {
+    setWeekDirection(-1);
+    setSelectedDate(addDays(selectedDate, -7));
   };
 
-  const handleNext = () => {
-    setMonthDirection(1);
-    goToNextMonth();
+  const handleNextWeek = () => {
+    setWeekDirection(1);
+    setSelectedDate(addDays(selectedDate, 7));
   };
 
   const handleToday = () => {
-    setMonthDirection(0);
+    setWeekDirection(0);
     goToToday();
+  };
+
+  const handleDayKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, dateStr: string) => {
+    let nextDate: string | null = null;
+    if (e.key === 'ArrowRight') {
+      setWeekDirection(0);
+      nextDate = addDays(dateStr, 1);
+    } else if (e.key === 'ArrowLeft') {
+      setWeekDirection(0);
+      nextDate = addDays(dateStr, -1);
+    } else if (e.key === 'ArrowDown') {
+      setWeekDirection(1);
+      nextDate = addDays(dateStr, 7);
+    } else if (e.key === 'ArrowUp') {
+      setWeekDirection(-1);
+      nextDate = addDays(dateStr, -7);
+    }
+
+    if (nextDate) {
+      e.preventDefault();
+      setSelectedDate(nextDate);
+    }
   };
 
   return (
@@ -99,36 +160,42 @@ export function DashboardCalendarSection({
           className="text-[12.5px] font-extrabold text-[#1A64F0] dark:text-[#60A5FA] inline-flex items-center gap-1 hover:underline whitespace-nowrap shrink-0"
         >
           <CalendarIcon size={13} />
-          <span>Calendar</span>
+          <span>Full View</span>
           <ArrowRight size={13} />
         </button>
       </div>
 
-      {/* Complete Monthly Calendar Card (All dates 1..28/29/30/31) */}
-      <div className="ax-card rounded-[22px] p-4 space-y-3">
-        {/* Month Navigation Bar */}
-        <div className="flex items-center justify-between gap-2">
+      {/* Compact Signature Brand-Blue Week Calendar Card */}
+      <div className="ax-hero-blue clay-hover rounded-[22px] p-4 space-y-3 text-white relative overflow-hidden">
+        {/* Ambient cyan glow accent inside blue card */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-[#22D3EE]/20 blur-2xl"
+        />
+
+        {/* Week Navigation Bar */}
+        <div className="relative z-10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"
-              onClick={handlePrev}
-              aria-label="Previous month"
-              className="w-8 h-8 rounded-[10px] bg-[#F1F5FF] dark:bg-[#162342] text-[#334155] dark:text-slate-200 flex items-center justify-center active:scale-90 transition-transform shrink-0"
+              onClick={handlePrevWeek}
+              aria-label="Previous week"
+              className="w-8 h-8 rounded-[10px] bg-white/14 hover:bg-white/24 border border-white/20 text-white flex items-center justify-center active:scale-90 transition-all shrink-0 cursor-pointer"
             >
               <ChevronLeft size={16} strokeWidth={2.4} />
             </button>
             <button
               type="button"
               onClick={onOpenFullCalendar}
-              className="px-1.5 text-[14.5px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate hover:text-[#1A64F0] dark:hover:text-[#60A5FA] transition-colors"
+              className="px-1.5 text-[14px] font-extrabold text-white tracking-tight truncate hover:text-[#A5F3FC] transition-colors cursor-pointer"
             >
-              {formatMonthYear(displayedYear, displayedMonth)}
+              {weekRangeLabel}
             </button>
             <button
               type="button"
-              onClick={handleNext}
-              aria-label="Next month"
-              className="w-8 h-8 rounded-[10px] bg-[#F1F5FF] dark:bg-[#162342] text-[#334155] dark:text-slate-200 flex items-center justify-center active:scale-90 transition-transform shrink-0"
+              onClick={handleNextWeek}
+              aria-label="Next week"
+              className="w-8 h-8 rounded-[10px] bg-white/14 hover:bg-white/24 border border-white/20 text-white flex items-center justify-center active:scale-90 transition-all shrink-0 cursor-pointer"
             >
               <ChevronRight size={16} strokeWidth={2.4} />
             </button>
@@ -139,7 +206,7 @@ export function DashboardCalendarSection({
               <button
                 type="button"
                 onClick={handleToday}
-                className="px-2.5 h-8 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#93C5FD] text-[11px] font-extrabold active:scale-95 transition-transform"
+                className="px-2.5 h-8 rounded-[10px] bg-white/16 hover:bg-white/26 border border-white/25 text-white text-[11px] font-extrabold active:scale-95 transition-all cursor-pointer"
               >
                 Today
               </button>
@@ -148,51 +215,154 @@ export function DashboardCalendarSection({
               type="button"
               onClick={() => openAddEventFlow(selectedDate)}
               aria-label="Add schedule event"
-              className="px-2.5 h-8 rounded-[10px] gradient-btn text-[11px] font-extrabold inline-flex items-center gap-1"
+              className="px-2.5 h-8 rounded-[10px] bg-white text-[#1A64F0] shadow-[0_6px_14px_-4px_rgba(11,22,65,0.4)] text-[11px] font-extrabold inline-flex items-center gap-1"
             >
-              <Plus size={13} strokeWidth={2.6} />
+              <Plus size={13} strokeWidth={2.8} />
               <span>Add</span>
             </TapRippleButton>
           </div>
         </div>
 
-        {/* Full Monthly 7-Column Date Grid */}
-        {isLoading && monthEventsMap.size === 0 ? (
-          <div className="space-y-2 py-2">
-            {[0, 1, 2, 3, 4].map((row) => (
-              <div key={row} className="grid grid-cols-7 gap-1.5">
-                {[0, 1, 2, 3, 4, 5, 6].map((col) => (
-                  <div key={col}>
-                    <SkeletonBone className="h-9 rounded-[12px]" />
-                  </div>
-                ))}
+        {/* Compact 7-Day Interactive Week Strip */}
+        {isLoading && weekEventsByDate.size === 0 ? (
+          <div className="relative z-10 grid grid-cols-7 gap-1.5 py-1">
+            {[0, 1, 2, 3, 4, 5, 6].map((col) => (
+              <div key={col}>
+                <SkeletonBone className="h-[60px] rounded-[14px] bg-white/18" />
               </div>
             ))}
           </div>
         ) : (
-          <MonthCalendarGrid
-            year={displayedYear}
-            month={displayedMonth}
-            selectedDate={selectedDate}
-            todayStr={todayStr}
-            eventsByDate={monthEventsMap}
-            onSelectDate={(d) => {
-              setMonthDirection(0);
-              setSelectedDate(d);
-            }}
-            direction={monthDirection}
-            layoutGroupId="dashboard-cal"
-            compact
-          />
+          <div role="grid" aria-label="Weekly academic calendar" className="relative z-10 overflow-hidden select-none">
+            <AnimatePresence mode="wait" initial={false} custom={weekDirection}>
+              <motion.div
+                key={weekKey}
+                custom={weekDirection}
+                variants={prefersReduced ? undefined : WEEK_SLIDE_VARIANTS}
+                initial={prefersReduced ? false : 'enter'}
+                animate="center"
+                exit={prefersReduced ? undefined : 'exit'}
+                transition={
+                  prefersReduced
+                    ? { duration: 0.01 }
+                    : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
+                }
+                role="row"
+                className="grid grid-cols-7 gap-1"
+              >
+                {weekCells.map((cell) => {
+                  const isSelected = cell.dateStr === selectedDate;
+                  const dayEvents = weekEventsByDate.get(cell.dateStr) || [];
+
+                  const distinctTypes: CalendarEventType[] = [];
+                  for (const cat of EVENT_CATEGORY_ORDER) {
+                    if (dayEvents.some((ev) => ev.type === cat)) {
+                      distinctTypes.push(cat);
+                    }
+                  }
+
+                  const visibleDots = distinctTypes.slice(0, 3);
+                  const ariaSummary = `${formatLongReadableDate(cell.dateStr)}${
+                    cell.isToday ? ', Today' : ''
+                  }${
+                    dayEvents.length > 0
+                      ? `, ${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'}`
+                      : ', no events'
+                  }`;
+
+                  return (
+                    <div
+                      key={cell.dateStr}
+                      role="gridcell"
+                      aria-selected={isSelected}
+                      className="flex items-center justify-center"
+                    >
+                      <motion.button
+                        type="button"
+                        whileTap={prefersReduced ? undefined : { scale: 0.92 }}
+                        onClick={() => {
+                          setWeekDirection(0);
+                          setSelectedDate(cell.dateStr);
+                        }}
+                        onKeyDown={(e) => handleDayKeyDown(e, cell.dateStr)}
+                        aria-label={ariaSummary}
+                        className="relative w-full py-2.5 rounded-[14px] flex flex-col items-center justify-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer hover:bg-white/10 transition-colors"
+                      >
+                        {isSelected && (
+                          <motion.span
+                            layoutId="dashboard-week-selected-day"
+                            transition={
+                              prefersReduced
+                                ? { duration: 0 }
+                                : { type: 'spring', stiffness: 460, damping: 32 }
+                            }
+                            className="absolute inset-0 rounded-[14px] bg-white shadow-[0_8px_18px_-4px_rgba(11,22,65,0.45)]"
+                          />
+                        )}
+                        {!isSelected && cell.isToday && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-[14px] bg-white/16 ring-1.5 ring-[#22D3EE]/85"
+                          />
+                        )}
+
+                        <span
+                          className={`relative z-10 text-[10.5px] font-bold ${
+                            isSelected
+                              ? 'text-[#1D4ED8]'
+                              : cell.isToday
+                              ? 'text-[#A5F3FC]'
+                              : 'text-white/75'
+                          }`}
+                        >
+                          {cell.weekdayShort}
+                        </span>
+
+                        <span
+                          className={`relative z-10 text-[14.5px] leading-none font-extrabold font-mono tabular-nums ${
+                            isSelected
+                              ? 'text-[#0B1E5B]'
+                              : cell.isToday
+                              ? 'text-[#A5F3FC]'
+                              : 'text-white'
+                          }`}
+                        >
+                          {cell.day}
+                        </span>
+
+                        <span
+                          aria-hidden="true"
+                          className="relative z-10 flex items-center justify-center gap-[3px] h-[6px]"
+                        >
+                          {visibleDots.map((cat) => (
+                            <span
+                              key={cat}
+                              className={`w-[5px] h-[5px] rounded-full ${
+                                isSelected
+                                  ? EVENT_CATEGORY_META[cat].dotClass
+                                  : cat === 'class'
+                                  ? 'bg-[#38BDF8] ring-1 ring-white/55'
+                                  : `${EVENT_CATEGORY_META[cat].dotClass} ring-1 ring-white/55`
+                              }`}
+                            />
+                          ))}
+                        </span>
+                      </motion.button>
+                    </div>
+                  );
+                })}
+              </motion.div>
+            </AnimatePresence>
+          </div>
         )}
 
         {/* Compact Event Color Legend Footer */}
-        <div className="pt-2.5 border-t border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-between gap-2">
-          <EventColorLegend compact />
+        <div className="relative z-10 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2">
+          <EventColorLegend compact onDark />
         </div>
       </div>
 
-      {/* Selected-Date Schedule (Merged Today's Timeline + Dynamic Date Schedule) */}
+      {/* Selected-Date Schedule */}
       <EventScheduleList
         dateStr={selectedDate}
         todayStr={todayStr}

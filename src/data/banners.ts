@@ -24,7 +24,7 @@ export interface FeatureBannerConfig {
 export const DASHBOARD_BANNERS: FeatureBannerConfig[] = [
   {
     id: 'welcome-academic-x',
-    imageSrc: '/assets/images/banner_welcome.png',
+    imageSrc: '/assets/images/banner_welcome.webp',
     imageAlt: 'Welcome to Academic X — Plan smarter. Study better. Achieve more.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -33,7 +33,7 @@ export const DASHBOARD_BANNERS: FeatureBannerConfig[] = [
   },
   {
     id: 'future-starts-today',
-    imageSrc: '/assets/images/banner_future.png',
+    imageSrc: '/assets/images/banner_future.webp',
     imageAlt: 'Your Future Starts Today — Small steps. Consistent effort. Big results.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -42,7 +42,7 @@ export const DASHBOARD_BANNERS: FeatureBannerConfig[] = [
   },
   {
     id: 'question-bank-slide',
-    imageSrc: '/assets/images/banner_dashboard_qbank.png',
+    imageSrc: '/assets/images/banner_dashboard_qbank.webp',
     imageAlt: 'CSE Exam Question Bank — 1st–8th Sem · Spring & Summer · Mid & Final.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -51,7 +51,7 @@ export const DASHBOARD_BANNERS: FeatureBannerConfig[] = [
   },
   {
     id: 'campus-clubs-slide',
-    imageSrc: '/assets/images/banner_dashboard_clubs.png',
+    imageSrc: '/assets/images/banner_dashboard_clubs.webp',
     imageAlt: 'Campus Clubs & Tech Events — Contests, workshops & student chapters.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -80,7 +80,7 @@ export type PageBannerKey =
 export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   tools: {
     id: 'page-tools',
-    imageSrc: '/assets/images/banner_tools.png',
+    imageSrc: '/assets/images/banner_tools.webp',
     imageAlt: 'Academic X Study Toolkit — Routine, CGPA, spending & smart utilities.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -88,7 +88,7 @@ export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   },
   resources: {
     id: 'page-resources',
-    imageSrc: '/assets/images/banner_resources.png',
+    imageSrc: '/assets/images/banner_resources.webp',
     imageAlt: 'Slides & Past Question Bank — 1st–8th Sem · Spring & Summer archive.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -96,7 +96,7 @@ export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   },
   clubs: {
     id: 'page-clubs',
-    imageSrc: '/assets/images/banner_clubs.png',
+    imageSrc: '/assets/images/banner_clubs.webp',
     imageAlt: 'CSE Clubs & Campus Life — Join chapters, coding contests & seminars.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -104,7 +104,7 @@ export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   },
   notices: {
     id: 'page-notices',
-    imageSrc: '/assets/images/banner_notices.png',
+    imageSrc: '/assets/images/banner_notices.webp',
     imageAlt: 'Department Notice Board — Official alerts, CT schedules & deadlines.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -112,7 +112,7 @@ export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   },
   smartStudy: {
     id: 'page-smart-study',
-    imageSrc: '/assets/images/banner_smart_study.png',
+    imageSrc: '/assets/images/banner_smart_study.webp',
     imageAlt: 'Smart Study Power Suite — Turn slides into notes, quizzes & viva prep.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -120,7 +120,7 @@ export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   },
   syllabus: {
     id: 'page-syllabus',
-    imageSrc: '/assets/images/banner_syllabus.png',
+    imageSrc: '/assets/images/banner_syllabus.webp',
     imageAlt: '1st–8th Sem CSE Roadmap — Complete credit distribution & course focus.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -128,7 +128,7 @@ export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   },
   directory: {
     id: 'page-directory',
-    imageSrc: '/assets/images/banner_directory.png',
+    imageSrc: '/assets/images/banner_directory.webp',
     imageAlt: 'Faculty & Campus Directory — Advisors, department offices & quick contacts.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -136,7 +136,7 @@ export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   },
   coverMaker: {
     id: 'page-cover-maker',
-    imageSrc: '/assets/images/banner_cover_maker.png',
+    imageSrc: '/assets/images/banner_cover_maker.webp',
     imageAlt: 'Instant Lab Cover Maker — Generate print-ready university covers fast.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -144,7 +144,7 @@ export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   },
   resume: {
     id: 'page-resume',
-    imageSrc: '/assets/images/banner_resume.png',
+    imageSrc: '/assets/images/banner_resume.webp',
     imageAlt: 'Build Your Tech Resume — Craft clean ATS-ready CVs for internships.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -152,7 +152,7 @@ export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   },
   studentsCorner: {
     id: 'page-students-corner',
-    imageSrc: '/assets/images/banner_students_corner.jpg',
+    imageSrc: '/assets/images/banner_students_corner.webp',
     imageAlt: 'Students Corner Feed — Help, lost & found, inquiries & campus tips.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -160,7 +160,7 @@ export const PAGE_BANNERS: Record<PageBannerKey, FeatureBannerConfig> = {
   },
   jobCorner: {
     id: 'page-job-corner',
-    imageSrc: '/assets/images/banner_job_corner.jpg',
+    imageSrc: '/assets/images/banner_job_corner.webp',
     imageAlt: 'Job & Hiring Career Corner — Verified internships, tech roles & direct apply.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',

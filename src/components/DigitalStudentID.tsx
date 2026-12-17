@@ -87,15 +87,7 @@ export function DigitalStudentID({ user, attendancePct, onEdit }: DigitalStudent
           }`}
         >
           <TiltCard maxTilt={4}>
-            <div
-              className="rounded-[22px] p-5 text-white relative overflow-hidden border border-white/15"
-              style={{
-                background:
-                  'linear-gradient(145deg, #1E6BF5 0%, #1A64F0 52%, #1140A8 100%)',
-                boxShadow:
-                  '0 12px 28px -10px rgba(26, 100, 240, 0.42)',
-              }}
-            >
+            <div className="rounded-[22px] p-5 ax-hero-blue text-white relative overflow-hidden">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 220 90"
@@ -225,12 +217,12 @@ export function DigitalStudentID({ user, attendancePct, onEdit }: DigitalStudent
           }`}
         >
           <div
-            className="rounded-[24px] p-5 text-white relative overflow-hidden h-full flex flex-col justify-between border border-white/15"
+            className="rounded-[24px] p-5 text-white relative overflow-hidden h-full flex flex-col justify-between border border-white/18"
             style={{
               background:
-                'linear-gradient(135deg, #246BFD 0%, #1549C8 55%, #0D2A78 100%)',
+                'linear-gradient(135deg, #0D2266 0%, #1956EB 52%, #3D38D0 100%)',
               boxShadow:
-                '0 18px 36px -12px rgba(26, 100, 240, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25)',
+                '0 18px 36px -12px rgba(23, 73, 201, 0.46), inset 0 1px 1px rgba(255, 255, 255, 0.22)',
             }}
           >
             <div className="relative z-10 flex items-center justify-between mb-2">

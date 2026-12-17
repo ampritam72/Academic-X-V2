@@ -5,7 +5,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { FeatureBannerConfig } from '../data/banners';
 import { useBanners } from '../context/BannerContext';
 
@@ -13,6 +12,7 @@ interface DashboardBannerCarouselProps {
   onNavigate: (path: string) => void;
   items?: FeatureBannerConfig[];
   autoPlayMs?: number;
+  compact?: boolean;
 }
 
 const SWIPE_THRESHOLD = 45;
@@ -20,7 +20,8 @@ const SWIPE_THRESHOLD = 45;
 export function DashboardBannerCarousel({
   onNavigate,
   items,
-  autoPlayMs = 2200,
+  autoPlayMs = 3800,
+  compact = false,
 }: DashboardBannerCarouselProps) {
   const { dashboardBanners } = useBanners();
   const resolvedItems = items && items.length > 0 ? items : dashboardBanners;
@@ -105,9 +106,16 @@ export function DashboardBannerCarousel({
       onBlurCapture={() => setIsPaused(false)}
       className="select-none"
     >
-      <div
-        className={`relative rounded-[22px] overflow-hidden border border-[#C6DAFC]/80 dark:border-[#243B6A]/85 bg-[#061332] shadow-[0_14px_34px_-12px_rgba(10,25,64,0.36)] dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.68)] ${
-          current.aspectRatio === '2/1' ? 'aspect-[2/1]' : 'aspect-[16/9]'
+      <motion.div
+        whileHover={prefersReduced ? undefined : { y: -2.5, scale: 1.008 }}
+        whileTap={prefersReduced ? undefined : { scale: 0.988 }}
+        transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+        className={`group relative rounded-[22px] overflow-hidden border border-[#22D3EE]/35 dark:border-[#38BDF8]/30 bg-[#060B28] ax-banner-card ${
+          compact
+            ? 'aspect-[2.15/1]'
+            : current.aspectRatio === '2/1'
+            ? 'aspect-[2/1]'
+            : 'aspect-[16/9]'
         }`}
       >
         <AnimatePresence initial={false} custom={direction} mode="popLayout">
@@ -168,14 +176,18 @@ export function DashboardBannerCarousel({
               <img
                 src={current.imageSrc}
                 alt={current.imageAlt}
+                decoding="async"
                 referrerPolicy="no-referrer"
                 draggable={false}
                 onError={() =>
                   setFailedImages((prev) => ({ ...prev, [current.id]: true }))
                 }
-                className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+                className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-transform duration-500 ease-out group-hover:scale-[1.03]"
               />
             )}
+
+            {/* Periodic specular glaze sweep across carousel banner */}
+            {!prefersReduced && <div aria-hidden="true" className="ax-banner-glaze" />}
 
             {/* Inner crisp glass rim */}
             <div
@@ -215,35 +227,7 @@ export function DashboardBannerCarousel({
             )}
           </motion.div>
         </AnimatePresence>
-
-        {/* Subtle desktop/tablet arrow controls */}
-        {count > 1 && (
-          <div className="hidden sm:flex items-center gap-1 absolute bottom-2.5 right-2.5 z-20">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handlePrev();
-              }}
-              aria-label="Previous banner"
-              className="w-10 h-10 rounded-full bg-[#061332]/55 hover:bg-[#061332]/82 backdrop-blur-sm border border-white/15 text-white flex items-center justify-center transition-colors"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleNext();
-              }}
-              aria-label="Next banner"
-              className="w-10 h-10 rounded-full bg-[#061332]/55 hover:bg-[#061332]/82 backdrop-blur-sm border border-white/15 text-white flex items-center justify-center transition-colors"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        )}
-      </div>
+      </motion.div>
     </section>
   );
 }

@@ -3,11 +3,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+let pdfjsModulePromise: Promise<typeof import('pdfjs-dist')> | null = null;
 
-if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+async function getPdfJs() {
+  if (!pdfjsModulePromise) {
+    pdfjsModulePromise = Promise.all([
+      import('pdfjs-dist'),
+      import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+    ]).then(([pdfjsLib, workerMod]) => {
+      if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
+      }
+      return pdfjsLib;
+    });
+  }
+  return pdfjsModulePromise;
 }
 
 export const MAX_EXTRACTED_FILE_BYTES = 15 * 1024 * 1024; // 15 MB
@@ -60,9 +70,10 @@ export async function extractDocumentContent(file: File): Promise<ExtractedDocum
     }
   }
 
-  // 2. Real PDF text extraction via PDF.js
+  // 2. Real PDF text extraction via PDF.js (loaded on demand)
   if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
     try {
+      const pdfjsLib = await getPdfJs();
       const buffer = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
       const pdfDoc = await loadingTask.promise;

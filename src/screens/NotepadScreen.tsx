@@ -281,8 +281,8 @@ export function NotepadScreen({ onBack }: NotepadScreenProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      {/* Sticky Brand Cobalt Header */}
-      <header className="sticky top-0 z-30 px-5 pt-[calc(0.95rem+env(safe-area-inset-top,0px))] pb-3.5 bg-[#1A64F0] dark:bg-[#134AC0] text-white border-b border-[#1552D4] dark:border-[#1E3F8A] shadow-[0_4px_14px_-4px_rgba(26,100,240,0.42)]">
+      {/* Sticky Academic X Brand Header */}
+      <header className="sticky top-0 z-30 px-5 pt-[calc(0.95rem+env(safe-area-inset-top,0px))] pb-3.5 ax-brand-header text-white">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button

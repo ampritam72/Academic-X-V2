@@ -77,7 +77,7 @@ export function usePWAInstall() {
   return { isInstallable, isInstalled, promptInstall };
 }
 
-export function PWAInstallBanner() {
+export function PWAInstallBanner({ className = 'mx-5 mb-4' }: { className?: string }) {
   const { isInstallable, isInstalled, promptInstall } = usePWAInstall();
   const prefersReduced = useReducedMotion();
   const [dismissed, setDismissed] = useState(
@@ -100,7 +100,7 @@ export function PWAInstallBanner() {
         animate={{ opacity: 1, y: 0 }}
         exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
         whileHover={prefersReduced ? undefined : { y: -1.5 }}
-        className="hybrid-card mx-5 mb-4 p-3 rounded-[20px] flex items-center justify-between gap-2.5"
+        className={`hybrid-card p-3 rounded-[20px] flex items-center justify-between gap-2.5 ${className}`}
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 overflow-hidden shadow-sm border border-[#D4E4FC] dark:border-[#1E2E52]">

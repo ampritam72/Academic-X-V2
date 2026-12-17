@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, Info, Globe, LogIn, GraduationCap, ChevronRight } from 'lucide-react';
 
 interface AboutCSEProps {
@@ -10,6 +11,7 @@ interface AboutCSEProps {
 }
 
 export function AboutCSE({ onBack }: AboutCSEProps) {
+  const prefersReduced = useReducedMotion();
   const links = [
     {
       title: 'Overview',
@@ -63,12 +65,17 @@ export function AboutCSE({ onBack }: AboutCSEProps) {
 
         <div className="space-y-3">
           {links.map((link, index) => (
-            <a
+            <motion.a
               key={index}
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="block clay-glass clay-hover p-4 rounded-[20px]"
+              initial={prefersReduced ? false : { opacity: 0, y: 12, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              whileHover={prefersReduced ? undefined : { y: -3, scale: 1.012 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.982 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 28, delay: prefersReduced ? 0 : index * 0.045 }}
+              className="group block clay-glass clay-hover p-4 rounded-[20px]"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3.5">
@@ -80,17 +87,22 @@ export function AboutCSE({ onBack }: AboutCSEProps) {
                     <p className="text-[11px] text-[#64748B] font-medium">{link.subtitle}</p>
                   </div>
                 </div>
-                <ChevronRight className="text-slate-400" size={18} />
+                <ChevronRight className="text-slate-400 transition-transform duration-150 group-hover:translate-x-1 group-hover:text-[#1A64F0] dark:group-hover:text-[#38BDF8]" size={18} />
               </div>
-            </a>
+            </motion.a>
           ))}
         </div>
 
-        <div className="mt-10 p-4 rounded-[16px] bg-[#EBF3FF] dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52]">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: prefersReduced ? 0 : 0.22 }}
+          className="mt-10 p-4 rounded-[16px] ax-card"
+        >
           <p className="text-xs text-[#1A64F0] dark:text-[#60A5FA] font-semibold italic">
             — Abir Mahmud Pritam · Batch 32nd · Dept. of CSE, VU
           </p>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

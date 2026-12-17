@@ -6,6 +6,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
+  AlertCircle,
+  ArrowDown,
   ArrowLeft,
   ArrowUp,
   BookMarked,
@@ -37,12 +39,11 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { streamAiContent } from '../services/geminiService';
+import { streamAiContent, type AiStreamStage } from '../services/geminiService';
 import { getRoutineForDay, getRoutineForSemester } from '../services/routineService';
 import { useAuth } from '../context/AuthContext';
 import { usePlanner } from '../context/PlannerContext';
 import { getDhakaNowParts, normalizeSection, normalizeSemester } from '../utils/academicUtils';
-import { extractDocumentContent } from '../utils/fileExtractor';
 import { SafeMarkdown } from './SafeMarkdown';
 import { compressImage, IMAGE_COMPRESSION_PRESETS } from '../utils/imageCompressor';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -119,6 +120,95 @@ function StudyModeIcon({ mode, size = 14 }: { mode: AiStudyMode; size?: number }
     case 'general':
     default:
       return <Sparkles size={size} />;
+  }
+}
+
+function getComposerPlaceholder(mode: AiStudyMode, isRecording: boolean): string {
+  if (isRecording) return 'Listening — speak your question...';
+  switch (mode) {
+    case 'exam':
+      return 'Enter a topic for exam notes & viva questions...';
+    case 'code':
+      return 'Paste code to debug or ask for an algorithm...';
+    case 'bilingual':
+      return 'বাংলা বা English-এ যেকোনো প্রশ্ন লিখুন...';
+    case 'general':
+    default:
+      return 'Ask any CSE concept, topic, or question...';
+  }
+}
+
+function getLoadingStageMessage(
+  stage: AiStreamStage,
+  mode: AiStudyMode,
+  stepIndex: number,
+  hasDoc: boolean
+): string {
+  if (stage === 'reading_image') {
+    const steps = [
+      'Inspecting image details...',
+      'Reading formulas, text & diagrams...',
+      'Preparing clear explanation...',
+    ];
+    return steps[stepIndex % steps.length];
+  }
+
+  if (stage === 'reasoning') {
+    const steps =
+      mode === 'code'
+        ? [
+            'Verifying logic, syntax & edge cases...',
+            'Checking time & space complexity...',
+            'Writing clean code solution...',
+          ]
+        : mode === 'exam'
+        ? [
+            'Structuring exam-ready outline...',
+            'Verifying definitions & formulas...',
+            'Drafting detailed answer...',
+          ]
+        : mode === 'bilingual'
+        ? [
+            'তথ্য ও লজিক যাচাই করা হচ্ছে...',
+            'সহজ বাংলা + English ব্যাখ্যা সাজানো হচ্ছে...',
+            'বিস্তারিত উত্তর লেখা হচ্ছে...',
+          ]
+        : [
+            'Verifying step-by-step accuracy...',
+            'Organizing examples & key takeaways...',
+            'Drafting clear explanation...',
+          ];
+    return steps[stepIndex % steps.length];
+  }
+
+  if (hasDoc) {
+    const steps = [
+      'Reading attached document...',
+      'Extracting core concepts & points...',
+      'Preparing structured summary...',
+    ];
+    return steps[stepIndex % steps.length];
+  }
+
+  const analyzingSteps =
+    mode === 'exam'
+      ? ['Analyzing exam topic...', 'Structuring definitions & key points...']
+      : mode === 'code'
+      ? ['Analyzing problem & constraints...', 'Designing clean algorithm...']
+      : mode === 'bilingual'
+      ? ['প্রশ্নটি বিশ্লেষণ করা হচ্ছে...', 'সহজ বাংলা + English ব্যাখ্যা তৈরি হচ্ছে...']
+      : ['Understanding your question...', 'Preparing detailed explanation...'];
+  return analyzingSteps[stepIndex % analyzingSteps.length];
+}
+
+function formatMessageTime(epoch: number): string {
+  try {
+    return new Date(epoch).toLocaleTimeString([], {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
   }
 }
 
@@ -221,7 +311,11 @@ export function AskAIModal({
   const [studyMode, setStudyMode] = useState<AiStudyMode>('general');
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
+  const [streamStage, setStreamStage] = useState<AiStreamStage>('analyzing');
+  const [loadingStepIndex, setLoadingStepIndex] = useState(0);
+  const [activeRequestHasDoc, setActiveRequestHasDoc] = useState(false);
   const [showAttachMenu, setShowAttachMenu] = useState(false);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
 
   // Inline editing & message feedback state
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
@@ -239,6 +333,8 @@ export function AskAIModal({
   const [isProcessingMedia, setIsProcessingMedia] = useState(false);
 
   // Refs
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -248,6 +344,23 @@ export function AskAIModal({
   const recognitionRef = useRef<any>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const attachMenuRef = useRef<HTMLDivElement>(null);
+  const activeThreadIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeThreadIdRef.current = activeThreadId;
+  }, [activeThreadId]);
+
+  // Smoothly cycle helpful progress copy while waiting for the first response token
+  useEffect(() => {
+    if (!isStreaming) {
+      setLoadingStepIndex(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setLoadingStepIndex((prev) => prev + 1);
+    }, 2200);
+    return () => window.clearInterval(timer);
+  }, [isStreaming, streamStage]);
 
   const activeThread = useMemo(
     () => threads.find((t) => t.id === activeThreadId) || null,
@@ -273,8 +386,13 @@ export function AskAIModal({
     el.style.height = `${nextHeight}px`;
   }, [input, isOpen]);
 
-  // Subscribe to cloud-synced Xyra AI threads
+  // Subscribe to cloud-synced Xyra AI threads & reset active conversation on account change
   useEffect(() => {
+    setActiveThreadId(null);
+    activeThreadIdRef.current = null;
+    setMessages([]);
+    setEditingMessageId(null);
+
     if (!uid) {
       setThreads([]);
       return;
@@ -303,11 +421,28 @@ export function AskAIModal({
     };
   }, [uid]);
 
-  // Smooth auto-scroll on new messages / streaming chunks
+  // Smart auto-scroll: follow new tokens unless the student deliberately scrolled up to read
   useEffect(() => {
-    if (!isOpen) return;
-    messagesEndRef.current?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
+    if (!isOpen || !isNearBottomRef.current) return;
+    messagesEndRef.current?.scrollIntoView({
+      behavior: prefersReduced || isStreaming ? 'auto' : 'smooth',
+    });
   }, [messages, isStreaming, isRecordingAudio, isProcessingMedia, isOpen, prefersReduced]);
+
+  const handleScrollMessages = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom < 96;
+    isNearBottomRef.current = nearBottom;
+    setShowScrollBottom(!nearBottom && el.scrollHeight > el.clientHeight + 120);
+  }, []);
+
+  const scrollToLatest = useCallback(() => {
+    isNearBottomRef.current = true;
+    setShowScrollBottom(false);
+    messagesEndRef.current?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
+  }, [prefersReduced]);
 
   // Close attachment sheet on outside click
   useEffect(() => {
@@ -462,6 +597,7 @@ export function AskAIModal({
       abortControllerRef.current?.abort();
     }
     stopTts();
+    activeThreadIdRef.current = thread.id;
     setActiveThreadId(thread.id);
     setStudyMode(thread.mode);
     setIsDrawerOpen(false);
@@ -471,16 +607,22 @@ export function AskAIModal({
     try {
       if (uid) {
         const cached = await loadCachedThreadMessages(uid, thread.id);
+        if (activeThreadIdRef.current !== thread.id) return;
         if (cached.length > 0) {
           setMessages(cached);
         }
         const fresh = await fetchThreadMessages(uid, thread.id);
+        if (activeThreadIdRef.current !== thread.id) return;
         setMessages(fresh);
       }
     } catch {
-      showToast('Could not load chat history.', 'error');
+      if (activeThreadIdRef.current === thread.id) {
+        showToast('Could not load chat history.', 'error');
+      }
     } finally {
-      setLoadingThreadId(null);
+      if (activeThreadIdRef.current === thread.id) {
+        setLoadingThreadId(null);
+      }
     }
   };
 
@@ -517,6 +659,7 @@ export function AskAIModal({
     if (!file) return;
     setIsProcessingMedia(true);
     try {
+      const { extractDocumentContent } = await import('../utils/fileExtractor');
       const result = await extractDocumentContent(file);
       if (result.error) {
         showToast(result.error, 'error');
@@ -673,6 +816,7 @@ ${taskSummary}`;
     const isNewThread = !activeThreadId;
     const targetThreadId = activeThreadId || generateAiId('thr');
     if (isNewThread) {
+      activeThreadIdRef.current = targetThreadId;
       setActiveThreadId(targetThreadId);
     }
 
@@ -681,7 +825,6 @@ ${taskSummary}`;
           ...params.existingUserMessage,
           text: cleanUserDisplayText,
           mode: effectiveMode,
-          createdEpoch: nowEpoch,
         }
       : {
           id: generateAiId('usr'),
@@ -695,6 +838,7 @@ ${taskSummary}`;
           createdEpoch: nowEpoch,
         };
 
+    const aiCreatedEpoch = Math.max(nowEpoch + 1, userMsg.createdEpoch + 1);
     const aiMsgId = generateAiId('ai');
     const placeholderAiMsg: AiChatMessage = {
       id: aiMsgId,
@@ -703,7 +847,7 @@ ${taskSummary}`;
       text: '',
       mode: effectiveMode,
       followUps: [],
-      createdEpoch: nowEpoch + 1,
+      createdEpoch: aiCreatedEpoch,
       isStreaming: true,
     };
 
@@ -722,6 +866,11 @@ ${taskSummary}`;
     const historyPayload = buildApiHistoryFromMessages(baseMsgs);
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    isNearBottomRef.current = true;
+    setShowScrollBottom(false);
+    setActiveRequestHasDoc(Boolean(params.docAttachment));
+    setStreamStage(imgToSend ? 'reading_image' : 'analyzing');
+    setLoadingStepIndex(0);
     setIsStreaming(true);
 
     let streamedText = '';
@@ -735,8 +884,12 @@ ${taskSummary}`;
         history: historyPayload,
         mode: effectiveMode,
         signal: controller.signal,
+        onStage: (nextStage) => {
+          setStreamStage(nextStage);
+        },
         onDelta: (_delta, accumulated) => {
           streamedText = accumulated;
+          setStreamStage('writing');
           setMessages((prev) =>
             prev.map((m) =>
               m.id === aiMsgId ? { ...m, text: accumulated, isStreaming: true } : m
@@ -754,6 +907,7 @@ ${taskSummary}`;
     } finally {
       abortControllerRef.current = null;
       setIsStreaming(false);
+      setActiveRequestHasDoc(false);
     }
 
     const finalAiText = streamError
@@ -776,7 +930,7 @@ ${taskSummary}`;
       text: finalAiText,
       mode: effectiveMode,
       followUps,
-      createdEpoch: nowEpoch + 1,
+      createdEpoch: aiCreatedEpoch,
       isStreaming: false,
       isError: Boolean(streamError && !streamedText),
       aborted: wasAborted,
@@ -910,38 +1064,10 @@ ${taskSummary}`;
 
     const preceding = messages.slice(0, idx);
     const removedIds = messages.slice(idx + 1).map((m) => m.id);
-    const updatedUserMsg: AiChatMessage = {
-      ...msg,
-      text: clean,
-      mode: studyMode,
-    };
-
-    // Update user message too if edited
-    if (uid && activeThreadId) {
-      const baseThread: AiChatThread = activeThread || {
-        id: activeThreadId,
-        userId: uid,
-        title: deriveThreadTitle(clean),
-        mode: studyMode,
-        pinned: false,
-        lastMessagePreview: clean,
-        messageCount: preceding.length + 2,
-        updatedEpoch: Date.now(),
-      };
-      // Write updated user message + removed old trailing messages via runStreamingTurn
-      await runStreamingTurn({
-        promptText: clean,
-        baseMessages: preceding,
-        existingUserMessage: undefined,
-        removedMessageIds: [msg.id, ...removedIds],
-      });
-      void baseThread;
-      void updatedUserMsg;
-      return;
-    }
 
     await runStreamingTurn({
       promptText: clean,
+      customImage: msg.imageUrl || undefined,
       baseMessages: preceding,
       removedMessageIds: [msg.id, ...removedIds],
     });
@@ -1122,7 +1248,7 @@ ${taskSummary}`;
         animate={{ y: 0, opacity: 1 }}
         exit={prefersReduced ? { opacity: 0 } : { y: 20, opacity: 0 }}
         transition={prefersReduced ? { duration: 0.14 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-[440px] h-[100dvh] bg-[#F5F8FF] dark:bg-[#070D1F] flex flex-col relative overflow-hidden shadow-2xl"
+        className="w-full max-w-[440px] h-[100dvh] bg-[#F7F9FF] dark:bg-[#05091B] flex flex-col relative overflow-hidden shadow-2xl"
       >
         {/* Hidden File Inputs */}
         <input
@@ -1155,14 +1281,14 @@ ${taskSummary}`;
           onChange={handleVideoChange}
         />
 
-        {/* Atmospheric Cobalt-Midnight Backdrop for Welcome Screen */}
+        {/* Atmospheric Academic X Midnight-Indigo-Cyan Backdrop for Welcome Screen */}
         {isWelcomeState && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[320px]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[330px]"
             style={{
               background:
-                'radial-gradient(ellipse 118% 92% at 50% 8%, #2457D6 0%, #153488 42%, #0D1C4A 68%, rgba(13, 28, 74, 0) 100%)',
+                'radial-gradient(ellipse 118% 92% at 50% 6%, #1D5CEB 0%, #2C298E 40%, #081134 72%, rgba(8, 17, 52, 0) 100%)',
             }}
           />
         )}
@@ -1172,7 +1298,7 @@ ${taskSummary}`;
           className={`relative z-20 px-3.5 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] pb-2.5 flex flex-col gap-2.5 ${
             isWelcomeState
               ? 'text-white'
-              : 'bg-[#F5F8FF]/95 dark:bg-[#070D1F]/95 backdrop-blur-xl border-b border-[#E4ECFA] dark:border-[#182542]'
+              : 'bg-[#F7F9FF]/95 dark:bg-[#05091B]/95 backdrop-blur-xl border-b border-[#D7E3FC] dark:border-[#1B2D5C]'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
@@ -1268,11 +1394,15 @@ ${taskSummary}`;
         </header>
 
         {/* Main Scrollable Content Area */}
-        <div className="relative z-10 flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-4">
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleScrollMessages}
+          className="relative z-10 flex-1 overflow-y-auto no-scrollbar px-4 pt-3.5 pb-6"
+        >
           {loadingThreadId ? (
-            <div className="h-full flex flex-col items-center justify-center gap-2 text-[#64748B] dark:text-[#94A3B8]">
+            <div className="h-full flex flex-col items-center justify-center gap-2.5 text-[#64748B] dark:text-[#94A3B8]">
               <Loader2 size={24} className="animate-spin text-[#1A64F0]" />
-              <p className="text-[12.5px] font-semibold">Loading conversation...</p>
+              <p className="text-[13px] font-semibold">Loading conversation...</p>
             </div>
           ) : isWelcomeState ? (
             <div className="flex flex-col pt-3 pb-2">
@@ -1359,52 +1489,56 @@ ${taskSummary}`;
               {threads.length > 0 && (
                 <div className="mt-5">
                   <div className="flex items-center justify-between mb-2 px-0.5">
-                    <span className="text-[11.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                    <span className="text-[12px] font-bold text-[#475569] dark:text-[#94A3B8]">
                       Recent Conversations
                     </span>
                     <button
                       type="button"
                       onClick={() => setIsDrawerOpen(true)}
-                      className="text-[11.5px] font-bold text-[#1A64F0] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                      className="text-[12px] font-bold text-[#1A64F0] dark:text-[#60A5FA] hover:underline cursor-pointer"
                     >
                       View all ({threads.length})
                     </button>
                   </div>
                   <div className="space-y-2">
-                    {threads.slice(0, 3).map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => handleSelectThread(t)}
-                        className="w-full bg-white dark:bg-[#0F1830] border border-[#E5EEFB] dark:border-[#1B2B4B] rounded-[14px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:border-[#1A64F0]/40 transition-all cursor-pointer"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            {t.pinned && <Pin size={11} className="text-[#1A64F0] shrink-0" />}
-                            <p className="text-[13px] font-bold text-[#0F172A] dark:text-white truncate">
-                              {t.title}
+                    {threads.slice(0, 3).map((t) => {
+                      const modeLabel =
+                        AI_STUDY_MODES.find((m) => m.id === t.mode)?.shortLabel || 'General';
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => handleSelectThread(t)}
+                          className="w-full bg-white dark:bg-[#0F1830] border border-[#E5EEFB] dark:border-[#1B2B4B] rounded-[14px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:border-[#1A64F0]/40 transition-all cursor-pointer"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              {t.pinned && <Pin size={11} className="text-[#1A64F0] shrink-0" />}
+                              <p className="text-[13px] font-bold text-[#0F172A] dark:text-white truncate">
+                                {t.title}
+                              </p>
+                            </div>
+                            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate mt-0.5">
+                              {modeLabel}
+                              <span aria-hidden="true"> · </span>
+                              {t.lastMessagePreview || `${t.messageCount} messages`}
                             </p>
                           </div>
-                          {t.lastMessagePreview && (
-                            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate mt-0.5">
-                              {t.lastMessagePreview}
-                            </p>
-                          )}
-                        </div>
-                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#EBF3FF] dark:bg-[#192A52] text-[#1A64F0] dark:text-[#60A5FA] shrink-0">
-                          {t.mode}
-                        </span>
-                      </button>
-                    ))}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
             </div>
           ) : (
-            <div className="space-y-5 pb-2">
+            <div className="space-y-6 pb-2">
               {messages.map((msg, idx) => {
                 const isLastAi =
                   msg.sender === 'ai' && idx === messages.length - 1;
+                const timeLabel = formatMessageTime(msg.createdEpoch);
+                const modeShortLabel =
+                  AI_STUDY_MODES.find((m) => m.id === msg.mode)?.shortLabel || 'General';
 
                 if (msg.sender === 'user') {
                   const isEditingThis = editingMessageId === msg.id;
@@ -1412,14 +1546,14 @@ ${taskSummary}`;
                   return (
                     <div key={msg.id} className="flex flex-col items-end">
                       {isEditingThis ? (
-                        <div className="w-full max-w-[92%] bg-white dark:bg-[#111C36] border border-[#1A64F0] rounded-[18px] p-3 shadow-sm">
+                        <div className="w-full max-w-[92%] bg-white dark:bg-[#111C36] border border-[#1A64F0] rounded-[18px] p-3.5 shadow-sm">
                           <textarea
                             value={editDraft}
                             onChange={(e) => setEditDraft(e.target.value)}
                             rows={3}
-                            className="w-full bg-transparent text-[13.5px] text-[#0F172A] dark:text-white resize-none focus:outline-none leading-relaxed"
+                            className="w-full bg-transparent text-[14px] text-[#0F172A] dark:text-white resize-none focus:outline-none leading-relaxed"
                           />
-                          <div className="flex items-center justify-end gap-2 mt-2">
+                          <div className="flex items-center justify-end gap-2 mt-2.5">
                             <button
                               type="button"
                               onClick={() => setEditingMessageId(null)}
@@ -1438,91 +1572,173 @@ ${taskSummary}`;
                           </div>
                         </div>
                       ) : (
-                        <div className="max-w-[85%] flex flex-col items-end gap-1.5">
+                        <div className="max-w-[86%] flex flex-col items-end gap-1.5">
                           {msg.imageUrl && (
-                            <div className="rounded-[14px] overflow-hidden border border-[#DCE6F8] dark:border-[#1E2E52] max-w-[210px] shadow-sm">
+                            <div className="rounded-[14px] overflow-hidden border border-[#DCE6F8] dark:border-[#1E2E52] max-w-[220px] shadow-sm">
                               <img
                                 src={msg.imageUrl}
                                 alt={msg.attachmentName || 'Attachment'}
-                                className="w-full h-auto max-h-44 object-cover"
+                                className="w-full h-auto max-h-48 object-cover"
                               />
                             </div>
                           )}
                           {msg.attachmentName && !msg.imageUrl && (
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E9F0FC] dark:bg-[#152344] text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold border border-[#D4E2FA] dark:border-[#223562]">
-                              <FileText size={12} />
-                              <span className="truncate max-w-[200px]">{msg.attachmentName}</span>
+                            <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#1A64F0] dark:text-[#60A5FA] px-1">
+                              <FileText size={13} />
+                              <span className="truncate max-w-[220px]">{msg.attachmentName}</span>
                             </div>
                           )}
-                          <div className="bg-[#1A64F0] text-white px-4 py-2.5 rounded-[18px] rounded-br-[6px] shadow-[0_6px_16px_rgba(26,100,240,0.22)]">
-                            <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">
+                          <div className="bg-[#1A64F0] text-white px-4 py-3 rounded-[20px] rounded-br-[6px] shadow-[0_6px_18px_rgba(26,100,240,0.22)]">
+                            <p className="text-[14px] leading-[1.6] whitespace-pre-wrap break-words">
                               {msg.text}
                             </p>
                           </div>
-                          {!isStreaming && (
-                            <button
-                              type="button"
-                              onClick={() => handleStartEditMessage(msg)}
-                              aria-label="Edit prompt"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] hover:text-[#1A64F0] px-1.5 py-0.5 cursor-pointer"
-                            >
-                              <Pencil size={11} />
-                              <span>Edit</span>
-                            </button>
-                          )}
+                          <div className="flex items-center gap-2.5 px-1 text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+                            {timeLabel && <span>{timeLabel}</span>}
+                            {!isStreaming && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyMessage(msg.text, msg.id)}
+                                  aria-label="Copy prompt"
+                                  className="inline-flex items-center gap-1 hover:text-[#1A64F0] dark:hover:text-[#60A5FA] transition-colors cursor-pointer"
+                                >
+                                  {copiedId === msg.id ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                                  <span>{copiedId === msg.id ? 'Copied' : 'Copy'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditMessage(msg)}
+                                  aria-label="Edit prompt"
+                                  className="inline-flex items-center gap-1 hover:text-[#1A64F0] dark:hover:text-[#60A5FA] transition-colors cursor-pointer"
+                                >
+                                  <Pencil size={11} />
+                                  <span>Edit</span>
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
                       )}
                     </div>
                   );
                 }
 
-                // ChatGPT-style full-width clean AI response layout
+                // Clean, publication-grade AI response layout
+                const loadingMessage = getLoadingStageMessage(
+                  streamStage,
+                  msg.mode,
+                  loadingStepIndex,
+                  activeRequestHasDoc
+                );
+
                 return (
                   <div key={msg.id} className="flex flex-col items-start">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <div className="w-6 h-6 rounded-lg overflow-hidden border border-indigo-400/35 shrink-0">
+                    <div className="flex items-center gap-2 mb-2 px-0.5">
+                      <div className="w-6 h-6 rounded-lg overflow-hidden border border-[#1A64F0]/25 shrink-0">
                         <XyraAILogo />
                       </div>
-                      <span className="text-[12px] font-extrabold text-[#0F172A] dark:text-white">
-                        Xyra AI
-                      </span>
-                      <span className="text-[10.5px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
-                        {AI_STUDY_MODES.find((m) => m.id === msg.mode)?.shortLabel || 'General'}
-                      </span>
+                      <div className="flex items-center gap-1.5 text-[12px] min-w-0">
+                        <span className="font-extrabold text-[#0F172A] dark:text-white">
+                          Xyra AI
+                        </span>
+                        <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                        <span className="font-semibold text-[#64748B] dark:text-[#94A3B8] truncate">
+                          {msg.isStreaming
+                            ? msg.text
+                              ? 'Writing response...'
+                              : streamStage === 'reasoning'
+                              ? 'Verifying accuracy...'
+                              : streamStage === 'reading_image'
+                              ? 'Reading image...'
+                              : 'Preparing answer...'
+                            : modeShortLabel}
+                        </span>
+                        {!msg.isStreaming && timeLabel && (
+                          <>
+                            <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                            <span className="text-[11px] font-medium text-[#94A3B8] dark:text-slate-500">
+                              {timeLabel}
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
 
                     <div
-                      className={`w-full rounded-[18px] px-4 py-3.5 border ${
+                      className={`w-full rounded-[18px] px-4 py-3.5 border transition-colors ${
                         msg.isError
                           ? 'bg-[#FFF5F5] dark:bg-red-950/25 border-red-200 dark:border-red-900/50'
-                          : 'bg-white dark:bg-[#0E172E] border-[#E4ECFA] dark:border-[#19284A] shadow-[0_4px_18px_rgba(15,23,42,0.04)]'
+                          : 'bg-white dark:bg-[#0E172E] border-[#E4ECFA] dark:border-[#19284A] shadow-[0_4px_20px_rgba(15,23,42,0.04)]'
                       }`}
                     >
                       {msg.text ? (
-                        <div className="text-[13.5px] leading-relaxed text-[#0F172A] dark:text-slate-100">
-                          <SafeMarkdown content={msg.text} />
-                          {msg.isStreaming && (
-                            <span
-                              aria-hidden="true"
-                              className="inline-block w-2 h-4 ml-1 align-middle bg-[#1A64F0] rounded-sm animate-pulse"
-                            />
-                          )}
-                        </div>
+                        msg.isError ? (
+                          <div className="flex flex-col gap-2.5">
+                            <div className="flex items-start gap-2 text-red-700 dark:text-red-300 text-[13.5px] leading-relaxed">
+                              <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                              <p className="font-medium">{msg.text}</p>
+                            </div>
+                            {!isStreaming && (
+                              <div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRegenerateMessage(msg)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[12px] font-bold transition-colors cursor-pointer"
+                                >
+                                  <RotateCcw size={12} />
+                                  <span>Try again</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="text-[14px] leading-[1.7] text-[#0F172A] dark:text-slate-100">
+                            <SafeMarkdown content={msg.text} />
+                            {msg.isStreaming && (
+                              <span
+                                aria-hidden="true"
+                                className="inline-block w-[7px] h-[16px] ml-1 align-middle bg-[#1A64F0] rounded-[2px] animate-pulse"
+                              />
+                            )}
+                          </div>
+                        )
                       ) : (
-                        <div className="flex items-center gap-2 text-[#64748B] dark:text-[#94A3B8] py-1">
-                          <Loader2 size={15} className="animate-spin text-[#1A64F0]" />
-                          <span className="text-[12.5px] font-medium">Thinking...</span>
+                        <div className="py-1 space-y-3" role="status" aria-live="polite">
+                          <div className="flex items-center gap-2.5 text-[#1A64F0] dark:text-[#60A5FA]">
+                            <Loader2 size={15} className="animate-spin shrink-0" />
+                            <span className="text-[13px] font-semibold tracking-tight">
+                              {loadingMessage}
+                            </span>
+                          </div>
+                          <div className="space-y-2 pt-0.5" aria-hidden="true">
+                            <div
+                              className={`h-2.5 w-[92%] rounded-full bg-[#E9F0FC] dark:bg-[#18284D] ${
+                                prefersReduced ? '' : 'animate-pulse'
+                              }`}
+                            />
+                            <div
+                              className={`h-2.5 w-[78%] rounded-full bg-[#E9F0FC] dark:bg-[#18284D] ${
+                                prefersReduced ? '' : 'animate-pulse'
+                              }`}
+                            />
+                            <div
+                              className={`h-2.5 w-[56%] rounded-full bg-[#E9F0FC] dark:bg-[#18284D] ${
+                                prefersReduced ? '' : 'animate-pulse'
+                              }`}
+                            />
+                          </div>
                         </div>
                       )}
                     </div>
 
-                    {/* Action Bar (only once streaming stops) */}
-                    {!msg.isStreaming && msg.text && (
+                    {/* Action Bar (only once streaming stops on valid answers) */}
+                    {!msg.isStreaming && msg.text && !msg.isError && (
                       <div className="flex flex-wrap items-center gap-1 mt-2 pl-0.5">
                         <button
                           type="button"
                           onClick={() => handleCopyMessage(msg.text, msg.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#132042] hover:text-[#1A64F0] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#132042] hover:text-[#1A64F0] transition-colors cursor-pointer"
                         >
                           {copiedId === msg.id ? (
                             <>
@@ -1540,7 +1756,7 @@ ${taskSummary}`;
                         <button
                           type="button"
                           onClick={() => handleToggleSpeak(msg)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold transition-colors cursor-pointer ${
                             speakingMessageId === msg.id
                               ? 'bg-[#1A64F0]/12 text-[#1A64F0] dark:text-[#60A5FA]'
                               : 'text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#132042] hover:text-[#1A64F0]'
@@ -1563,7 +1779,7 @@ ${taskSummary}`;
                           type="button"
                           onClick={() => handleRegenerateMessage(msg)}
                           disabled={isStreaming}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#132042] hover:text-[#1A64F0] transition-colors cursor-pointer disabled:opacity-40"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#132042] hover:text-[#1A64F0] transition-colors cursor-pointer disabled:opacity-40"
                         >
                           <RotateCcw size={12} />
                           <span>Retry</span>
@@ -1572,7 +1788,7 @@ ${taskSummary}`;
                         <button
                           type="button"
                           onClick={() => handleSaveToNotepad(msg)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#132042] hover:text-[#1A64F0] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#132042] hover:text-[#1A64F0] transition-colors cursor-pointer"
                         >
                           {savedNoteIds[msg.id] ? (
                             <>
@@ -1590,7 +1806,7 @@ ${taskSummary}`;
                         <button
                           type="button"
                           onClick={() => handleAddAsTask(msg)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#132042] hover:text-[#1A64F0] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#132042] hover:text-[#1A64F0] transition-colors cursor-pointer"
                         >
                           {savedTaskIds[msg.id] ? (
                             <>
@@ -1607,7 +1823,7 @@ ${taskSummary}`;
                       </div>
                     )}
 
-                    {/* Follow-up Suggestion Chips under Latest AI Message */}
+                    {/* Follow-up Prompts under Latest AI Message */}
                     {isLastAi &&
                       !msg.isStreaming &&
                       !isStreaming &&
@@ -1619,7 +1835,7 @@ ${taskSummary}`;
                               key={promptSuggestion}
                               type="button"
                               onClick={() => handleSend(promptSuggestion)}
-                              className="text-left text-[11.5px] font-semibold px-3 py-1.5 rounded-xl bg-white dark:bg-[#101C38] border border-[#DCE6F8] dark:border-[#1F315A] text-[#1E293B] dark:text-slate-200 hover:border-[#1A64F0] hover:text-[#1A64F0] dark:hover:text-[#60A5FA] transition-all cursor-pointer"
+                              className="text-left text-[12px] font-semibold px-3 py-1.5 rounded-xl bg-white dark:bg-[#101C38] border border-[#DCE6F8] dark:border-[#1F315A] text-[#1E293B] dark:text-slate-200 hover:border-[#1A64F0] hover:text-[#1A64F0] dark:hover:text-[#60A5FA] transition-all cursor-pointer"
                             >
                               {promptSuggestion}
                             </button>
@@ -1635,8 +1851,26 @@ ${taskSummary}`;
           )}
         </div>
 
+        {/* Floating Scroll-to-Latest Button */}
+        <AnimatePresence>
+          {showScrollBottom && !isWelcomeState && (
+            <motion.button
+              type="button"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.14 }}
+              onClick={scrollToLatest}
+              aria-label="Scroll to latest message"
+              className="absolute right-4 bottom-[106px] z-25 w-9 h-9 rounded-full bg-white dark:bg-[#132042] border border-[#DCE6F8] dark:border-[#243763] text-[#0F172A] dark:text-white shadow-lg flex items-center justify-center hover:border-[#1A64F0] hover:text-[#1A64F0] active:scale-95 transition-all cursor-pointer"
+            >
+              <ArrowDown size={16} strokeWidth={2.3} />
+            </motion.button>
+          )}
+        </AnimatePresence>
+
         {/* Bottom Composer Dock */}
-        <div className="relative z-20 px-3.5 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] bg-[#F5F8FF]/95 dark:bg-[#070D1F]/95 backdrop-blur-xl border-t border-[#E4ECFA] dark:border-[#182542]">
+        <div className="relative z-20 px-3.5 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] bg-[#F7F9FF]/95 dark:bg-[#05091B]/95 backdrop-blur-xl border-t border-[#D7E3FC] dark:border-[#1B2D5C]">
           {/* Active Attachment Preview Strip */}
           {(attachedImage || attachedDoc || attachedVideo || isProcessingMedia) && (
             <div className="mb-2 flex items-center gap-2 flex-wrap">
@@ -1720,7 +1954,7 @@ ${taskSummary}`;
           {/* Composer Input Card */}
           <div
             ref={attachMenuRef}
-            className="relative bg-white dark:bg-[#0E172E] border border-[#DCE6F8] dark:border-[#1F315A] rounded-[22px] p-1.5 flex items-end gap-1.5 shadow-[0_6px_20px_rgba(15,23,42,0.06)] focus-within:border-[#1A64F0] transition-colors"
+            className="relative bg-white dark:bg-[#0E172E] border border-[#DCE6F8] dark:border-[#1F315A] rounded-[22px] p-1.5 flex items-end gap-1.5 shadow-[0_6px_22px_rgba(15,23,42,0.06)] focus-within:border-[#1A64F0] focus-within:ring-4 focus-within:ring-[#1A64F0]/10 transition-all"
           >
             {/* + Attachment Popover */}
             <AnimatePresence>
@@ -1793,7 +2027,7 @@ ${taskSummary}`;
               type="button"
               onClick={() => setShowAttachMenu((v) => !v)}
               aria-label="Attach file or context"
-              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                 showAttachMenu
                   ? 'bg-[#1A64F0] text-white'
                   : 'bg-[#F1F5FF] dark:bg-[#162242] text-[#475569] dark:text-[#94A3B8] hover:text-[#1A64F0]'
@@ -1815,19 +2049,15 @@ ${taskSummary}`;
                   }
                 }
               }}
-              placeholder={
-                isRecordingAudio
-                  ? 'Listening...'
-                  : 'Message Xyra AI...'
-              }
-              className="flex-1 bg-transparent py-2 px-1 text-[13.5px] text-[#0F172A] dark:text-white placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] resize-none focus:outline-none max-h-[124px] leading-snug"
+              placeholder={getComposerPlaceholder(studyMode, isRecordingAudio)}
+              className="flex-1 bg-transparent py-2.5 px-1 text-[14px] text-[#0F172A] dark:text-white placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] resize-none focus:outline-none max-h-[124px] leading-snug"
             />
 
             <button
               type="button"
               onClick={startVoiceCapture}
               aria-label={isRecordingAudio ? 'Stop listening' : 'Voice input'}
-              className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                 isRecordingAudio
                   ? 'bg-red-500 text-white animate-pulse'
                   : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5FF] dark:hover:bg-[#162242] hover:text-[#1A64F0]'
@@ -1841,20 +2071,37 @@ ${taskSummary}`;
                 type="button"
                 onClick={handleStopGenerating}
                 aria-label="Stop generating"
-                className="w-9 h-9 rounded-full bg-[#0F172A] dark:bg-white text-white dark:text-[#0F172A] flex items-center justify-center shrink-0 active:scale-95 transition-transform cursor-pointer shadow-sm"
+                title="Stop generating"
+                className="h-10 px-3 rounded-full bg-[#0F172A] dark:bg-white text-white dark:text-[#0F172A] flex items-center justify-center gap-1.5 shrink-0 active:scale-95 transition-transform cursor-pointer shadow-sm text-[12px] font-bold"
               >
-                <Square size={14} className="fill-current" />
+                <Square size={11} className="fill-current" />
+                <span>Stop</span>
               </button>
             ) : (
-              <button
+                <button
                 type="button"
                 onClick={() => void handleSend()}
                 disabled={!canSend}
                 aria-label="Send message"
-                className="w-9 h-9 rounded-full bg-[#1A64F0] text-white flex items-center justify-center shrink-0 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-[0_4px_12px_rgba(26,100,240,0.3)]"
+                className="w-10 h-10 rounded-full gradient-btn text-white flex items-center justify-center shrink-0 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <ArrowUp size={18} strokeWidth={2.4} />
               </button>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between px-2 pt-1.5 text-[10.5px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+            <span>
+              {isRecordingAudio
+                ? 'Listening — tap mic to finish'
+                : isStreaming
+                ? 'Generating detailed response...'
+                : 'Enter to send · Shift+Enter for new line'}
+            </span>
+            {input.length > 1500 && (
+              <span className={input.length > 10500 ? 'text-amber-600 dark:text-amber-400 font-semibold' : ''}>
+                {input.length.toLocaleString()} / 12,000
+              </span>
             )}
           </div>
         </div>

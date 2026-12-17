@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { ChevronLeft, Code, Terminal, Trash2, Copy, Check } from 'lucide-react';
 import { useState } from 'react';
 import { CodeExplainerSkeleton } from '../components/SkeletonLoaders';
@@ -19,6 +20,7 @@ interface CodeExplainerProps {
 const LANGUAGES = ['C', 'C++', 'Java', 'Python', 'JavaScript'];
 
 export function CodeExplainer({ onBack }: CodeExplainerProps) {
+  const prefersReduced = useReducedMotion();
   const [activeLang, setActiveLang] = useState('Python');
   const [activeTab, setActiveTab] = useState('Code');
   const [copied, setCopied] = useState(false);
@@ -104,40 +106,66 @@ ${trimmedCode}
         {/* Language Selector */}
         <div className="flex flex-wrap gap-2 mb-4">
           {LANGUAGES.map((lang) => (
-            <button
+            <motion.button
               key={lang}
+              type="button"
+              whileHover={prefersReduced ? undefined : { y: -2, scale: 1.03 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.94 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
               onClick={() => setActiveLang(lang)}
-              className={`px-3.5 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all ${
+              className={`px-3.5 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
                 activeLang === lang
                   ? 'clay-glass-blue text-white'
                   : 'clay-glass clay-hover text-[#475569] dark:text-slate-400'
               }`}
             >
               {lang}
-            </button>
+            </motion.button>
           ))}
         </div>
 
         <div className="flex-1 flex flex-col">
-          {/* Segmented Tabs */}
+          {/* Segmented Tabs with Shared Spring Indicator */}
           <div className="clay-glass p-1.5 rounded-[16px] flex gap-1 mb-4 transition-colors">
             {['Code', 'Explanation', 'Flowchart'].map((tab) => (
               <button
                 key={tab}
+                type="button"
                 onClick={() => setActiveTab(tab)}
-                className={`flex-1 py-2.5 px-2 rounded-[11px] text-[11px] font-bold transition-all ${
+                className={`relative flex-1 py-2.5 px-2 rounded-[11px] text-[11px] font-bold transition-colors cursor-pointer ${
                   activeTab === tab
-                    ? 'clay-glass-blue text-white'
-                    : 'text-[#475569] dark:text-slate-400'
+                    ? 'text-white'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#1A64F0] dark:hover:text-[#38BDF8]'
                 }`}
               >
-                {tab}
+                {activeTab === tab && (
+                  <motion.span
+                    layoutId="codeExplainerTabPill"
+                    transition={prefersReduced ? { duration: 0.08 } : { type: 'spring', stiffness: 440, damping: 32 }}
+                    className="absolute inset-0 rounded-[11px] clay-glass-blue"
+                  />
+                )}
+                <span className="relative z-10">{tab}</span>
               </button>
             ))}
           </div>
 
           {/* Container */}
-          <div className="flex-1 clay-glass rounded-[22px] p-4 flex flex-col relative overflow-hidden">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 12, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+            className="flex-1 clay-glass rounded-[22px] p-4 flex flex-col relative overflow-hidden"
+          >
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="flex-1 flex flex-col"
+              >
             {activeTab === 'Code' ? (
               <>
                 <div className="flex items-center justify-between px-3 py-2 bg-[#070D1F] rounded-t-[14px] border-b border-slate-800">
@@ -227,7 +255,9 @@ ${trimmedCode}
                 </p>
               </div>
             )}
-          </div>
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
         </div>
       </div>
     </div>

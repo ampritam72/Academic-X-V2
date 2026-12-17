@@ -476,11 +476,15 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
               {loadingSection ? (
                 <NoticeBoardSkeleton tab="section" count={3} />
               ) : messages.length > 0 ? (
-                messages.map((msg) => {
+                messages.map((msg, idx) => {
                   const isBadgeCR = msg.role === 'CR' || msg.role === 'Admin';
                   return (
-                    <div
+                    <motion.div
                       key={msg.id}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      whileHover={{ y: -2.5 }}
+                      transition={{ type: 'spring', stiffness: 350, damping: 27, delay: Math.min(idx * 0.04, 0.22) }}
                       className="clay-glass clay-hover p-4 rounded-[20px]"
                     >
                       <div className="flex items-start justify-between gap-2 mb-2">
@@ -519,7 +523,7 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                       <p className="text-[13px] text-[#1E293B] dark:text-slate-200 leading-relaxed font-medium">
                         {msg.content}
                       </p>
-                    </div>
+                    </motion.div>
                   );
                 })
               ) : (
@@ -576,9 +580,13 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
               {loadingDept ? (
                 <NoticeBoardSkeleton tab="dept" count={3} />
               ) : deptNotices.length > 0 ? (
-                deptNotices.map((notice) => (
-                  <div
+                deptNotices.map((notice, idx) => (
+                  <motion.div
                     key={notice.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileHover={{ y: -2.5 }}
+                    transition={{ type: 'spring', stiffness: 350, damping: 27, delay: Math.min(idx * 0.04, 0.22) }}
                     className="clay-glass clay-hover p-4 rounded-[20px]"
                   >
                     <div className="flex justify-between items-center mb-2.5">
@@ -622,7 +630,7 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                         </h4>
                       </div>
                     )}
-                  </div>
+                  </motion.div>
                 ))
               ) : (
                 <div className="py-14 text-center clay-glass rounded-[20px] p-6">
@@ -663,11 +671,16 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
               ) : (
                 [...assignments]
                   .sort((a, b) => (isAssignmentDone(a) ? 1 : -1))
-                  .map((asgn) => {
+                  .map((asgn, idx) => {
                   const isDone = isAssignmentDone(asgn);
                   return (
-                    <div
+                    <motion.div
                       key={asgn.id}
+                      layout
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      whileHover={{ y: -2.5 }}
+                      transition={{ type: 'spring', stiffness: 350, damping: 27, delay: Math.min(idx * 0.04, 0.22) }}
                       className={`clay-glass clay-hover p-4 rounded-[20px] ${
                         isDone
                           ? '!border-emerald-200 dark:!border-emerald-900/40 opacity-75'
@@ -741,7 +754,7 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                           </button>
                         )}
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })
               )}

@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   ChevronLeft,
   MessageSquare,
@@ -57,6 +58,7 @@ interface AuditLogDoc {
 
 export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboardProps) {
   const { user } = useAuth();
+  const prefersReduced = useReducedMotion();
   const [activePanel, setActivePanel] = useState<SystemPanel>(initialPanel);
   const [sectionConfigs, setSectionConfigs] = useState<SectionConfigDoc[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogDoc[]>([]);
@@ -215,170 +217,228 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
         </div>
       </header>
 
-      <div className="p-5 space-y-3.5">
-        {activePanel === 'menu' &&
-          actions.map((action) => (
-            <button
-              key={action.id}
-              type="button"
-              onClick={() => setActivePanel(action.id)}
-              className="w-full text-left flex items-center justify-between p-4.5 clay-glass clay-hover rounded-[20px] cursor-pointer"
+      <div className="p-5">
+        <AnimatePresence mode="wait">
+          {activePanel === 'menu' && (
+            <motion.div
+              key="menu"
+              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="space-y-3.5"
             >
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] rounded-[14px] flex items-center justify-center shrink-0">
-                  <action.icon size={20} />
-                </div>
-                <div>
-                  <p className="font-extrabold text-sm text-[#0F172A] dark:text-white">{action.name}</p>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400 font-medium">{action.description}</p>
-                </div>
-              </div>
-              <ChevronLeft className="text-slate-400 rotate-180 shrink-0" size={16} />
-            </button>
-          ))}
-
-        {activePanel === 'sections' && (
-          <div className="space-y-4">
-            <div className="clay-glass p-5 rounded-[20px] space-y-3">
-              <h2 className="text-sm font-extrabold text-[#0F172A] dark:text-white">Section Mapping & Group Chat Configs</h2>
-              <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
-                Section chat IDs follow <code className="font-mono text-[#1A64F0]">group_sem_&lt;sem&gt;_sec_&lt;sec&gt;</code>. Initialize default Batch 60 range mappings or inspect current Firestore `sectionConfigs` entries below.
-              </p>
-              <button
-                type="button"
-                onClick={handleSetupChatSections}
-                disabled={isRunningAction}
-                className="w-full py-3 rounded-[12px] gradient-btn text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60"
-              >
-                <RefreshCw size={14} className={isRunningAction ? 'animate-spin' : ''} />
-                {isRunningAction ? 'Configuring...' : 'Initialize / Refresh Section Configs'}
-              </button>
-            </div>
-
-            <div className="clay-glass p-4 rounded-[20px] space-y-2.5">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                Live SectionConfigs ({sectionConfigs.length})
-              </p>
-              {isLoadingData ? (
-                <p className="text-xs text-[#64748B] py-4 text-center">Loading Firestore configs...</p>
-              ) : sectionConfigs.length === 0 ? (
-                <p className="text-xs text-[#64748B] py-4 text-center">No `sectionConfigs` documents found yet.</p>
-              ) : (
-                sectionConfigs.map((cfg) => (
-                  <div
-                    key={cfg.id}
-                    className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700 flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <p className="font-extrabold text-[#0F172A] dark:text-white">
-                        Batch {cfg.batch || '-'} • Sem {cfg.semester || '-'} • Sec {cfg.section || '-'}
-                      </p>
-                      <p className="text-[11px] text-[#64748B] font-mono">
-                        ID Range: {cfg.minId || '?'} – {cfg.maxId || '?'}
-                      </p>
+              {actions.map((action, idx) => (
+                <motion.button
+                  key={action.id}
+                  type="button"
+                  initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileHover={prefersReduced ? undefined : { y: -2.5, scale: 1.008 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 27, delay: prefersReduced ? 0 : idx * 0.04 }}
+                  onClick={() => setActivePanel(action.id)}
+                  className="w-full text-left flex items-center justify-between p-4.5 clay-glass clay-hover rounded-[20px] cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-11 h-11 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] rounded-[14px] flex items-center justify-center shrink-0">
+                      <action.icon size={20} />
                     </div>
-                    <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                    <div>
+                      <p className="font-extrabold text-sm text-[#0F172A] dark:text-white">{action.name}</p>
+                      <p className="text-xs text-[#64748B] dark:text-slate-400 font-medium">{action.description}</p>
+                    </div>
                   </div>
+                  <ChevronLeft className="text-slate-400 rotate-180 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" size={16} />
+                </motion.button>
+              ))}
+            </motion.div>
+          )}
+
+          {activePanel === 'sections' && (
+            <motion.div
+              key="sections"
+              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="space-y-4"
+            >
+              <div className="clay-glass p-5 rounded-[20px] space-y-3">
+                <h2 className="text-sm font-extrabold text-[#0F172A] dark:text-white">Section Mapping & Group Chat Configs</h2>
+                <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
+                  Section chat IDs follow <code className="font-mono text-[#1A64F0]">group_sem_&lt;sem&gt;_sec_&lt;sec&gt;</code>. Initialize default Batch 60 range mappings or inspect current Firestore `sectionConfigs` entries below.
+                </p>
+                <motion.button
+                  type="button"
+                  whileHover={prefersReduced ? undefined : { y: -1.5, scale: 1.01 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.975 }}
+                  onClick={handleSetupChatSections}
+                  disabled={isRunningAction}
+                  className="w-full py-3 rounded-[12px] gradient-btn text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                >
+                  <RefreshCw size={14} className={isRunningAction ? 'animate-spin' : ''} />
+                  {isRunningAction ? 'Configuring...' : 'Initialize / Refresh Section Configs'}
+                </motion.button>
+              </div>
+
+              <div className="clay-glass p-4 rounded-[20px] space-y-2.5">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                  Live SectionConfigs ({sectionConfigs.length})
+                </p>
+                {isLoadingData ? (
+                  <p className="text-xs text-[#64748B] py-4 text-center">Loading Firestore configs...</p>
+                ) : sectionConfigs.length === 0 ? (
+                  <p className="text-xs text-[#64748B] py-4 text-center">No `sectionConfigs` documents found yet.</p>
+                ) : (
+                  sectionConfigs.map((cfg, idx) => (
+                    <motion.div
+                      key={cfg.id}
+                      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: prefersReduced ? 0 : Math.min(idx * 0.03, 0.2) }}
+                      className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <p className="font-extrabold text-[#0F172A] dark:text-white">
+                          Batch {cfg.batch || '-'} • Sem {cfg.semester || '-'} • Sec {cfg.section || '-'}
+                        </p>
+                        <p className="text-[11px] text-[#64748B] font-mono">
+                          ID Range: {cfg.minId || '?'} – {cfg.maxId || '?'}
+                        </p>
+                      </div>
+                      <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                    </motion.div>
+                  ))
+                )}
+              </div>
+            </motion.div>
+          )}
+
+          {activePanel === 'database' && (
+            <motion.div
+              key="database"
+              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="space-y-4"
+            >
+              <div className="clay-glass p-5 rounded-[20px] space-y-2.5">
+                <h2 className="text-sm font-extrabold text-[#0F172A] dark:text-white">Connected Firestore Instance</h2>
+                <div className="text-xs space-y-1.5 font-mono bg-[#F5F8FF] dark:bg-slate-800/60 p-3.5 rounded-[12px] border border-[#E2E8F0] dark:border-slate-700">
+                  <p><span className="text-[#64748B]">Project ID:</span> <span className="font-bold text-[#0F172A] dark:text-white">{firebaseConfig.projectId}</span></p>
+                  <p><span className="text-[#64748B]">Database ID:</span> <span className="font-bold text-[#1A64F0]">{(firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || '(default)'}</span></p>
+                  <p><span className="text-[#64748B]">Auth Domain:</span> <span className="text-[#0F172A] dark:text-white">{firebaseConfig.authDomain}</span></p>
+                </div>
+                <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
+                  Non-destructive backfill copies missing public directory cards into <code className="font-mono">/publicProfiles</code> without altering existing user records. Schema & composite index changes are deployed via Firebase CLI / Console.
+                </p>
+                <motion.button
+                  type="button"
+                  whileHover={prefersReduced ? undefined : { y: -1.5, scale: 1.01 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.975 }}
+                  onClick={handleSyncDirectory}
+                  disabled={isRunningAction}
+                  className="w-full py-3 rounded-[12px] gradient-btn text-white text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                >
+                  <RefreshCw size={14} className={isRunningAction ? 'animate-spin' : ''} />
+                  {isRunningAction ? 'Syncing Directory...' : 'Sync Legacy Directory Profiles'}
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+
+          {activePanel === 'security' && (
+            <motion.div
+              key="security"
+              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="clay-glass p-5 rounded-[20px] space-y-3"
+            >
+              <h2 className="text-sm font-extrabold text-[#0F172A] dark:text-white">Active Security & RBAC Posture</h2>
+              <ul className="space-y-2 text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
+                <li className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
+                  <strong className="text-[#0F172A] dark:text-white">Authoritative Roles:</strong> Checked via <code className="font-mono">/admins/{'{uid}'}</code> and <code className="font-mono">/roleGrants/{'{uid}'}</code> (plus custom claims). Hardcoded admin email bypasses have been removed from rules.
+                </li>
+                <li className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
+                  <strong className="text-[#0F172A] dark:text-white">Uniqueness & PII Isolation:</strong> Student ID uniqueness enforced at write time via <code className="font-mono">/studentIds/{'{studentId}'}</code>; emails stay restricted to private <code className="font-mono">/users</code> while peer lookup reads <code className="font-mono">/publicProfiles</code>.
+                </li>
+                <li className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
+                  <strong className="text-[#0F172A] dark:text-white">Immutable Audit & Academic Records:</strong> <code className="font-mono">/auditLogs</code> are append-only for Admins; <code className="font-mono">/users/{'{uid}'}/academicRecords</code> are strictly owner-only.
+                </li>
+                <li className="p-3 rounded-[12px] bg-amber-50/60 dark:bg-amber-900/15 border border-amber-200 dark:border-amber-800/40 text-[11px]">
+                  <strong>Deployment Note:</strong> Seed <code className="font-mono">/admins/{'{uid}'}</code> and <code className="font-mono">/roleGrants/{'{uid}'}</code> before deploying <code className="font-mono">firestore.rules</code> via Firebase CLI.
+                </li>
+              </ul>
+            </motion.div>
+          )}
+
+          {activePanel === 'audit' && (
+            <motion.div
+              key="audit"
+              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.22 }}
+              className="space-y-3"
+            >
+              <div className="flex items-center justify-between px-1">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                  Recent Admin Events ({auditLogs.length})
+                </p>
+                <motion.button
+                  type="button"
+                  whileHover={prefersReduced ? undefined : { scale: 1.04 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+                  onClick={loadAuditLogs}
+                  disabled={isLoadingData}
+                  className="text-xs font-bold text-[#1A64F0] flex items-center gap-1 cursor-pointer"
+                >
+                  <RefreshCw size={12} className={isLoadingData ? 'animate-spin' : ''} /> Refresh
+                </motion.button>
+              </div>
+
+              {isLoadingData ? (
+                <div className="clay-glass p-6 rounded-[20px] text-center text-xs text-[#64748B]">
+                  Loading audit history...
+                </div>
+              ) : auditLogs.length === 0 ? (
+                <div className="clay-glass p-6 rounded-[20px] text-center text-xs text-[#64748B]">
+                  No administrative audit entries recorded yet.
+                </div>
+              ) : (
+                auditLogs.map((log, idx) => (
+                  <motion.div
+                    key={log.id}
+                    initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileHover={prefersReduced ? undefined : { y: -2 }}
+                    transition={{ delay: prefersReduced ? 0 : Math.min(idx * 0.03, 0.22) }}
+                    className="clay-glass clay-hover p-4 rounded-[18px] space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-[#EBF3FF] dark:bg-[#1A64F0]/15 text-[#1A64F0] dark:text-[#60A5FA] text-[10px] font-extrabold uppercase">
+                        {log.action}
+                      </span>
+                      <span className="text-[10px] font-mono text-[#64748B]">
+                        {log.createdAt?.toDate ? log.createdAt.toDate().toLocaleString() : 'Pending timestamp'}
+                      </span>
+                    </div>
+                    <p className="text-xs font-bold text-[#0F172A] dark:text-white">
+                      {log.actorName || log.actorUid} → {log.targetType || 'target'}/{log.targetId || '-'}
+                    </p>
+                    {log.details && (
+                      <p className="text-[11px] text-[#64748B] dark:text-slate-400">{log.details}</p>
+                    )}
+                  </motion.div>
                 ))
               )}
-            </div>
-          </div>
-        )}
-
-        {activePanel === 'database' && (
-          <div className="space-y-4">
-            <div className="clay-glass p-5 rounded-[20px] space-y-2.5">
-              <h2 className="text-sm font-extrabold text-[#0F172A] dark:text-white">Connected Firestore Instance</h2>
-              <div className="text-xs space-y-1.5 font-mono bg-[#F5F8FF] dark:bg-slate-800/60 p-3.5 rounded-[12px] border border-[#E2E8F0] dark:border-slate-700">
-                <p><span className="text-[#64748B]">Project ID:</span> <span className="font-bold text-[#0F172A] dark:text-white">{firebaseConfig.projectId}</span></p>
-                <p><span className="text-[#64748B]">Database ID:</span> <span className="font-bold text-[#1A64F0]">{(firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || '(default)'}</span></p>
-                <p><span className="text-[#64748B]">Auth Domain:</span> <span className="text-[#0F172A] dark:text-white">{firebaseConfig.authDomain}</span></p>
-              </div>
-              <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
-                Non-destructive backfill copies missing public directory cards into <code className="font-mono">/publicProfiles</code> without altering existing user records. Schema & composite index changes are deployed via Firebase CLI / Console.
-              </p>
-              <button
-                type="button"
-                onClick={handleSyncDirectory}
-                disabled={isRunningAction}
-                className="w-full py-3 rounded-[12px] bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] text-white text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60"
-              >
-                <RefreshCw size={14} className={isRunningAction ? 'animate-spin' : ''} />
-                {isRunningAction ? 'Syncing Directory...' : 'Sync Legacy Directory Profiles'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {activePanel === 'security' && (
-          <div className="clay-glass p-5 rounded-[20px] space-y-3">
-            <h2 className="text-sm font-extrabold text-[#0F172A] dark:text-white">Active Security & RBAC Posture</h2>
-            <ul className="space-y-2 text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
-              <li className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
-                <strong className="text-[#0F172A] dark:text-white">Authoritative Roles:</strong> Checked via <code className="font-mono">/admins/{'{uid}'}</code> and <code className="font-mono">/roleGrants/{'{uid}'}</code> (plus custom claims). Hardcoded admin email bypasses have been removed from rules.
-              </li>
-              <li className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
-                <strong className="text-[#0F172A] dark:text-white">Uniqueness & PII Isolation:</strong> Student ID uniqueness enforced at write time via <code className="font-mono">/studentIds/{'{studentId}'}</code>; emails stay restricted to private <code className="font-mono">/users</code> while peer lookup reads <code className="font-mono">/publicProfiles</code>.
-              </li>
-              <li className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
-                <strong className="text-[#0F172A] dark:text-white">Immutable Audit & Academic Records:</strong> <code className="font-mono">/auditLogs</code> are append-only for Admins; <code className="font-mono">/users/{'{uid}'}/academicRecords</code> are strictly owner-only.
-              </li>
-              <li className="p-3 rounded-[12px] bg-amber-50/60 dark:bg-amber-900/15 border border-amber-200 dark:border-amber-800/40 text-[11px]">
-                <strong>Deployment Note:</strong> Seed <code className="font-mono">/admins/{'{uid}'}</code> and <code className="font-mono">/roleGrants/{'{uid}'}</code> before deploying <code className="font-mono">firestore.rules</code> via Firebase CLI.
-              </li>
-            </ul>
-          </div>
-        )}
-
-        {activePanel === 'audit' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                Recent Admin Events ({auditLogs.length})
-              </p>
-              <button
-                type="button"
-                onClick={loadAuditLogs}
-                disabled={isLoadingData}
-                className="text-xs font-bold text-[#1A64F0] flex items-center gap-1"
-              >
-                <RefreshCw size={12} className={isLoadingData ? 'animate-spin' : ''} /> Refresh
-              </button>
-            </div>
-
-            {isLoadingData ? (
-              <div className="clay-glass p-6 rounded-[20px] text-center text-xs text-[#64748B]">
-                Loading audit history...
-              </div>
-            ) : auditLogs.length === 0 ? (
-              <div className="clay-glass p-6 rounded-[20px] text-center text-xs text-[#64748B]">
-                No administrative audit entries recorded yet.
-              </div>
-            ) : (
-              auditLogs.map((log) => (
-                <div
-                  key={log.id}
-                  className="clay-glass clay-hover p-4 rounded-[18px] space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-[#EBF3FF] dark:bg-[#1A64F0]/15 text-[#1A64F0] dark:text-[#60A5FA] text-[10px] font-extrabold uppercase">
-                      {log.action}
-                    </span>
-                    <span className="text-[10px] font-mono text-[#64748B]">
-                      {log.createdAt?.toDate ? log.createdAt.toDate().toLocaleString() : 'Pending timestamp'}
-                    </span>
-                  </div>
-                  <p className="text-xs font-bold text-[#0F172A] dark:text-white">
-                    {log.actorName || log.actorUid} → {log.targetType || 'target'}/{log.targetId || '-'}
-                  </p>
-                  {log.details && (
-                    <p className="text-[11px] text-[#64748B] dark:text-slate-400">{log.details}</p>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

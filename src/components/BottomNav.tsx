@@ -38,9 +38,10 @@ export function BottomNav({ activeTab, onTabChange, chatUnreadCount = 0 }: Botto
               type="button"
               onClick={() => onTabChange(tab.id)}
               aria-current={isActive ? 'page' : undefined}
-              whileTap={prefersReduced ? undefined : { scale: 0.93 }}
-              transition={{ type: 'spring', stiffness: 460, damping: 28 }}
-              className="relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-[18px] select-none group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A64F0]/50"
+              whileHover={prefersReduced ? undefined : { y: -2, scale: 1.04 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.91 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 26 }}
+              className="relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-[18px] select-none group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A64F0]/50 cursor-pointer"
             >
               {isActive && (
                 <motion.div
@@ -48,35 +49,45 @@ export function BottomNav({ activeTab, onTabChange, chatUnreadCount = 0 }: Botto
                   transition={
                     prefersReduced
                       ? { duration: 0.08 }
-                      : { type: 'spring', stiffness: 460, damping: 34 }
+                      : { type: 'spring', stiffness: 460, damping: 32 }
                   }
-                  className="absolute inset-x-1 inset-y-0.5 rounded-[14px] bg-[#1A64F0] shadow-[0_4px_12px_-3px_rgba(26,100,240,0.48)]"
+                  className="absolute inset-x-1 inset-y-0.5 rounded-[14px] bg-gradient-to-br from-[#1A64F0] via-[#2558EA] to-[#4338CA] border border-[#22D3EE]/35 shadow-[0_6px_18px_-3px_rgba(37,88,234,0.55),0_2px_10px_-2px_rgba(34,211,238,0.34)]"
                 />
               )}
-              <div className="relative z-10 flex items-center justify-center">
+              <motion.div
+                animate={
+                  prefersReduced
+                    ? undefined
+                    : isActive
+                    ? { scale: [1, 1.14, 1], y: [0, -1.5, 0] }
+                    : { scale: 1, y: 0 }
+                }
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className="relative z-10 flex items-center justify-center"
+              >
                 <Icon
                   size={19}
                   strokeWidth={isActive ? 2.3 : 1.9}
                   className={`transition-colors duration-150 ${
                     isActive
                       ? 'text-white'
-                      : 'text-[#64748B] dark:text-slate-400 group-hover:text-[#1A64F0] dark:group-hover:text-[#60A5FA]'
+                      : 'text-[#64748B] dark:text-slate-400 group-hover:text-[#1A64F0] dark:group-hover:text-[#38BDF8]'
                   }`}
                 />
                 {showBadge && (
                   <span
                     aria-label={`${chatUnreadCount} unread chats`}
-                    className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#EF4444] text-white text-[9.5px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-[#0C142B] tabular-nums"
+                    className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#EF4444] text-white text-[9.5px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-[#09122B] tabular-nums"
                   >
                     {chatUnreadCount > 9 ? '9+' : chatUnreadCount}
                   </span>
                 )}
-              </div>
+              </motion.div>
               <span
                 className={`relative z-10 text-[10.5px] leading-tight tracking-tight whitespace-nowrap transition-colors ${
                   isActive
                     ? 'font-bold text-white'
-                    : 'font-semibold text-[#64748B] dark:text-slate-400 group-hover:text-[#1A64F0] dark:group-hover:text-[#60A5FA]'
+                    : 'font-semibold text-[#64748B] dark:text-slate-400 group-hover:text-[#1A64F0] dark:group-hover:text-[#38BDF8]'
                 }`}
               >
                 {tab.label}

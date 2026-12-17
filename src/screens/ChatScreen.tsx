@@ -421,8 +421,8 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="h-full flex flex-col"
           >
-            {/* Brand Cobalt Blue Inbox Header */}
-            <header className="px-5 safe-top-header bg-[#1A64F0] dark:bg-[#134AC0] text-white shadow-[0_6px_20px_rgba(19,74,192,0.2)] space-y-3.5 sticky top-0 z-30">
+            {/* Academic X Brand Inbox Header */}
+            <header className="px-5 safe-top-header ax-brand-header text-white space-y-3.5 sticky top-0 z-30">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-11 h-11 bg-white/15 border border-white/25 rounded-[14px] flex items-center justify-center text-white shrink-0">

@@ -199,9 +199,11 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
     return (
       <motion.div
         key={cardKey}
-        initial={{ opacity: 0, y: 8 }}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: Math.min(idx * 0.04, 0.2) }}
+        whileHover={{ y: -2.5, scale: 1.008 }}
+        whileTap={{ scale: 0.985 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 27, delay: Math.min(idx * 0.04, 0.22) }}
         className="ax-card clay-hover rounded-[18px] overflow-hidden"
       >
         <div

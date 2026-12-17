@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense, type ComponentType } from 'react';
 import { SplashScreen } from './screens/SplashScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { Dashboard } from './screens/Dashboard';
@@ -19,36 +19,54 @@ import { PlannerProvider } from './context/PlannerContext';
 import { UnreadProvider, useUnread } from './context/UnreadContext';
 import { BannerProvider } from './context/BannerContext';
 import { CalendarModalsHost } from './components/calendar/CalendarModalsHost';
+import { AskAIModal } from './components/AskAIModal';
+import { AmbientBackground } from './components/AmbientBackground';
 import type { AiModalLaunchAction } from './types/aiChat';
 
-const SlideAnalyzer = lazy(() => import('./screens/SlideAnalyzer').then((m) => ({ default: m.SlideAnalyzer })));
-const CGPACalculator = lazy(() => import('./screens/CGPACalculator').then((m) => ({ default: m.CGPACalculator })));
-const RoutineScreen = lazy(() => import('./screens/RoutineScreen').then((m) => ({ default: m.RoutineScreen })));
-const CodeExplainer = lazy(() => import('./screens/CodeExplainer').then((m) => ({ default: m.CodeExplainer })));
-const ResourceHub = lazy(() => import('./screens/ResourceHub').then((m) => ({ default: m.ResourceHub })));
-const ClubZone = lazy(() => import('./screens/ClubZone').then((m) => ({ default: m.ClubZone })));
-const ProfileScreen = lazy(() => import('./screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen })));
-const ChatScreen = lazy(() => import('./screens/ChatScreen').then((m) => ({ default: m.ChatScreen })));
-const NoticeBoard = lazy(() => import('./screens/NoticeBoard').then((m) => ({ default: m.NoticeBoard })));
-const RecentActivities = lazy(() => import('./screens/RecentActivities').then((m) => ({ default: m.RecentActivities })));
-const AdminDashboard = lazy(() => import('./screens/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
-const SmartStudySuite = lazy(() => import('./screens/SmartStudySuite').then((m) => ({ default: m.SmartStudySuite })));
-const LRCoverMaker = lazy(() => import('./screens/LRCoverMaker').then((m) => ({ default: m.LRCoverMaker })));
-const AttendanceTracker = lazy(() => import('./screens/AttendanceTracker').then((m) => ({ default: m.AttendanceTracker })));
-const ResumeBuilder = lazy(() => import('./screens/ResumeBuilder').then((m) => ({ default: m.ResumeBuilder })));
-const CampusDirectory = lazy(() => import('./screens/CampusDirectory').then((m) => ({ default: m.CampusDirectory })));
-const AcademicCalendar = lazy(() => import('./screens/AcademicCalendar').then((m) => ({ default: m.AcademicCalendar })));
-const SyllabusExplorer = lazy(() => import('./screens/SyllabusExplorer').then((m) => ({ default: m.SyllabusExplorer })));
-const GradingGuide = lazy(() => import('./screens/GradingGuide').then((m) => ({ default: m.GradingGuide })));
-const HelpSupport = lazy(() => import('./screens/HelpSupport').then((m) => ({ default: m.HelpSupport })));
-const StudyToolsScreen = lazy(() => import('./screens/StudyToolsScreen').then((m) => ({ default: m.StudyToolsScreen })));
-const CalendarScheduleScreen = lazy(() => import('./screens/CalendarScheduleScreen').then((m) => ({ default: m.CalendarScheduleScreen })));
-const SpendingTrackerScreen = lazy(() => import('./screens/SpendingTrackerScreen').then((m) => ({ default: m.SpendingTrackerScreen })));
-const StudentsCorner = lazy(() => import('./screens/StudentsCorner').then((m) => ({ default: m.StudentsCorner })));
-const JobCorner = lazy(() => import('./screens/JobCorner').then((m) => ({ default: m.JobCorner })));
-const NotepadScreen = lazy(() => import('./screens/NotepadScreen').then((m) => ({ default: m.NotepadScreen })));
-const TaskPlannerScreen = lazy(() => import('./screens/TaskPlannerScreen').then((m) => ({ default: m.TaskPlannerScreen })));
-const AskAIModal = lazy(() => import('./components/AskAIModal').then((m) => ({ default: m.AskAIModal })));
+function lazyWithRetry<T extends ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    try {
+      return await factory();
+    } catch (firstErr) {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      try {
+        return await factory();
+      } catch {
+        throw firstErr;
+      }
+    }
+  });
+}
+
+const SlideAnalyzer = lazyWithRetry(() => import('./screens/SlideAnalyzer').then((m) => ({ default: m.SlideAnalyzer })));
+const CGPACalculator = lazyWithRetry(() => import('./screens/CGPACalculator').then((m) => ({ default: m.CGPACalculator })));
+const RoutineScreen = lazyWithRetry(() => import('./screens/RoutineScreen').then((m) => ({ default: m.RoutineScreen })));
+const CodeExplainer = lazyWithRetry(() => import('./screens/CodeExplainer').then((m) => ({ default: m.CodeExplainer })));
+const ResourceHub = lazyWithRetry(() => import('./screens/ResourceHub').then((m) => ({ default: m.ResourceHub })));
+const ClubZone = lazyWithRetry(() => import('./screens/ClubZone').then((m) => ({ default: m.ClubZone })));
+const ProfileScreen = lazyWithRetry(() => import('./screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen })));
+const ChatScreen = lazyWithRetry(() => import('./screens/ChatScreen').then((m) => ({ default: m.ChatScreen })));
+const NoticeBoard = lazyWithRetry(() => import('./screens/NoticeBoard').then((m) => ({ default: m.NoticeBoard })));
+const RecentActivities = lazyWithRetry(() => import('./screens/RecentActivities').then((m) => ({ default: m.RecentActivities })));
+const AdminDashboard = lazyWithRetry(() => import('./screens/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const SmartStudySuite = lazyWithRetry(() => import('./screens/SmartStudySuite').then((m) => ({ default: m.SmartStudySuite })));
+const LRCoverMaker = lazyWithRetry(() => import('./screens/LRCoverMaker').then((m) => ({ default: m.LRCoverMaker })));
+const AttendanceTracker = lazyWithRetry(() => import('./screens/AttendanceTracker').then((m) => ({ default: m.AttendanceTracker })));
+const ResumeBuilder = lazyWithRetry(() => import('./screens/ResumeBuilder').then((m) => ({ default: m.ResumeBuilder })));
+const CampusDirectory = lazyWithRetry(() => import('./screens/CampusDirectory').then((m) => ({ default: m.CampusDirectory })));
+const AcademicCalendar = lazyWithRetry(() => import('./screens/AcademicCalendar').then((m) => ({ default: m.AcademicCalendar })));
+const SyllabusExplorer = lazyWithRetry(() => import('./screens/SyllabusExplorer').then((m) => ({ default: m.SyllabusExplorer })));
+const GradingGuide = lazyWithRetry(() => import('./screens/GradingGuide').then((m) => ({ default: m.GradingGuide })));
+const HelpSupport = lazyWithRetry(() => import('./screens/HelpSupport').then((m) => ({ default: m.HelpSupport })));
+const StudyToolsScreen = lazyWithRetry(() => import('./screens/StudyToolsScreen').then((m) => ({ default: m.StudyToolsScreen })));
+const CalendarScheduleScreen = lazyWithRetry(() => import('./screens/CalendarScheduleScreen').then((m) => ({ default: m.CalendarScheduleScreen })));
+const SpendingTrackerScreen = lazyWithRetry(() => import('./screens/SpendingTrackerScreen').then((m) => ({ default: m.SpendingTrackerScreen })));
+const StudentsCorner = lazyWithRetry(() => import('./screens/StudentsCorner').then((m) => ({ default: m.StudentsCorner })));
+const JobCorner = lazyWithRetry(() => import('./screens/JobCorner').then((m) => ({ default: m.JobCorner })));
+const NotepadScreen = lazyWithRetry(() => import('./screens/NotepadScreen').then((m) => ({ default: m.NotepadScreen })));
+const TaskPlannerScreen = lazyWithRetry(() => import('./screens/TaskPlannerScreen').then((m) => ({ default: m.TaskPlannerScreen })));
 
 function ScreenLoadingFallback() {
   return (
@@ -254,23 +272,23 @@ export default function AppContent() {
     enter: (dir: number) =>
       prefersReduced
         ? { opacity: 0 }
-        : { opacity: 0, x: dir * 26, scale: 0.985 },
+        : { opacity: 0, x: dir * 34, scale: 0.978 },
     center: {
       opacity: 1,
       x: 0,
       scale: 1,
       transition: prefersReduced
         ? { duration: 0.12 }
-        : { duration: 0.24, ease: EASE_OUT_EXPO },
+        : { type: 'spring' as const, stiffness: 360, damping: 30, mass: 0.82 },
     },
     exit: (dir: number) =>
       prefersReduced
         ? { opacity: 0, transition: { duration: 0.1 } }
         : {
             opacity: 0,
-            x: dir * -22,
-            scale: 0.985,
-            transition: { duration: 0.18, ease: EASE_OUT_EXPO },
+            x: dir * -26,
+            scale: 0.978,
+            transition: { duration: 0.16, ease: EASE_OUT_EXPO },
           },
   };
 
@@ -293,10 +311,14 @@ export default function AppContent() {
       {/* Main Tab Views with Directional Spatial Transitions */}
       <motion.div
         animate={{
-          scale: currentSubPage && !prefersReduced ? 0.968 : 1,
-          opacity: currentSubPage ? 0.88 : 1,
+          scale: currentSubPage && !prefersReduced ? 0.955 : 1,
+          opacity: currentSubPage ? 0.8 : 1,
         }}
-        transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+        transition={
+          prefersReduced
+            ? { duration: 0.12 }
+            : { type: 'spring', stiffness: 340, damping: 30 }
+        }
         className="origin-top"
         aria-hidden={Boolean(currentSubPage)}
       >
@@ -327,18 +349,25 @@ export default function AppContent() {
         {currentSubPage && (
           <motion.div
             key={currentSubPage}
-            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 32, scale: 0.985 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 28, scale: 0.985 }}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 42, y: 6, scale: 0.985 }}
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 34, y: 4, scale: 0.985 }}
             transition={
               prefersReduced
                 ? { duration: 0.12 }
-                : { duration: 0.26, ease: EASE_OUT_EXPO }
+                : { type: 'spring', stiffness: 375, damping: 31, mass: 0.78 }
             }
             ref={subPageScrollRef}
             className="fixed inset-x-0 top-0 bottom-0 max-w-[440px] mx-auto h-[100dvh] z-40 overflow-y-auto no-scrollbar ax-subpage-surface"
           >
-            <Suspense fallback={<ScreenLoadingFallback />}>
+            <div
+              aria-hidden="true"
+              className="sticky top-0 left-0 right-0 h-[100dvh] -mb-[100dvh] pointer-events-none overflow-hidden z-0"
+            >
+              <AmbientBackground />
+            </div>
+            <div className="relative z-10">
+              <Suspense fallback={<ScreenLoadingFallback />}>
               {currentSubPage === '/slide-analyzer' && (
                 <SlideAnalyzer onBack={closeSubPage} />
               )}
@@ -411,7 +440,8 @@ export default function AppContent() {
               {currentSubPage === '/task-planner' && (
                 <TaskPlannerScreen onBack={closeSubPage} />
               )}
-            </Suspense>
+              </Suspense>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -428,14 +458,12 @@ export default function AppContent() {
 
       <AnimatePresence>
         {isAiModalOpen && (
-          <Suspense fallback={null}>
-            <AskAIModal
-              isOpen={isAiModalOpen}
-              onClose={() => setIsAiModalOpen(false)}
-              launchAction={aiLaunchAction}
-              onConsumeLaunchAction={() => setAiLaunchAction(null)}
-            />
-          </Suspense>
+          <AskAIModal
+            isOpen={isAiModalOpen}
+            onClose={() => setIsAiModalOpen(false)}
+            launchAction={aiLaunchAction}
+            onConsumeLaunchAction={() => setAiLaunchAction(null)}
+          />
         )}
       </AnimatePresence>
 

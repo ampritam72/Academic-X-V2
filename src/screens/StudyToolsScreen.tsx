@@ -197,8 +197,8 @@ export function StudyToolsScreen({ onNavigate }: StudyToolsScreenProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      {/* Solid Brand Cobalt Sticky Header */}
-      <header className="sticky top-0 z-30 px-5 pt-[calc(1.1rem+env(safe-area-inset-top,0px))] pb-3.5 bg-[#1A64F0] dark:bg-[#134AC0] text-white border-b border-[#1552D4] dark:border-[#1E3F8A] shadow-[0_4px_14px_-4px_rgba(26,100,240,0.42)]">
+      {/* Brand Academic X Sticky Header */}
+      <header className="sticky top-0 z-30 px-5 pt-[calc(1.1rem+env(safe-area-inset-top,0px))] pb-3.5 ax-brand-header text-white">
         <h1 className="text-[21px] font-extrabold text-white tracking-tight leading-tight">
           Study Tools
         </h1>
@@ -309,12 +309,12 @@ export function StudyToolsScreen({ onNavigate }: StudyToolsScreenProps) {
                       }
                     >
                       <TapRippleButton
-                        whileTapScale={0.96}
+                        whileTapScale={0.94}
                         onClick={() => onNavigate(card.path)}
                         className="w-full h-full clay-glass clay-hover rounded-[20px] p-3.5 flex flex-col items-start text-left group"
                       >
                         <div
-                          className={`${TOOL_ICON_ACCENTS[card.id] || card.color} clay-icon-well w-10 h-10 rounded-xl flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform`}
+                          className={`${TOOL_ICON_ACCENTS[card.id] || card.color} clay-icon-well w-10 h-10 rounded-xl flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform duration-200`}
                         >
                           <Icon className="text-white" size={18} strokeWidth={2.2} />
                         </div>
@@ -423,27 +423,33 @@ export function StudyToolsScreen({ onNavigate }: StudyToolsScreenProps) {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              {filteredGuides.map((item) => {
+              {filteredGuides.map((item, idx) => {
                 const Icon = item.icon;
                 return (
-                  <TapRippleButton
+                  <motion.div
                     key={item.route}
-                    whileTapScale={0.97}
-                    onClick={() => onNavigate(item.route)}
-                    className="w-full clay-glass clay-hover rounded-[20px] p-3.5 text-left flex items-center gap-3 min-h-[72px]"
+                    initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: 'spring', stiffness: 360, damping: 27, delay: prefersReduced ? 0 : Math.min(idx * 0.04, 0.2) }}
                   >
-                    <div className="w-10 h-10 rounded-[13px] bg-[#EBF3FF] dark:bg-[#1A64F0]/18 border border-[#D4E4FC] dark:border-[#1A64F0]/30 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
-                      <Icon size={18} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[12.5px] font-extrabold text-[#0F172A] dark:text-white leading-tight truncate">
-                        {item.title}
-                      </p>
-                      <p className="text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 truncate mt-0.5">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </TapRippleButton>
+                    <TapRippleButton
+                      whileTapScale={0.94}
+                      onClick={() => onNavigate(item.route)}
+                      className="w-full h-full clay-glass clay-hover rounded-[20px] p-3.5 text-left flex items-center gap-3 min-h-[72px] group"
+                    >
+                      <div className="w-10 h-10 rounded-[13px] bg-[#EBF3FF] dark:bg-[#1A64F0]/18 border border-[#D4E4FC] dark:border-[#1A64F0]/30 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110">
+                        <Icon size={18} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[12.5px] font-extrabold text-[#0F172A] dark:text-white leading-tight truncate">
+                          {item.title}
+                        </p>
+                        <p className="text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+                          {item.subtitle}
+                        </p>
+                      </div>
+                    </TapRippleButton>
+                  </motion.div>
                 );
               })}
             </div>

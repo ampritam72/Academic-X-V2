@@ -726,7 +726,7 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
           </div>
         ) : (
           <div className="space-y-3.5">
-            {filteredJobs.map((job) => {
+            {filteredJobs.map((job, idx) => {
               const deadline = getDeadlineStatus(job.deadline, todayStr);
               const isSaved = savedIds.has(job.id);
               const isPending = job.status === 'pending';
@@ -735,6 +735,11 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
                 <motion.article
                   key={job.id}
                   layout={!prefersReduced}
+                  initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileHover={prefersReduced ? undefined : { y: -3, scale: 1.008 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.985 }}
+                  transition={{ type: 'spring', stiffness: 340, damping: 27, delay: prefersReduced ? 0 : Math.min(idx * 0.04, 0.24) }}
                   onClick={() => setSelectedJob(job)}
                   role="button"
                   tabIndex={0}
