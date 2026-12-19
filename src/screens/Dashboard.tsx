@@ -438,9 +438,9 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           {!prefersReduced && (
             <motion.div
               aria-hidden="true"
-              animate={{ opacity: [0.42, 0.85, 0.42], scale: [0.99, 1.01, 0.99] }}
+              animate={{ opacity: [0.45, 0.88, 0.45], scale: [0.99, 1.01, 0.99] }}
               transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-              className="pointer-events-none absolute -inset-1 rounded-[26px] bg-gradient-to-r from-[#22D3EE]/35 via-[#1A64F0]/40 to-[#7C3AED]/38 blur-md"
+              className="pointer-events-none absolute -inset-2.5 rounded-[28px] will-change-transform transform-gpu bg-[radial-gradient(ellipse_at_center,rgba(34,211,238,0.34)_0%,rgba(26,100,240,0.28)_44%,rgba(124,58,237,0.22)_66%,transparent_80%)]"
             />
           )}
 
@@ -784,7 +784,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#60A5FA]/28 blur-xl transition-transform duration-300 group-hover:scale-125"
+                className="pointer-events-none absolute -top-12 -right-12 w-28 h-28 rounded-full bg-[radial-gradient(circle,rgba(96,165,250,0.40)_0%,rgba(96,165,250,0.14)_46%,transparent_72%)] transition-transform duration-300 group-hover:scale-125"
               />
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -821,7 +821,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#38BDF8]/25 blur-xl transition-transform duration-300 group-hover:scale-125"
+                className="pointer-events-none absolute -top-12 -right-12 w-28 h-28 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.38)_0%,rgba(56,189,248,0.14)_46%,transparent_72%)] transition-transform duration-300 group-hover:scale-125"
               />
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -870,7 +870,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#38BDF8]/25 blur-xl transition-transform duration-300 group-hover:scale-125"
+                className="pointer-events-none absolute -top-12 -right-12 w-28 h-28 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.38)_0%,rgba(56,189,248,0.14)_46%,transparent_72%)] transition-transform duration-300 group-hover:scale-125"
               />
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <span className="w-9 h-9 rounded-[11px] bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
@@ -898,7 +898,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#60A5FA]/28 blur-xl transition-transform duration-300 group-hover:scale-125"
+                className="pointer-events-none absolute -top-12 -right-12 w-28 h-28 rounded-full bg-[radial-gradient(circle,rgba(96,165,250,0.40)_0%,rgba(96,165,250,0.14)_46%,transparent_72%)] transition-transform duration-300 group-hover:scale-125"
               />
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <span className="w-9 h-9 rounded-[11px] bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
@@ -1027,7 +1027,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#22D3EE]/25 blur-xl transition-transform duration-300 group-hover:scale-125"
+                className="pointer-events-none absolute -top-12 -right-12 w-28 h-28 rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.38)_0%,rgba(34,211,238,0.14)_46%,transparent_72%)] transition-transform duration-300 group-hover:scale-125"
               />
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <div className="w-9 h-9 rounded-[11px] bg-white/15 border border-[#22D3EE]/40 text-[#A5F3FC] flex items-center justify-center shrink-0 shadow-xs transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
@@ -1052,7 +1052,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#8B5CF6]/28 blur-xl transition-transform duration-300 group-hover:scale-125"
+                className="pointer-events-none absolute -top-12 -right-12 w-28 h-28 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.40)_0%,rgba(139,92,246,0.14)_46%,transparent_72%)] transition-transform duration-300 group-hover:scale-125"
               />
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <div className="w-9 h-9 rounded-[11px] bg-white/15 border border-[#A78BFA]/40 text-[#DDD6FE] flex items-center justify-center shrink-0 shadow-xs transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">

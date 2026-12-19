@@ -195,6 +195,27 @@ async function startServer() {
     next();
   });
 
+  // Strict CORS allowlist for Capacitor native APK WebView origins on /api/*
+  const CAPACITOR_ORIGINS = new Set([
+    'https://localhost',
+    'http://localhost',
+    'capacitor://localhost',
+  ]);
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+    if (CAPACITOR_ORIGINS.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Request-Id');
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    }
+    next();
+  });
+
   // Request ID & structured API access log
   app.use((req: RequestWithContext, res: Response, next: NextFunction) => {
     const reqId = (req.headers['x-request-id'] as string) || crypto.randomUUID();

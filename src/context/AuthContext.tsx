@@ -11,6 +11,7 @@ import { clearDriveAccessToken } from '../lib/googleDriveService';
 import { normalizeSection, normalizeSemester, normalizeStudentId } from '../utils/academicUtils';
 import { saveEncryptedStudentLogin } from '../utils/studentLoginCrypto';
 import { syncDailyStudyStreak } from '../services/gamificationService';
+import { getApiUrl } from '../utils/apiBase';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -325,7 +326,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error('Please enter a valid Email address or Student ID (3–24 characters).');
         }
 
-        const resp = await fetch('/api/auth/student-login', {
+        const resp = await fetch(getApiUrl('/api/auth/student-login'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ studentId: cleanStudentId, password: pass }),

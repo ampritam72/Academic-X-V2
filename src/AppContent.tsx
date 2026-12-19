@@ -20,7 +20,8 @@ import { UnreadProvider, useUnread } from './context/UnreadContext';
 import { BannerProvider } from './context/BannerContext';
 import { CalendarModalsHost } from './components/calendar/CalendarModalsHost';
 import { AskAIModal } from './components/AskAIModal';
-import { AmbientBackground } from './components/AmbientBackground';
+import { useTheme } from './context/ThemeContext';
+import { setupNativeBackButton, syncNativeStatusBar } from './utils/nativeApp';
 import type { AiModalLaunchAction } from './types/aiChat';
 
 function lazyWithRetry<T extends ComponentType<any>>(
@@ -132,6 +133,7 @@ const VALID_SUBPAGES = new Set([
 
 export default function AppContent() {
   const { user, isLoading: isAuthLoading } = useAuth();
+  const { theme } = useTheme();
   const prefersReduced = useReducedMotion();
   const [showSplash, setShowSplash] = useState(true);
   const [activeTab, setActiveTab] = useState('home');
@@ -301,8 +303,52 @@ export default function AppContent() {
   };
 
   useEffect(() => {
+    void syncNativeStatusBar(theme);
+  }, [theme]);
+
+  const backStateRef = useRef({
+    isAiModalOpen,
+    currentSubPage,
+    activeTab,
+    closeSubPage,
+    closeTeacherProfile,
+    selectTab,
+  });
+  backStateRef.current = {
+    isAiModalOpen,
+    currentSubPage,
+    activeTab,
+    closeSubPage,
+    closeTeacherProfile,
+    selectTab,
+  };
+
+  useEffect(() => {
+    return setupNativeBackButton(() => {
+      const state = backStateRef.current;
+      if (state.isAiModalOpen) {
+        setIsAiModalOpen(false);
+        return true;
+      }
+      if (state.currentSubPage === '/teacher-profile') {
+        state.closeTeacherProfile();
+        return true;
+      }
+      if (state.currentSubPage) {
+        state.closeSubPage();
+        return true;
+      }
+      if (state.activeTab !== 'home') {
+        state.selectTab('home');
+        return true;
+      }
+      return false;
+    });
+  }, []);
+
+  useEffect(() => {
     if (!isAuthLoading) {
-      const timer = setTimeout(() => setShowSplash(false), 1600);
+      const timer = setTimeout(() => setShowSplash(false), 450);
       return () => clearTimeout(timer);
     }
   }, [isAuthLoading]);
@@ -360,17 +406,8 @@ export default function AppContent() {
     <div className="relative min-h-[100dvh] transition-colors overflow-x-hidden">
       <ToastContainer />
 
-      {/* Main Tab Views with Directional Spatial Transitions */}
-      <motion.div
-        animate={{
-          scale: currentSubPage && !prefersReduced ? 0.955 : 1,
-          opacity: currentSubPage ? 0.8 : 1,
-        }}
-        transition={
-          prefersReduced
-            ? { duration: 0.12 }
-            : { type: 'spring', stiffness: 340, damping: 30 }
-        }
+      {/* Main Tab Views with Directional Spatial Transitions (zero heavy full-tab scale repaint) */}
+      <div
         className="origin-top"
         aria-hidden={Boolean(currentSubPage)}
       >
@@ -394,30 +431,24 @@ export default function AppContent() {
             )}
           </motion.div>
         </AnimatePresence>
-      </motion.div>
+      </div>
 
-      {/* Subpage Push Overlay Transition */}
+      {/* Subpage Push Overlay Transition (GPU translate3d only, opaque surface — no duplicate AmbientBackground) */}
       <AnimatePresence>
         {currentSubPage && (
           <motion.div
             key={currentSubPage}
-            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 42, y: 6, scale: 0.985 }}
-            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 34, y: 4, scale: 0.985 }}
+            initial={prefersReduced ? { opacity: 0 } : { x: '100%' }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { x: '100%' }}
             transition={
               prefersReduced
                 ? { duration: 0.12 }
-                : { type: 'spring', stiffness: 375, damping: 31, mass: 0.78 }
+                : { type: 'spring', stiffness: 420, damping: 38, mass: 0.8 }
             }
             ref={subPageScrollRef}
-            className="fixed inset-x-0 top-0 bottom-0 max-w-[440px] mx-auto h-[100dvh] z-40 overflow-y-auto no-scrollbar ax-subpage-surface"
+            className="fixed inset-x-0 top-0 bottom-0 max-w-[440px] mx-auto h-[100dvh] z-40 overflow-y-auto no-scrollbar will-change-transform transform-gpu ax-subpage-surface"
           >
-            <div
-              aria-hidden="true"
-              className="sticky top-0 left-0 right-0 h-[100dvh] -mb-[100dvh] pointer-events-none overflow-hidden z-0"
-            >
-              <AmbientBackground />
-            </div>
             <div className="relative z-10">
               <Suspense fallback={<ScreenLoadingFallback />}>
               {currentSubPage === '/slide-analyzer' && (

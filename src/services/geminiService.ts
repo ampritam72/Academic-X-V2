@@ -4,6 +4,7 @@
  */
 
 import { auth } from '../lib/firebase';
+import { getApiUrl } from '../utils/apiBase';
 
 export type AiStudyMode = 'general' | 'exam' | 'code' | 'bilingual';
 export type AiStreamStage = 'analyzing' | 'reading_image' | 'reasoning' | 'writing';
@@ -34,7 +35,7 @@ export async function generateContent(
   const timer = setTimeout(() => controller.abort(), 35000);
 
   try {
-    const response = await fetch('/api/ai', {
+    const response = await fetch(getApiUrl('/api/ai'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -103,7 +104,7 @@ export async function streamAiContent({
   let accumulated = '';
 
   try {
-    const response = await fetch('/api/ai/stream', {
+    const response = await fetch(getApiUrl('/api/ai/stream'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

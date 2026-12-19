@@ -12,6 +12,11 @@
     "test": "bun test tests/securityAndServer.test.ts tests/aiRouter.test.ts tests/academicMath.test.ts tests/routineParser.test.ts tests/spendingMath.test.ts tests/calendarEngine.test.ts tests/questionBank.test.ts tests/community.test.ts tests/clubSystem.test.ts tests/plannerUtils.test.ts tests/aiChatUtils.test.ts tests/researchHub.test.ts tests/writingStudio.test.ts tests/facultyService.test.ts"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/status-bar": "^9.0.2",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^2.6.0",
     "@tailwindcss/vite": "^4.1.14",

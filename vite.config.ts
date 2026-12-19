@@ -27,9 +27,10 @@ export default defineConfig(() => {
           type: 'module',
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,webp,svg}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2,jpg,jpeg}'],
           globIgnores: ['**/assets/aistudio/**', '**/pdf.worker.min*'],
-          maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
             {
