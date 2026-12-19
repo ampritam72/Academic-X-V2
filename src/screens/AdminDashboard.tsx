@@ -18,10 +18,15 @@ import {
   CalendarDays,
   UserPlus,
   X,
+  UploadCloud,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { setupSectionConfigs } from '../lib/chatService';
 import { assignUserRolesAtomically, recordAuditLog } from '../lib/roleService';
+import {
+  getCommonDataSourceState,
+  publishCommonDataToFirestore,
+} from '../services/commonAcademicSyncService';
 import { UserRole } from '../types';
 import { useState, useEffect, useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -50,6 +55,12 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
   const [isInitializingChats, setIsInitializingChats] = useState(false);
   const [chatSuccess, setChatSuccess] = useState(false);
   const [isAddingUser, setIsAddingUser] = useState(false);
+  const [isPublishingCommon, setIsPublishingCommon] = useState(false);
+  const [commonSynced, setCommonSynced] = useState(
+    () =>
+      getCommonDataSourceState().facultySource === 'cloud' &&
+      getCommonDataSourceState().routineSource === 'cloud'
+  );
 
   // Sub-views inside Admin Terminal
   const [showManageRoles, setShowManageRoles] = useState(false);
@@ -200,6 +211,24 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
     }
   };
 
+  const handlePublishCommonData = async () => {
+    if (!user?.id || isPublishingCommon) return;
+    setIsPublishingCommon(true);
+    try {
+      const res = await publishCommonDataToFirestore(user.id, user.fullName);
+      setCommonSynced(true);
+      showToast(
+        `Synced ${res.facultyCount} faculty, ${res.officerCount} officers & ${res.semesterCount} routine semesters to Firestore!`,
+        'success'
+      );
+    } catch (err) {
+      console.error('Admin publish common data failed:', err);
+      showToast('Failed to publish common data to Firestore.', 'error');
+    } finally {
+      setIsPublishingCommon(false);
+    }
+  };
+
   if (!user || !user.roles.includes('Admin')) {
     return (
       <div className="min-h-[100dvh] bg-transparent flex items-center justify-center p-6 safe-top safe-bottom text-center">
@@ -230,24 +259,25 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent flex flex-col transition-colors safe-bottom-scroll">
-      <header className="px-5 safe-top-header clay-header flex items-center gap-3.5">
+      <header className="px-5 safe-top-header ax-brand-header text-white flex items-center gap-3.5 sticky top-0 z-30">
         <button
           type="button"
           onClick={onBack}
-          className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform"
+          aria-label="Go Back"
+          className="w-10 h-10 bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
         >
           <ChevronLeft size={20} />
         </button>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 clay-glass-blue rounded-[12px] flex items-center justify-center text-white">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 bg-white/15 border border-white/25 rounded-[13px] flex items-center justify-center text-white shrink-0">
             <Shield size={19} />
           </div>
-          <div>
-            <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+          <div className="min-w-0">
+            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
               Admin Terminal
             </h1>
-            <p className="text-[11px] text-[#1A64F0] dark:text-[#60A5FA] font-semibold">
-              Content, Banners, Directory & RBAC
+            <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
+              Content, Banners, Directory &amp; RBAC
             </p>
           </div>
         </div>
@@ -324,6 +354,19 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                     />
                   </>
                 )}
+                <ActionItem
+                  icon={<UploadCloud className="text-[#1A64F0]" size={18} />}
+                  label={
+                    isPublishingCommon
+                      ? 'Syncing Directory & Routine...'
+                      : commonSynced
+                        ? 'Re-sync Directory & Routine'
+                        : 'Sync Directory & Routine'
+                  }
+                  subtitle="71 faculty, 9 officers & Summer 2026 routine"
+                  badge={commonSynced ? 'Synced' : 'Pending'}
+                  onClick={handlePublishCommonData}
+                />
               </div>
             </section>
 

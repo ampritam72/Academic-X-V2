@@ -1295,10 +1295,8 @@ ${taskSummary}`;
 
         {/* Top Header Bar */}
         <header
-          className={`relative z-20 px-3.5 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] pb-2.5 flex flex-col gap-2.5 ${
-            isWelcomeState
-              ? 'text-white'
-              : 'bg-[#F7F9FF]/95 dark:bg-[#05091B]/95 backdrop-blur-xl border-b border-[#D7E3FC] dark:border-[#1B2D5C]'
+          className={`relative z-20 px-3.5 pt-[calc(0.85rem+env(safe-area-inset-top,0px))] pb-2.5 flex flex-col gap-2.5 text-white ${
+            isWelcomeState ? '' : 'ax-brand-header'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
@@ -1307,11 +1305,7 @@ ${taskSummary}`;
                 type="button"
                 onClick={onClose}
                 aria-label="Close Xyra AI"
-                className={`w-9 h-9 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0 ${
-                  isWelcomeState
-                    ? 'bg-white/14 hover:bg-white/22 text-white border border-white/15 backdrop-blur-md'
-                    : 'bg-white dark:bg-[#111B33] border border-[#E4ECFA] dark:border-[#1E2E52] text-[#0F172A] dark:text-white'
-                }`}
+                className="w-9 h-9 rounded-[12px] bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0"
               >
                 <ArrowLeft size={18} strokeWidth={2.2} />
               </button>
@@ -1320,22 +1314,18 @@ ${taskSummary}`;
                 type="button"
                 onClick={() => setIsDrawerOpen(true)}
                 aria-label="Open chat history"
-                className={`w-9 h-9 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0 relative ${
-                  isWelcomeState
-                    ? 'bg-white/14 hover:bg-white/22 text-white border border-white/15 backdrop-blur-md'
-                    : 'bg-white dark:bg-[#111B33] border border-[#E4ECFA] dark:border-[#1E2E52] text-[#0F172A] dark:text-white'
-                }`}
+                className="w-9 h-9 rounded-[12px] bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0 relative"
               >
                 <PanelLeft size={17} strokeWidth={2.1} />
               </button>
 
               {!isWelcomeState && (
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0 border border-indigo-400/40">
+                  <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0 border border-white/30">
                     <XyraAILogo />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-[14px] font-extrabold text-[#0F172A] dark:text-white leading-tight truncate">
+                    <h2 className="text-[14px] font-extrabold text-white leading-tight truncate">
                       {activeThread?.title || 'Xyra AI'}
                     </h2>
                   </div>
@@ -1348,11 +1338,7 @@ ${taskSummary}`;
               onClick={handleStartNewChat}
               aria-label="New chat"
               title="New chat"
-              className={`h-9 px-3 rounded-full flex items-center gap-1.5 text-[12px] font-bold active:scale-95 transition-all cursor-pointer shrink-0 ${
-                isWelcomeState
-                  ? 'bg-white/14 hover:bg-white/22 text-white border border-white/15 backdrop-blur-md'
-                  : 'bg-[#1A64F0]/10 hover:bg-[#1A64F0]/18 text-[#1A64F0] dark:text-[#60A5FA] border border-[#1A64F0]/20'
-              }`}
+              className="h-9 px-3 rounded-[12px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] shadow-sm flex items-center gap-1.5 text-[12px] font-extrabold active:scale-95 transition-all cursor-pointer shrink-0"
             >
               <SquarePen size={14} strokeWidth={2.2} />
               <span>New</span>
@@ -1360,13 +1346,7 @@ ${taskSummary}`;
           </div>
 
           {/* Segmented Study Mode Selector */}
-          <div
-            className={`grid grid-cols-4 gap-1 p-1 rounded-[13px] ${
-              isWelcomeState
-                ? 'bg-white/14 backdrop-blur-md border border-white/15'
-                : 'bg-[#E9F0FC] dark:bg-[#101A32] border border-[#DCE6F8] dark:border-[#1D2D50]'
-            }`}
-          >
+          <div className="grid grid-cols-4 gap-1 p-1 rounded-[13px] bg-white/14 backdrop-blur-md border border-white/20">
             {AI_STUDY_MODES.map((m) => {
               const selected = studyMode === m.id;
               return (
@@ -1377,12 +1357,8 @@ ${taskSummary}`;
                   title={m.description}
                   className={`flex items-center justify-center gap-1 py-1.5 px-1 rounded-[10px] text-[11px] font-bold transition-all cursor-pointer ${
                     selected
-                      ? isWelcomeState
-                        ? 'bg-white text-[#1A64F0] shadow-sm'
-                        : 'bg-[#1A64F0] text-white shadow-sm'
-                      : isWelcomeState
-                      ? 'text-white/85 hover:text-white hover:bg-white/10'
-                      : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                      ? 'bg-white text-[#1A64F0] shadow-sm'
+                      : 'text-white/85 hover:text-white hover:bg-white/10'
                   }`}
                 >
                   <StudyModeIcon mode={m.id} size={12} />

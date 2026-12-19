@@ -1,0 +1,4002 @@
+================================================================================
+VARENDRA UNIVERSITY - COMPLETE STUDENT ROUTINE (SUMMER-2026)
+Program: B. Sc. in CSE | All Semesters (1st to 8th)
+Total Routine PDFs Processed: 38
+Total Scheduled Class Entries: 550
+================================================================================
+
+INDEX OF INCLUDED ROUTINES
+--------------------------------------------------------------------------------
+ 1. 1st Semester - Section A | Classes: 13 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+ 2. 1st Semester - Section B | Classes: 13 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+ 3. 1st Semester - Section C | Classes: 13 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+ 4. 1st Semester - Section D | Classes: 13 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+ 5. 1st Semester - Section E | Classes: 13 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+ 6. 1st Semester - Section F | Classes: 13 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+ 7. 2nd Semester - Section A | Classes: 15 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+ 8. 2nd Semester - Section B | Classes: 15 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+ 9. 2nd Semester - Section C | Classes: 15 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+10. 3rd Semester - Section A | Classes: 15 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+11. 3rd Semester - Section B | Classes: 15 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+12. 3rd Semester - Section C | Classes: 15 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+13. 3rd Semester - Section D | Classes: 15 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+14. 3rd Semester - Section E | Classes: 15 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+15. 3rd Semester - Section F | Classes: 15 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+16. 3rd Semester - Section G | Classes: 15 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+17. 4th Semester - Section A | Classes: 16 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5
+18. 4th Semester - Section B | Classes: 16 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5
+19. 4th Semester - Section C | Classes: 16 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5
+20. 5th Semester - Section A | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+21. 5th Semester - Section B | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+22. 5th Semester - Section C | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+23. 5th Semester - Section D | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+24. 5th Semester - Section E | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+25. 5th Semester - Section F | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+26. 5th Semester - Section G | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+27. 6th Semester - Section A | Classes: 17 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+28. 6th Semester - Section B | Classes: 17 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+29. 6th Semester - Section C | Classes: 17 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+30. 6th Semester - Section D | Classes: 17 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+31. 7th Semester - Section A | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+32. 7th Semester - Section B | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+33. 7th Semester - Section C | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+34. 7th Semester - Section D | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+35. 7th Semester - Section E | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+36. 7th Semester - Section F | Classes: 14 | Columns: Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+37. 8th Semester - Section A | Classes: 12 | Columns: Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+38. 8th Semester - Section B | Classes: 12 | Columns: Slot 2, Slot 3, Slot 4, Slot 5, Slot 6
+
+================================================================================
+[01/38] VARENDRA UNIVERSITY | 1st Semester | Section A
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_1st_Semester_Section_A.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 1st Semester Section: A
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 13
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ENG 0002 | 1st-A
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CHE 1161 | 1st-A
+    Details        : Chemistry / Shorav Paul
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : MAT 1141 | 1st-A
+    Details        : Differential and Integral / Calculus / Md. Mizanur Rahman
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+--- MONDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : PHY 1152 | 1st-A
+    Details        : Basic Physics Lab / Mst. Jannatul Ferdous, Md. Ruhul / Amin (CSE)
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : PHY 1151 | 1st-A
+    Details        : Basic Physics / Md. Ruhul Amin (CSE)
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 1100 | 1st-A
+    Details        : Computer Fundamentals Lab / Toufikul Islam, Md. Muktar Hossain
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : EEE 1131 | 1st-A
+    Details        : Basic Electrical Circuits / Dr. Md. Babul Islam
+    Room           : 1013
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CHE 1161 | 1st-A
+    Details        : Chemistry / Shorav Paul
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : PHY 1151 | 1st-A
+    Details        : Basic Physics / Md. Ruhul Amin (CSE)
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ENG 0002 | 1st-A
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (1 class) ---
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : EEE 1131 | 1st-A
+    Details        : Basic Electrical Circuits / Dr. Md. Babul Islam
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : EEE 1132 | 1st-A
+    Details        : Basic Electrical Circuits Lab / Md. Alamin Hossain Pappu, Mohd / Ruhul Ameen
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 1141 | 1st-A
+    Details        : Differential and Integral Calculus / Md. Mizanur Rahman
+    Room           : 307
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[02/38] VARENDRA UNIVERSITY | 1st Semester | Section B
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_1st_Semester_Section_B.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 1st Semester Section: B
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 13
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CHE 1161 | 1st-B
+    Details        : Chemistry / Shorav Paul
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : PHY 1151 | 1st-B
+    Details        : Basic Physics / Md. Ruhul Amin (CSE)
+    Room           : 913
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 1100 | 1st-B
+    Details        : Computer Fundamentals Lab / Toufikul Islam, Md. Muktar Hossain
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (4 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : PHY 1151 | 1st-B
+    Details        : Basic Physics / Md. Ruhul Amin (CSE)
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 1141 | 1st-B
+    Details        : Differential and Integral Calculus / Md. Mizanur Rahman
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CHE 1161 | 1st-B
+    Details        : Chemistry / Shorav Paul
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : EEE 1131 | 1st-B
+    Details        : Basic Electrical Circuits / Dr. Jaker Hossain
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : PHY 1152 | 1st-B
+    Details        : Basic Physics Lab / Mst. Jannatul Ferdous, Md. / Ruhul Amin (CSE)
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ENG 0002 | 1st-B
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : MAT 1141 | 1st-B
+    Details        : Differential and Integral Calculus / Md. Mizanur Rahman
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (1 class) ---
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : ENG 0002 | 1st-B
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : EEE 1132 | 1st-B
+    Details        : Basic Electrical Circuits Lab / Md. Alamin Hossain Pappu, Md. / Zaheer Raihan
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : EEE 1131 | 1st-B
+    Details        : Basic Electrical Circuits / Dr. Jaker Hossain
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[03/38] VARENDRA UNIVERSITY | 1st Semester | Section C
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_1st_Semester_Section_C.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 1st Semester Section: C
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 13
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : ENG 0002 | 1st-C
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : PHY 1151 | 1st-C
+    Details        : Basic Physics / Nuhan Intekhab
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : PHY 1152 | 1st-C
+    Details        : Basic Physics Lab / Md. Ruhul Amin (CSE), Nuhan Intekhab
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : PHY 1151 | 1st-C
+    Details        : Basic Physics / Nuhan Intekhab
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : EEE 1131 | 1st-C
+    Details        : Basic Electrical Circuits / Md. Alamin Hossain Pappu
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 1100 | 1st-C
+    Details        : Computer Fundamentals Lab / Md. Muktar Hossain, Shah Rafatur / Rahman
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : EEE 1131 | 1st-C
+    Details        : Basic Electrical / Circuits / Md. Alamin Hossain / Pappu
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CHE 1161 | 1st-C
+    Details        : Chemistry / Shorav Paul
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 1141 | 1st-C
+    Details        : Differential and Integral / Calculus / Md. Mizanur Rahman
+    Room           : 912
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (2 classes) ---
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CHE 1161 | 1st-C
+    Details        : Chemistry / Shorav Paul
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : MAT 1141 | 1st-C
+    Details        : Differential and Integral Calculus / Md. Mizanur Rahman
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : EEE 1132 | 1st-C
+    Details        : Basic Electrical Circuits Lab / Md. Alamin Hossain Pappu, Md. / Zaheer Raihan
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : ENG 0002 | 1st-C
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 1001
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[04/38] VARENDRA UNIVERSITY | 1st Semester | Section D
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_1st_Semester_Section_D.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 1st Semester Section: D
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 13
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : PHY 1152 | 1st-D
+    Details        : Basic Physics Lab / Md. Ruhul Amin (CSE), Nuhan Intekhab
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 1141 | 1st-D
+    Details        : Differential and Integral Calculus / Md. Mizanur Rahman
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : EEE 1132 | 1st-D
+    Details        : Basic Electrical Circuits Lab / Md. Zaheer Raihan, Mohd Ruhul / Ameen
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CHE 1161 | 1st-D
+    Details        : Chemistry / Shorav Paul
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : EEE 1131 | 1st-D
+    Details        : Basic Electrical Circuits / Md. Zaheer Raihan
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : ENG 0002 | 1st-D
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : ENG 0002 | 1st-D
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : PHY 1151 | 1st-D
+    Details        : Basic Physics / Nuhan Intekhab
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CHE 1161 | 1st-D
+    Details        : Chemistry / Shorav Paul
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : MAT 1141 | 1st-D
+    Details        : Differential and Integral Calculus / Md. Mizanur Rahman
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : PHY 1151 | 1st-D
+    Details        : Basic Physics / Nuhan Intekhab
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : EEE 1131 | 1st-D
+    Details        : Basic Electrical Circuits / Md. Zaheer Raihan
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 1100 | 1st-D
+    Details        : Computer Fundamentals Lab / Md. Muktar Hossain, Shah Rafatur Rahman
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[05/38] VARENDRA UNIVERSITY | 1st Semester | Section E
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_1st_Semester_Section_E.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 1st Semester Section: E
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 13
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : MAT 1141 | 1st-E
+    Details        : Differential and Integral Calculus / Md. Mizanur Rahman
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CHE 1161 | 1st-E
+    Details        : Chemistry / Shorav Paul
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : EEE 1131 | 1st-E
+    Details        : Basic Electrical Circuits / Md. Zaheer Raihan
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+--- MONDAY (2 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : PHY 1151 | 1st-E
+    Details        : Basic Physics / Nuhan Intekhab
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ENG 0002 | 1st-E
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 814
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : PHY 1151 | 1st-E
+    Details        : Basic Physics / Nuhan Intekhab
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 1100 | 1st-E
+    Details        : Computer Fundamentals Lab / Shah Rafatur Rahman, Md. Khalid Sakib
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : PHY 1152 | 1st-E
+    Details        : Basic Physics Lab / Nuhan Intekhab, Md. Taufiq Khan
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : EEE 1131 | 1st-E
+    Details        : Basic Electrical Circuits / Md. Zaheer Raihan
+    Room           : 1009
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : EEE 1132 | 1st-E
+    Details        : Basic Electrical Circuits Lab / Md. Alamin Hossain Pappu, Md. Zaheer Raihan
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ENG 0002 | 1st-E
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 1141 | 1st-E
+    Details        : Differential and Integral Calculus / Md. Mizanur Rahman
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CHE 1161 | 1st-E
+    Details        : Chemistry / Shorav Paul
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[06/38] VARENDRA UNIVERSITY | 1st Semester | Section F
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_1st_Semester_Section_F.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 1st Semester Section: F
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 13
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (4 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : MAT 1141 | 1st-F
+    Details        : Differential and Integral Calculus / Md. Mehedi Hasan
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : EEE 1131 | 1st-F
+    Details        : Basic Electrical Circuits / Md. Zaheer Raihan
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ENG 0002 | 1st-F
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 1100 | 1st-F
+    Details        : Computer Fundamentals Lab / Md. Shahid Ahammed Shakil, Shah / Rafatur Rahman
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (2 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : EEE 1131 | 1st-F
+    Details        : Basic Electrical Circuits / Md. Zaheer Raihan
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : PHY 1151 | 1st-F
+    Details        : Basic Physics / Nuhan Intekhab
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : PHY 1152 | 1st-F
+    Details        : Basic Physics Lab / Nuhan Intekhab, Md. Taufiq Khan
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CHE 1161 | 1st-F
+    Details        : Chemistry / Shorav Paul
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : EEE 1132 | 1st-F
+    Details        : Basic Electrical Circuits Lab / Md. Zaheer Raihan, Mohd Ruhul Ameen
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ENG 0002 | 1st-F
+    Details        : English Fundamentals / Farhana Islam
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : MAT 1141 | 1st-F
+    Details        : Differential and Integral Calculus / Md. Mehedi Hasan
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CHE 1161 | 1st-F
+    Details        : Chemistry / Shorav Paul
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : PHY 1151 | 1st-F
+    Details        : Basic Physics / Nuhan Intekhab
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[07/38] VARENDRA UNIVERSITY | 2nd Semester | Section A
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_2nd_Semester_Section_A.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 2nd Semester Section: A
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 15
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : MAT 1241 | 2nd-A
+    Details        : Coordinate Geometry and / Vector Analysis / Md. Mehedi Hasan
+    Room           : 403
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 1202 | 2nd-A
+    Details        : Structured Programming Language / Lab / Adrita Alam, Afroza Islam
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 1202 | 2nd-A
+    Details        : Structured Programming Language / Lab / Adrita Alam, Afroza Islam
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : ECO 1271 | 2nd-A
+    Details        : Engineering Economics / Nazmussakib
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : EEE 1231 | 2nd-A
+    Details        : Electronic Devices and / Circuits / Ipshita Tasnim Raha
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : BAN 0001 | 2nd-A
+    Details        : History of the Emergence of / Bangladesh / Mst. Somapti Akter
+    Room           : 105
+    Program        : B. Sc. in CSE
+    Combined With  : B. Sc. in CSE-2nd Semester-A, B. Sc. in CSE-2nd Semester-B
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : EEE 1232 | 2nd-A
+    Details        : Electronic Devices and Circuits / Lab / Ipshita Tasnim Raha, Md. Zaheer / Raihan
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 1241 | 2nd-A
+    Details        : Coordinate Geometry and Vector / Analysis / Md. Mehedi Hasan
+    Room           : 1014
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : EEE 1231 | 2nd-A
+    Details        : Electronic Devices and Circuits / Ipshita Tasnim Raha
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 1203 | 2nd-A
+    Details        : Discrete Mathematics / Sanjoy Kumar / Chakravarty
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 1201 | 2nd-A
+    Details        : Structured Programming / Language / Adrita Alam
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : ECO 1271 | 2nd-A
+    Details        : Engineering Economics / Nazmussakib
+    Room           : 1009
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : BAN 0001 | 2nd-A
+    Details        : History of the Emergence of / Bangladesh / Mst. Somapti Akter
+    Room           : 105
+    Program        : B. Sc. in CSE
+    Combined With  : B. Sc. in CSE-2nd Semester-A, B. Sc. in CSE-2nd Semester-B
+
+--- THURSDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 1201 | 2nd-A
+    Details        : Structured Programming Language / Adrita Alam
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 1203 | 2nd-A
+    Details        : Discrete Mathematics / Sanjoy Kumar / Chakravarty
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[08/38] VARENDRA UNIVERSITY | 2nd Semester | Section B
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_2nd_Semester_Section_B.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 2nd Semester Section: B
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 15
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (No Classes) ---
+
+--- MONDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : ECO 1271 | 2nd-B
+    Details        : Engineering Economics / Nazmussakib
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 1203 | 2nd-B
+    Details        : Discrete Mathematics / Umme Rumman
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : BAN 0001 | 2nd-B
+    Details        : History of the Emergence of Bangladesh / Mst. Somapti Akter
+    Room           : 105
+    Program        : B. Sc. in CSE
+    Combined With  : B. Sc. in CSE-2nd Semester-A, B. Sc. in CSE-2nd Semester-B
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : EEE 1231 | 2nd-B
+    Details        : Electronic Devices and Circuits / Ipshita Tasnim Raha
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : MAT 1241 | 2nd-B
+    Details        : Coordinate Geometry and Vector Analysis / Md. Mehedi Hasan
+    Room           : 911
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 1202 | 2nd-B
+    Details        : Structured Programming Language Lab / Md. Arshad Wasif, Adrita Alam
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 1202 | 2nd-B
+    Details        : Structured Programming Language Lab / Md. Arshad Wasif, Adrita Alam
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : ECO 1271 | 2nd-B
+    Details        : Engineering Economics / Nazmussakib
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 1201 | 2nd-B
+    Details        : Structured Programming Language / Adrita Alam
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : BAN 0001 | 2nd-B
+    Details        : History of the Emergence of Bangladesh / Mst. Somapti Akter
+    Room           : 105
+    Program        : B. Sc. in CSE
+    Combined With  : B. Sc. in CSE-2nd Semester-A, B. Sc. in CSE-2nd Semester-B
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : EEE 1232 | 2nd-B
+    Details        : Electronic Devices and Circuits Lab / Ipshita Tasnim Raha, Mohd Ruhul / Ameen
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : EEE 1231 | 2nd-B
+    Details        : Electronic Devices and Circuits / Ipshita Tasnim Raha
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 1201 | 2nd-B
+    Details        : Structured Programming Language / Adrita Alam
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 1203 | 2nd-B
+    Details        : Discrete Mathematics / Umme Rumman
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 1241 | 2nd-B
+    Details        : Coordinate Geometry and Vector / Analysis / Md. Mehedi Hasan
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[09/38] VARENDRA UNIVERSITY | 2nd Semester | Section C
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_2nd_Semester_Section_C.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 2nd Semester Section: C
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 15
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 1203 | 2nd-C
+    Details        : Discrete Mathematics / Mst. Jannatul Ferdous
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : BAN 0001 | 2nd-C
+    Details        : History of the Emergence of / Bangladesh / Mst. Somapti Akter
+    Room           : 105
+    Program        : B. Sc. in CSE
+    Combined With  : B. Sc. in CSE-2nd Semester-C
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : EEE 1231 | 2nd-C
+    Details        : Electronic Devices and Circuits / Ipshita Tasnim Raha
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 1202 | 2nd-C
+    Details        : Structured Programming / Language Lab / Md. Arshad Wasif, Adrita Alam
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 1202 | 2nd-C
+    Details        : Structured Programming Language Lab / Md. Arshad Wasif, Adrita Alam
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 1241 | 2nd-C
+    Details        : Coordinate Geometry and Vector / Analysis / Md. Mehedi Hasan
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : BAN 0001 | 2nd-C
+    Details        : History of the Emergence of Bangladesh / Mst. Somapti Akter
+    Room           : 105
+    Program        : B. Sc. in CSE
+    Combined With  : B. Sc. in CSE-2nd Semester-C
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 1201 | 2nd-C
+    Details        : Structured Programming Language / Adrita Alam
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : EEE 1232 | 2nd-C
+    Details        : Electronic Devices and Circuits Lab / Ipshita Tasnim Raha, Mohd Ruhul / Ameen
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 1241 | 2nd-C
+    Details        : Coordinate Geometry and Vector Analysis / Md. Mehedi Hasan
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : ECO 1271 | 2nd-C
+    Details        : Engineering Economics / Nazmussakib
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 1201 | 2nd-C
+    Details        : Structured Programming / Language / Adrita Alam
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 1203 | 2nd-C
+    Details        : Discrete Mathematics / Mst. Jannatul Ferdous
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : EEE 1231 | 2nd-C
+    Details        : Electronic Devices and Circuits / Ipshita Tasnim Raha
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : ECO 1271 | 2nd-C
+    Details        : Engineering Economics / Nazmussakib
+    Room           : 914
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[10/38] VARENDRA UNIVERSITY | 3rd Semester | Section A
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_3rd_Semester_Section_A.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 3rd Semester Section: A
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 15
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2104 | 3rd-A
+    Details        : Data Structures Lab / Umme Rumman, Adrita / Alam
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2104 | 3rd-A
+    Details        : Data Structures Lab / Umme Rumman, Adrita Alam
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ECO 2171 | 3rd-A
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2102 | 3rd-A
+    Details        : Object Oriented Programming Lab / A.S.M Delwar Hossain, Md. Nour Nabi
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2102 | 3rd-A
+    Details        : Object Oriented Programming Lab / A.S.M Delwar Hossain, Md. Nour Nabi
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 2103 | 3rd-A
+    Details        : Data Structures / Md. Golam Rashed
+    Room           : 912
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : ECO 2171 | 3rd-A
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : MAT 2141 | 3rd-A
+    Details        : Differential Equations / Anupoma Barman Shetu
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2106 | 3rd-A
+    Details        : Digital System Design Lab / Salma Akter Lima, D. M. Asadujjaman
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2105 | 3rd-A
+    Details        : Digital System Design / Salma Akter Lima
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2101 | 3rd-A
+    Details        : Object Oriented Programming / A.S.M Delwar Hossain
+    Room           : 814
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (4 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2101 | 3rd-A
+    Details        : Object Oriented Programming / A.S.M Delwar Hossain
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2105 | 3rd-A
+    Details        : Digital System Design / Salma Akter Lima
+    Room           : 913
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : MAT 2141 | 3rd-A
+    Details        : Differential Equations / Anupoma Barman Shetu
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 2103 | 3rd-A
+    Details        : Data Structures / Md. Golam Rashed
+    Room           : 1013
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[11/38] VARENDRA UNIVERSITY | 3rd Semester | Section B
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_3rd_Semester_Section_B.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 3rd Semester Section: B
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 15
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2103 | 3rd-B
+    Details        : Data Structures / Samira Tareque
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2104 | 3rd-B
+    Details        : Data Structures Lab / S.M. Mahadi Hasan, Samira Tareque
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2104 | 3rd-B
+    Details        : Data Structures Lab / S.M. Mahadi Hasan, Samira Tareque
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (4 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2102 | 3rd-B
+    Details        : Object Oriented Programming Lab / Ahmed Al Azmain, Md. Fatin Ilham
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2102 | 3rd-B
+    Details        : Object Oriented Programming Lab / Ahmed Al Azmain, Md. Fatin Ilham
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 2141 | 3rd-B
+    Details        : Differential Equations / Anupoma Barman Shetu
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2106 | 3rd-B
+    Details        : Digital System Design Lab / Salma Akter Lima, D. M. Asadujjaman
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ECO 2171 | 3rd-B
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2101 | 3rd-B
+    Details        : Object Oriented Programming / Ahmed Al Azmain
+    Room           : 1009
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : ECO 2171 | 3rd-B
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 802
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 2141 | 3rd-B
+    Details        : Differential Equations / Anupoma Barman Shetu
+    Room           : 803
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2105 | 3rd-B
+    Details        : Digital System Design / Salma Akter Lima
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2103 | 3rd-B
+    Details        : Data Structures / Samira Tareque
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2101 | 3rd-B
+    Details        : Object Oriented Programming / Ahmed Al Azmain
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2105 | 3rd-B
+    Details        : Digital System Design / Salma Akter Lima
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[12/38] VARENDRA UNIVERSITY | 3rd Semester | Section C
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_3rd_Semester_Section_C.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 3rd Semester Section: C
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 15
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2106 | 3rd-C
+    Details        : Digital System Design Lab / Salma Akter Lima, D. M. Asadujjaman
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2101 | 3rd-C
+    Details        : Object Oriented Programming / A.S.M Delwar Hossain
+    Room           : 1009
+    Program        : B. Sc. in CSE
+
+--- MONDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : ECO 2171 | 3rd-C
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2103 | 3rd-C
+    Details        : Data Structures / Samira Tareque
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2104 | 3rd-C
+    Details        : Data Structures Lab / Umme Rumman, Samira Tareque
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2104 | 3rd-C
+    Details        : Data Structures Lab / Umme Rumman, Samira Tareque
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 2141 | 3rd-C
+    Details        : Differential Equations / Anupoma Barman Shetu
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2105 | 3rd-C
+    Details        : Digital System Design / Salma Akter Lima
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2101 | 3rd-C
+    Details        : Object Oriented Programming / A.S.M Delwar Hossain
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : MAT 2141 | 3rd-C
+    Details        : Differential Equations / Anupoma Barman Shetu
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2103 | 3rd-C
+    Details        : Data Structures / Samira Tareque
+    Room           : 814
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : ECO 2171 | 3rd-C
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2105 | 3rd-C
+    Details        : Digital System Design / Salma Akter Lima
+    Room           : 1014
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2102 | 3rd-C
+    Details        : Object Oriented Programming Lab / A.S.M Delwar Hossain, Md. Nour Nabi
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2102 | 3rd-C
+    Details        : Object Oriented Programming Lab / A.S.M Delwar Hossain, Md. Nour Nabi
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[13/38] VARENDRA UNIVERSITY | 3rd Semester | Section D
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_3rd_Semester_Section_D.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 3rd Semester Section: D
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 15
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : ECO 2171 | 3rd-D
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2106 | 3rd-D
+    Details        : Digital System Design Lab / Salma Akter Lima, Tahrima Sayem Sowa
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 2141 | 3rd-D
+    Details        : Differential Equations / Sraboni Mostofa
+    Room           : 1013
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ECO 2171 | 3rd-D
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2101 | 3rd-D
+    Details        : Object Oriented Programming / Ahmed Al Azmain
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 2105 | 3rd-D
+    Details        : Digital System / Design / Salma Akter Lima
+    Room           : 1001
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2104 | 3rd-D
+    Details        : Data Structures Lab / Umme Rumman, Samira Tareque
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2104 | 3rd-D
+    Details        : Data Structures Lab / Umme Rumman, Samira Tareque
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2105 | 3rd-D
+    Details        : Digital System Design / Salma Akter Lima
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : MAT 2141 | 3rd-D
+    Details        : Differential Equations / Sraboni Mostofa
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (2 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2103 | 3rd-D
+    Details        : Data Structures / Samira Tareque
+    Room           : 1013
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2101 | 3rd-D
+    Details        : Object Oriented Programming / Ahmed Al Azmain
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2103 | 3rd-D
+    Details        : Data Structures / Samira Tareque
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2102 | 3rd-D
+    Details        : Object Oriented Programming Lab / Ahmed Al Azmain, Md. Fatin Ilham
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2102 | 3rd-D
+    Details        : Object Oriented Programming Lab / Ahmed Al Azmain, Md. Fatin Ilham
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[14/38] VARENDRA UNIVERSITY | 3rd Semester | Section E
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_3rd_Semester_Section_E.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 3rd Semester Section: E
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 15
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2105 | 3rd-E
+    Details        : Digital System / Design / Zannatul Mifta
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2101 | 3rd-E
+    Details        : Object Oriented Programming / A.S.M Delwar Hossain
+    Room           : 814
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 2141 | 3rd-E
+    Details        : Differential Equations / Sraboni Mostofa
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2103 | 3rd-E
+    Details        : Data Structures / Afroza Islam
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ECO 2171 | 3rd-E
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2101 | 3rd-E
+    Details        : Object Oriented Programming / A.S.M Delwar Hossain
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2102 | 3rd-E
+    Details        : Object Oriented Programming Lab / A.S.M Delwar Hossain, Mohammad / Faisal Al-Naser
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2102 | 3rd-E
+    Details        : Object Oriented Programming Lab / A.S.M Delwar Hossain, Mohammad Faisal Al- / Naser
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2105 | 3rd-E
+    Details        : Digital System Design / Zannatul Mifta
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2106 | 3rd-E
+    Details        : Digital System Design Lab / Mst. Jannatul Ferdous, Zannatul Mifta
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2104 | 3rd-E
+    Details        : Data Structures Lab / Sumaiya Tasnim Dristi, Afroza Islam
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2104 | 3rd-E
+    Details        : Data Structures Lab / Sumaiya Tasnim Dristi, Afroza / Islam
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2103 | 3rd-E
+    Details        : Data Structures / Afroza Islam
+    Room           : 913
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ECO 2171 | 3rd-E
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : MAT 2141 | 3rd-E
+    Details        : Differential Equations / Sraboni Mostofa
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[15/38] VARENDRA UNIVERSITY | 3rd Semester | Section F
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_3rd_Semester_Section_F.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 3rd Semester Section: F
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 15
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2105 | 3rd-F
+    Details        : Digital System Design / Zannatul Mifta
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 2103 | 3rd-F
+    Details        : Data Structures / Afroza Islam
+    Room           : 1001
+    Program        : B. Sc. in CSE
+
+--- MONDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2106 | 3rd-F
+    Details        : Digital System Design Lab / Mst. Jannatul Ferdous, Zannatul Mifta
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : MAT 2141 | 3rd-F
+    Details        : Differential Equations / Sraboni Mostofa
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (4 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : ECO 2171 | 3rd-F
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2104 | 3rd-F
+    Details        : Data Structures Lab / Israt Jahan Rinky, Afroza Islam
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2104 | 3rd-F
+    Details        : Data Structures Lab / Israt Jahan Rinky, Afroza Islam
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2101 | 3rd-F
+    Details        : Object Oriented Programming / Barisha Chowdhury
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (4 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2102 | 3rd-F
+    Details        : Object Oriented Programming Lab / A.S.M Delwar Hossain, Barisha / Chowdhury
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2102 | 3rd-F
+    Details        : Object Oriented Programming Lab / A.S.M Delwar Hossain, Barisha / Chowdhury
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ECO 2171 | 3rd-F
+    Details        : Engineering Economics / Md. Faisal Aziz
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : MAT 2141 | 3rd-F
+    Details        : Differential Equations / Sraboni Mostofa
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2105 | 3rd-F
+    Details        : Digital System Design / Zannatul Mifta
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2103 | 3rd-F
+    Details        : Data Structures / Afroza Islam
+    Room           : 911
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 2101 | 3rd-F
+    Details        : Object Oriented Programming / Barisha Chowdhury
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[16/38] VARENDRA UNIVERSITY | 3rd Semester | Section G
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_3rd_Semester_Section_G.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 3rd Semester Section: G
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 15
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (4 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2101 | 3rd-G
+    Details        : Object Oriented Programming / Barisha Chowdhury
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2105 | 3rd-G
+    Details        : Digital System Design / Zannatul Mifta
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2102 | 3rd-G
+    Details        : Object Oriented Programming Lab / Md. Nour Nabi, Barisha / Chowdhury
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 2102 | 3rd-G
+    Details        : Object Oriented / Programming Lab / Md. Nour Nabi, Barisha / Chowdhury
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : ECO 2171 | 3rd-G
+    Details        : Engineering Economics / Rabeya Khatun
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2101 | 3rd-G
+    Details        : Object Oriented Programming / Barisha Chowdhury
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2103 | 3rd-G
+    Details        : Data Structures / Afroza Islam
+    Room           : 913
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : ECO 2171 | 3rd-G
+    Details        : Engineering Economics / Rabeya Khatun
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : MAT 2141 | 3rd-G
+    Details        : Differential Equations / Sraboni Mostofa
+    Room           : 913
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2106 | 3rd-G
+    Details        : Digital System Design Lab / Mst. Jannatul Ferdous, Zannatul Mifta
+    Room           : 130 DSCAL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2104 | 3rd-G
+    Details        : Data Structures Lab / Israt Jahan Rinky, Afroza Islam
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2104 | 3rd-G
+    Details        : Data Structures Lab / Israt Jahan Rinky, Afroza Islam
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 2141 | 3rd-G
+    Details        : Differential Equations / Sraboni Mostofa
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2103 | 3rd-G
+    Details        : Data Structures / Afroza Islam
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2105 | 3rd-G
+    Details        : Digital System Design / Zannatul Mifta
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[17/38] VARENDRA UNIVERSITY | 4th Semester | Section A
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_4th_Semester_Section_A.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 4th Semester Section: A
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM
+Total Scheduled Classes in Section: 16
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2205 | 4th-A
+    Details        : Numerical Methods / Humayra Tasnim
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2201 | 4th-A
+    Details        : Object Oriented Design and Design Patterns / Mohammad Faisal Al-Naser
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+--- MONDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2203 | 4th-A
+    Details        : Computer Algorithms / Sumaiya Tasnim Dristi
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2206 | 4th-A
+    Details        : Numerical Methods Lab / Israt Jahan Rinky, Humayra Tasnim
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2204 | 4th-A
+    Details        : Computer Algorithms Lab / Sumaiya Tasnim Dristi, Zuairia Raisa Bintay Makin
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2204 | 4th-A
+    Details        : Computer Algorithms Lab / Sumaiya Tasnim Dristi, Zuairia Raisa / Bintay Makin
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2207 | 4th-A
+    Details        : Computer Networks / Prof. Dr. Boshir Ahmed
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2205 | 4th-A
+    Details        : Numerical Methods / Humayra Tasnim
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2201 | 4th-A
+    Details        : Object Oriented Design and Design Patterns / Mohammad Faisal Al-Naser
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2208 | 4th-A
+    Details        : Computer Networks Lab / D. M. Asadujjaman, Akib Ikbal
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2207 | 4th-A
+    Details        : Computer Networks / Prof. Dr. Boshir Ahmed
+    Room           : 814
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2202 | 4th-A
+    Details        : Object Oriented Design and Design Patterns Lab / Md. Nour Nabi, Mohammad Faisal Al-Naser
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2202 | 4th-A
+    Details        : Object Oriented Design and Design Patterns Lab / Md. Nour Nabi, Mohammad Faisal Al-Naser
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : MAT 2241 | 4th-A
+    Details        : Linear Algebra and Complex Variables / Anupoma Barman Shetu
+    Room           : 1010
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 2241 | 4th-A
+    Details        : Linear Algebra and Complex Variables / Anupoma Barman Shetu
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2203 | 4th-A
+    Details        : Computer Algorithms / Sumaiya Tasnim Dristi
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[18/38] VARENDRA UNIVERSITY | 4th Semester | Section B
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_4th_Semester_Section_B.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 4th Semester Section: B
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM
+Total Scheduled Classes in Section: 16
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2203 | 4th-B
+    Details        : Computer Algorithms / Md. Iqbal Aziz Khan
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2206 | 4th-B
+    Details        : Numerical Methods Lab / Humayra Tasnim, Syeda Tamanna Alam / Monisha
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2207 | 4th-B
+    Details        : Computer Networks / Akib Ikbal
+    Room           : 1012
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2201 | 4th-B
+    Details        : Object Oriented Design and Design Patterns / Mohammad Faisal Al-Naser
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2203 | 4th-B
+    Details        : Computer Algorithms / Md. Iqbal Aziz Khan
+    Room           : 1013
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 2241 | 4th-B
+    Details        : Linear Algebra and Complex Variables / Anupoma Barman Shetu
+    Room           : 1013
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2207 | 4th-B
+    Details        : Computer Networks / Akib Ikbal
+    Room           : 1010
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2204 | 4th-B
+    Details        : Computer Algorithms Lab / Sumaiya Tasnim Dristi, Zuairia Raisa Bintay Makin
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2204 | 4th-B
+    Details        : Computer Algorithms Lab / Sumaiya Tasnim Dristi, Zuairia / Raisa Bintay Makin
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2201 | 4th-B
+    Details        : Object Oriented Design and Design Patterns / Mohammad Faisal Al-Naser
+    Room           : 310
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2205 | 4th-B
+    Details        : Numerical Methods / Humayra Tasnim
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2208 | 4th-B
+    Details        : Computer Networks Lab / D. M. Asadujjaman, Akib Ikbal
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2205 | 4th-B
+    Details        : Numerical Methods / Humayra Tasnim
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2202 | 4th-B
+    Details        : Object Oriented Design and Design Patterns / Lab / Mohammad Faisal Al-Naser, Md. Shahid / Ahammed Shakil
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2202 | 4th-B
+    Details        : Object Oriented Design and Design / Patterns Lab / Mohammad Faisal Al-Naser, Md. Shahid / Ahammed Shakil
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 2241 | 4th-B
+    Details        : Linear Algebra and Complex Variables / Anupoma Barman Shetu
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[19/38] VARENDRA UNIVERSITY | 4th Semester | Section C
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_4th_Semester_Section_C.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 4th Semester Section: C
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM
+Total Scheduled Classes in Section: 16
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2203 | 4th-C
+    Details        : Computer Algorithms / Sumaiya Tasnim Dristi
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 2241 | 4th-C
+    Details        : Linear Algebra and Complex Variables / Anupoma Barman Shetu
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2205 | 4th-C
+    Details        : Numerical Methods / Humayra Tasnim
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+--- MONDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2206 | 4th-C
+    Details        : Numerical Methods Lab / Humayra Tasnim, Syeda Tamanna Alam / Monisha
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2201 | 4th-C
+    Details        : Object Oriented Design and Design / Patterns / Mohammad Faisal Al-Naser
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2202 | 4th-C
+    Details        : Object Oriented Design and Design Patterns / Lab / Mohammad Faisal Al-Naser, Md. Shahid / Ahammed Shakil
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 2202 | 4th-C
+    Details        : Object Oriented Design and / Design Patterns Lab / Mohammad Faisal Al-Naser, / Md. Shahid Ahammed Shakil
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2203 | 4th-C
+    Details        : Computer Algorithms / Sumaiya Tasnim Dristi
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : MAT 2241 | 4th-C
+    Details        : Linear Algebra and Complex / Variables / Anupoma Barman Shetu
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2207 | 4th-C
+    Details        : Computer Networks / Akib Ikbal
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (2 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2205 | 4th-C
+    Details        : Numerical Methods / Humayra Tasnim
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2207 | 4th-C
+    Details        : Computer Networks / Akib Ikbal
+    Room           : 303
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 2204 | 4th-C
+    Details        : Computer Algorithms Lab / Sumaiya Tasnim Dristi, S.M. Mahadi / Hasan
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 2204 | 4th-C
+    Details        : Computer Algorithms Lab / Sumaiya Tasnim Dristi, S.M. / Mahadi Hasan
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 2208 | 4th-C
+    Details        : Computer Networks Lab / Akib Ikbal, Ahmed Al Azmain
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 2201 | 4th-C
+    Details        : Object Oriented Design and Design Patterns / Mohammad Faisal Al-Naser
+    Room           : 1004
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[20/38] VARENDRA UNIVERSITY | 5th Semester | Section A
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_5th_Semester_Section_A.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 5th Semester Section: A
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3104 | 5th-A
+    Details        : Database Management System Lab / Akib Ikbal, SUMAYA HANNAN SHOVA
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3104 | 5th-A
+    Details        : Database Management System Lab / Akib Ikbal, SUMAYA HANNAN SHOVA
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3107 | 5th-A
+    Details        : Communication Engineering / Tahrima Sayem Sowa
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3101 | 5th-A
+    Details        : Computer Graphics / S.M. Mahadi Hasan
+    Room           : 902
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3105 | 5th-A
+    Details        : Computer Architecture / Dr. MD. Ekramul Hamid
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3103 | 5th-A
+    Details        : Database Management / System / SUMAYA HANNAN SHOVA
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3101 | 5th-A
+    Details        : Computer Graphics / S.M. Mahadi Hasan
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : MAT 3141 | 5th-A
+    Details        : Applied Statistics and / Probability / Sraboni Mostofa
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3103 | 5th-A
+    Details        : Database Management System / SUMAYA HANNAN SHOVA
+    Room           : 1013
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3102 | 5th-A
+    Details        : Computer Graphics Lab / Ayesha Akter Lima, S.M. Mahadi Hasan
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3105 | 5th-A
+    Details        : Computer Architecture / Dr. MD. Ekramul Hamid
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3107 | 5th-A
+    Details        : Communication / Engineering / Tahrima Sayem Sowa
+    Room           : 910
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : MAT 3141 | 5th-A
+    Details        : Applied Statistics and / Probability / Sraboni Mostofa
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3106 | 5th-A
+    Details        : Computer Architecture Lab / Protik Chakroborty, Shakil / Hossan
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[21/38] VARENDRA UNIVERSITY | 5th Semester | Section B
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_5th_Semester_Section_B.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 5th Semester Section: B
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 3141 | 5th-B
+    Details        : Applied Statistics and / Probability / Ahammad Hossain
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3105 | 5th-B
+    Details        : Computer / Architecture / Mehedi Hasan Shakil
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3101 | 5th-B
+    Details        : Computer Graphics / Ayesha Akter Lima
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+--- MONDAY (2 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3103 | 5th-B
+    Details        : Database Management System / Shamim Ahmed
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3106 | 5th-B
+    Details        : Computer Architecture Lab / Mehedi Hasan Shakil, Mohd Ruhul Ameen
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : MAT 3141 | 5th-B
+    Details        : Applied Statistics and Probability / Ahammad Hossain
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3103 | 5th-B
+    Details        : Database Management System / Shamim Ahmed
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3102 | 5th-B
+    Details        : Computer Graphics Lab / Mst. Jannatul Ferdous, Ayesha / Akter Lima
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3101 | 5th-B
+    Details        : Computer Graphics / Ayesha Akter Lima
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3107 | 5th-B
+    Details        : Communication Engineering / Tahrima Sayem Sowa
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3105 | 5th-B
+    Details        : Computer Architecture / Mehedi Hasan Shakil
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3104 | 5th-B
+    Details        : Database Management System Lab / Akib Ikbal, Syeda Tamanna Alam Monisha
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3104 | 5th-B
+    Details        : Database Management System Lab / Akib Ikbal, Syeda Tamanna Alam Monisha
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3107 | 5th-B
+    Details        : Communication Engineering / Tahrima Sayem Sowa
+    Room           : 912
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[22/38] VARENDRA UNIVERSITY | 5th Semester | Section C
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_5th_Semester_Section_C.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 5th Semester Section: C
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3105 | 5th-C
+    Details        : Computer Architecture / Protik Chakroborty
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3107 | 5th-C
+    Details        : Communication Engineering / Arifa Ferdousi
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : MAT 3141 | 5th-C
+    Details        : Applied Statistics and Probability / Ahammad Hossain
+    Room           : 912
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3101 | 5th-C
+    Details        : Computer Graphics / Ayesha Akter Lima
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3103 | 5th-C
+    Details        : Database Management System / Sumaia Rahman
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (4 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3105 | 5th-C
+    Details        : Computer Architecture / Protik Chakroborty
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 3141 | 5th-C
+    Details        : Applied Statistics and Probability / Ahammad Hossain
+    Room           : 1012
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3101 | 5th-C
+    Details        : Computer Graphics / Ayesha Akter Lima
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3102 | 5th-C
+    Details        : Computer Graphics Lab / Mst. Jannatul Ferdous, Ayesha Akter / Lima
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3106 | 5th-C
+    Details        : Computer Architecture Lab / Protik Chakroborty, Mehedi / Hasan Shakil
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3104 | 5th-C
+    Details        : Database Management System / Lab / Sumaia Rahman, Md. Khalid Sakib
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3104 | 5th-C
+    Details        : Database Management System Lab / Sumaia Rahman, Md. Khalid Sakib
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3103 | 5th-C
+    Details        : Database Management System / Sumaia Rahman
+    Room           : 1009
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3107 | 5th-C
+    Details        : Communication Engineering / Arifa Ferdousi
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[23/38] VARENDRA UNIVERSITY | 5th Semester | Section D
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_5th_Semester_Section_D.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 5th Semester Section: D
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : MAT 3141 | 5th-D
+    Details        : Applied Statistics and Probability / Ahammad Hossain
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3101 | 5th-D
+    Details        : Computer Graphics / Shakil Hossan
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+--- MONDAY (2 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3106 | 5th-D
+    Details        : Computer Architecture Lab / Protik Chakroborty, Mehedi Hasan Shakil
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3105 | 5th-D
+    Details        : Computer Architecture / Protik Chakroborty
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3104 | 5th-D
+    Details        : Database Management System Lab / Sumaia Rahman, Md. Khalid Sakib
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3104 | 5th-D
+    Details        : Database Management System Lab / Sumaia Rahman, Md. Khalid Sakib
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3107 | 5th-D
+    Details        : Communication Engineering / Foez Ahmed
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3101 | 5th-D
+    Details        : Computer Graphics / Shakil Hossan
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3105 | 5th-D
+    Details        : Computer Architecture / Protik Chakroborty
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3103 | 5th-D
+    Details        : Database Management System / Sumaia Rahman
+    Room           : 1012
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (4 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3102 | 5th-D
+    Details        : Computer Graphics Lab / Ayesha Akter Lima, Shakil Hossan
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 3141 | 5th-D
+    Details        : Applied Statistics and / Probability / Ahammad Hossain
+    Room           : 1001
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3103 | 5th-D
+    Details        : Database Management System / Sumaia Rahman
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3107 | 5th-D
+    Details        : Communication Engineering / Foez Ahmed
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[24/38] VARENDRA UNIVERSITY | 5th Semester | Section E
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_5th_Semester_Section_E.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 5th Semester Section: E
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3106 | 5th-E
+    Details        : Computer Architecture Lab / Protik Chakroborty, Mehedi Hasan / Shakil
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : MAT 3141 | 5th-E
+    Details        : Applied Statistics and Probability / Ahammad Hossain
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3107 | 5th-E
+    Details        : Communication Engineering / Tahrima Sayem Sowa
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3104 | 5th-E
+    Details        : Database Management System Lab / Sumaia Rahman, SUMAYA HANNAN SHOVA
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3104 | 5th-E
+    Details        : Database Management / System Lab / Sumaia Rahman, SUMAYA / HANNAN SHOVA
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3105 | 5th-E
+    Details        : Computer Architecture / Mehedi Hasan Shakil
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3107 | 5th-E
+    Details        : Communication Engineering / Tahrima Sayem Sowa
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3101 | 5th-E
+    Details        : Computer Graphics / Shakil Hossan
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3103 | 5th-E
+    Details        : Database Management System / SUMAYA HANNAN SHOVA
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3101 | 5th-E
+    Details        : Computer Graphics / Shakil Hossan
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3102 | 5th-E
+    Details        : Computer Graphics Lab / Ayesha Akter Lima, Shakil Hossan
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : MAT 3141 | 5th-E
+    Details        : Applied Statistics and Probability / Ahammad Hossain
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3103 | 5th-E
+    Details        : Database Management System / SUMAYA HANNAN SHOVA
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3105 | 5th-E
+    Details        : Computer Architecture / Mehedi Hasan Shakil
+    Room           : 1009
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[25/38] VARENDRA UNIVERSITY | 5th Semester | Section F
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_5th_Semester_Section_F.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 5th Semester Section: F
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3104 | 5th-F
+    Details        : Database Management System Lab / Sumaia Rahman, SUMAYA HANNAN SHOVA
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3104 | 5th-F
+    Details        : Database Management System Lab / Sumaia Rahman, SUMAYA HANNAN SHOVA
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3106 | 5th-F
+    Details        : Computer Architecture Lab / Protik Chakroborty, Mehedi Hasan Shakil
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3107 | 5th-F
+    Details        : Communication Engineering / Md. Alamin Hossain Pappu
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3103 | 5th-F
+    Details        : Database Management System / SUMAYA HANNAN SHOVA
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3101 | 5th-F
+    Details        : Computer Graphics / Shakil Hossan
+    Room           : 403
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3102 | 5th-F
+    Details        : Computer Graphics Lab / Humayra Tasnim, Shakil Hossan
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3105 | 5th-F
+    Details        : Computer Architecture / Mehedi Hasan Shakil
+    Room           : 911
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3101 | 5th-F
+    Details        : Computer Graphics / Shakil Hossan
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (2 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3107 | 5th-F
+    Details        : Communication Engineering / Md. Alamin Hossain Pappu
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : MAT 3141 | 5th-F
+    Details        : Applied Statistics and Probability / Sraboni Mostofa
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3103 | 5th-F
+    Details        : Database Management System / SUMAYA HANNAN SHOVA
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3105 | 5th-F
+    Details        : Computer Architecture / Mehedi Hasan Shakil
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 3141 | 5th-F
+    Details        : Applied Statistics and Probability / Sraboni Mostofa
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[26/38] VARENDRA UNIVERSITY | 5th Semester | Section G
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_5th_Semester_Section_G.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 5th Semester Section: G
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3103 | 5th-G
+    Details        : Database Management System / Shamim Ahmed
+    Room           : 1012
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3102 | 5th-G
+    Details        : Computer Graphics Lab / Mst. Jannatul Ferdous, Ayesha Akter Lima
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3101 | 5th-G
+    Details        : Computer Graphics / Ayesha Akter Lima
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3107 | 5th-G
+    Details        : Communication Engineering / Md. Alamin Hossain Pappu
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3105 | 5th-G
+    Details        : Computer Architecture / Protik Chakroborty
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3103 | 5th-G
+    Details        : Database Management System / Shamim Ahmed
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3107 | 5th-G
+    Details        : Communication Engineering / Md. Alamin Hossain Pappu
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : MAT 3141 | 5th-G
+    Details        : Applied Statistics and Probability / Ahammad Hossain
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3104 | 5th-G
+    Details        : Database Management System Lab / SUMAYA HANNAN SHOVA, Syeda Tamanna / Alam Monisha
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3104 | 5th-G
+    Details        : Database Management / System Lab / SUMAYA HANNAN SHOVA, / Syeda Tamanna Alam Monisha
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : MAT 3141 | 5th-G
+    Details        : Applied Statistics and Probability / Ahammad Hossain
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3106 | 5th-G
+    Details        : Computer Architecture Lab / Protik Chakroborty, Mehedi Hasan Shakil
+    Room           : 127 EEL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3101 | 5th-G
+    Details        : Computer Graphics / Ayesha Akter Lima
+    Room           : 812
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3105 | 5th-G
+    Details        : Computer Architecture / Protik Chakroborty
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[27/38] VARENDRA UNIVERSITY | 6th Semester | Section A
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_6th_Semester_Section_A.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 6th Semester Section: A
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 17
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3207 | 6th-A
+    Details        : Digital Signal / Processing / Shamim Reza
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3210 | 6th-A
+    Details        : E-commerce and Web / Programming Project Lab / Toufikul Islam, Md. Jamil / Chaudhary
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3210 | 6th-A
+    Details        : E-commerce and Web / Programming Project Lab / Toufikul Islam, Md. Jamil / Chaudhary
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3208 | 6th-A
+    Details        : Digital Signal Processing Lab / Mst. Jannatul Ferdous, Shamim Reza
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3207 | 6th-A
+    Details        : Digital Signal / Processing / Shamim Reza
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3201 | 6th-A
+    Details        : Theory of Computation and / Compiler Design / Israt Jahan Rinky
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3205 | 6th-A
+    Details        : Microprocessor and Assembly / Language / Md. Adnan Sami
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3209 | 6th-A
+    Details        : E-commerce and Web Programming / Toufikul Islam
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3203 | 6th-A
+    Details        : Operating System and System / Programming / MD. FAYZUL ISLAM
+    Room           : 814
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3205 | 6th-A
+    Details        : Microprocessor and Assembly / Language / Md. Adnan Sami
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ECO 3271 | 6th-A
+    Details        : Engineering Economics / MST. Bellyful
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3206 | 6th-A
+    Details        : Microprocessor and Assembly / Language Lab / Md. Adnan Sami, Tahrima Sayem Sowa
+    Room           : 131 MIL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3201 | 6th-A
+    Details        : Theory of Computation / and Compiler Design / Israt Jahan Rinky
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (4 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3209 | 6th-A
+    Details        : E-commerce and Web / Programming / Toufikul Islam
+    Room           : 910
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3204 | 6th-A
+    Details        : Operating System and / System Programming Lab / MD. FAYZUL ISLAM, Sajeeb / Kumar Ray
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3203 | 6th-A
+    Details        : Operating System and System / Programming / MD. FAYZUL ISLAM
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : ECO 3271 | 6th-A
+    Details        : Engineering Economics / MST. Bellyful
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[28/38] VARENDRA UNIVERSITY | 6th Semester | Section B
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_6th_Semester_Section_B.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 6th Semester Section: B
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 17
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3205 | 6th-B
+    Details        : Microprocessor and Assembly / Language / Md. Adnan Sami
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3207 | 6th-B
+    Details        : Digital Signal Processing / Shamim Reza
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3203 | 6th-B
+    Details        : Operating System and System / Programming / MD. FAYZUL ISLAM
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+--- MONDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3204 | 6th-B
+    Details        : Operating System and System / Programming Lab / MD. FAYZUL ISLAM, Sajeeb / Kumar Ray
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3209 | 6th-B
+    Details        : E-commerce and Web / Programming / Toufikul Islam
+    Room           : 1012
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3205 | 6th-B
+    Details        : Microprocessor and Assembly Language / Md. Adnan Sami
+    Room           : 814
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3201 | 6th-B
+    Details        : Theory of Computation and / Compiler Design / Israt Jahan Rinky
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3209 | 6th-B
+    Details        : E-commerce and Web / Programming / Toufikul Islam
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3203 | 6th-B
+    Details        : Operating System and System / Programming / MD. FAYZUL ISLAM
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ECO 3271 | 6th-B
+    Details        : Engineering Economics / MST. Bellyful
+    Room           : 1012
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3207 | 6th-B
+    Details        : Digital Signal Processing / Shamim Reza
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3208 | 6th-B
+    Details        : Digital Signal Processing Lab / Mst. Jannatul Ferdous, Shamim / Reza
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3210 | 6th-B
+    Details        : E-commerce and Web Programming / Project Lab / Toufikul Islam, Md. Jamil Chaudhary
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3210 | 6th-B
+    Details        : E-commerce and Web / Programming Project Lab / Toufikul Islam, Md. Jamil / Chaudhary
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ECO 3271 | 6th-B
+    Details        : Engineering Economics / MST. Bellyful
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3206 | 6th-B
+    Details        : Microprocessor and / Assembly Language Lab / Md. Adnan Sami, / Tahrima Sayem Sowa
+    Room           : 131 MIL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3201 | 6th-B
+    Details        : Theory of / Computation and / Compiler Design / Israt Jahan Rinky
+    Room           : 1012
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[29/38] VARENDRA UNIVERSITY | 6th Semester | Section C
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_6th_Semester_Section_C.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 6th Semester Section: C
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 17
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3201 | 6th-C
+    Details        : Theory of Computation and Compiler Design / Israt Jahan Rinky
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3203 | 6th-C
+    Details        : Operating System and System / Programming / MD. FAYZUL ISLAM
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3209 | 6th-C
+    Details        : E-commerce and Web / Programming / Toufikul Islam
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3205 | 6th-C
+    Details        : Microprocessor and Assembly / Language / Md. Adnan Sami
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : ECO 3271 | 6th-C
+    Details        : Engineering Economics / MST. Bellyful
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3203 | 6th-C
+    Details        : Operating System and System Programming / MD. FAYZUL ISLAM
+    Room           : 1012
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3207 | 6th-C
+    Details        : Digital Signal Processing / Shamim Reza
+    Room           : 1009
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3208 | 6th-C
+    Details        : Digital Signal Processing Lab / Shamim Reza, Akib Ikbal
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3210 | 6th-C
+    Details        : E-commerce and Web Programming Project / Lab / Toufikul Islam, Barisha Chowdhury
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3210 | 6th-C
+    Details        : E-commerce and Web Programming / Project Lab / Toufikul Islam, Barisha Chowdhury
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3204 | 6th-C
+    Details        : Operating System and System / Programming Lab / MD. FAYZUL ISLAM, Sajeeb Kumar / Ray
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ECO 3271 | 6th-C
+    Details        : Engineering Economics / MST. Bellyful
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3206 | 6th-C
+    Details        : Microprocessor and Assembly Language / Lab / Md. Adnan Sami, Tahrima Sayem Sowa
+    Room           : 131 MIL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3207 | 6th-C
+    Details        : Digital Signal Processing / Shamim Reza
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3205 | 6th-C
+    Details        : Microprocessor and Assembly / Language / Md. Adnan Sami
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3201 | 6th-C
+    Details        : Theory of Computation and Compiler Design / Israt Jahan Rinky
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3209 | 6th-C
+    Details        : E-commerce and Web Programming / Toufikul Islam
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[30/38] VARENDRA UNIVERSITY | 6th Semester | Section D
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_6th_Semester_Section_D.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 6th Semester Section: D
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 17
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3206 | 6th-D
+    Details        : Microprocessor and Assembly / Language Lab / Md. Adnan Sami, Tahrima Sayem / Sowa
+    Room           : 131 MIL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3205 | 6th-D
+    Details        : Microprocessor and Assembly / Language / Md. Adnan Sami
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3201 | 6th-D
+    Details        : Theory of Computation and / Compiler Design / Israt Jahan Rinky
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3207 | 6th-D
+    Details        : Digital Signal Processing / Shamim Reza
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3209 | 6th-D
+    Details        : E-commerce and Web Programming / Barisha Chowdhury
+    Room           : 513
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : ECO 3271 | 6th-D
+    Details        : Engineering Economics / Rabeya Khatun
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (4 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 3203 | 6th-D
+    Details        : Operating System and / System Programming / MD. FAYZUL ISLAM
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3205 | 6th-D
+    Details        : Microprocessor and Assembly / Language / Md. Adnan Sami
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ECO 3271 | 6th-D
+    Details        : Engineering Economics / Rabeya Khatun
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3201 | 6th-D
+    Details        : Theory of Computation and / Compiler Design / Israt Jahan Rinky
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (4 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3203 | 6th-D
+    Details        : Operating System and System / Programming / MD. FAYZUL ISLAM
+    Room           : 410
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3207 | 6th-D
+    Details        : Digital Signal Processing / Shamim Reza
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 3210 | 6th-D
+    Details        : E-commerce and Web / Programming Project Lab / Toufikul Islam, Barisha / Chowdhury
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 3210 | 6th-D
+    Details        : E-commerce and Web / Programming Project Lab / Toufikul Islam, Barisha / Chowdhury
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 3204 | 6th-D
+    Details        : Operating System and / System Programming / Lab / MD. FAYZUL ISLAM, / Sajeeb Kumar Ray
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 3209 | 6th-D
+    Details        : E-commerce and Web Programming / Barisha Chowdhury
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 3208 | 6th-D
+    Details        : Digital Signal Processing Lab / Shamim Reza, Akib Ikbal
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[31/38] VARENDRA UNIVERSITY | 7th Semester | Section A
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_7th_Semester_Section_A.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 7th Semester Section: A
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ACC 4171 | 7th-A
+    Details        : Industrial Management and Accountacy / Saiful Islam
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4122 | 7th-A
+    Details        : Technical Report Writing / Sajeeb Kumar Ray, Syeda Tamanna / Alam Monisha
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4102 | 7th-A
+    Details        : Artificial Intelligence Lab / Md. Mahfujur Rahman, D. M. Asadujjaman
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4105 | 7th-A
+    Details        : Engineering Ethics and / Enviromental Protection / Syeda Tamanna Alam / Monisha
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4108 | 7th-A
+    Details        : Microcontroller, Computer Peripherals and / Interfacing Lab / Zannatul Mifta, Mohd Ruhul Ameen
+    Room           : 131 MIL
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 4104 | 7th-A
+    Details        : Digital Image / Processing Lab / Ipshita Tasnim Raha, / Zuairia Raisa Bintay / Makin
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4105 | 7th-A
+    Details        : Engineering Ethics and Enviromental / Protection / Syeda Tamanna Alam Monisha
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ACC 4171 | 7th-A
+    Details        : Industrial Management and / Accountacy / Saiful Islam
+    Room           : 1013
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4103 | 7th-A
+    Details        : Digital Image Processing / Zuairia Raisa Bintay Makin
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4101 | 7th-A
+    Details        : Artificial Intelligence / Md. Mahfujur Rahman
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4107 | 7th-A
+    Details        : Microcontroller, Computer Peripherals and / Interfacing / Dr. Md. Johirul Islam
+    Room           : 913
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4103 | 7th-A
+    Details        : Digital Image Processing / Zuairia Raisa Bintay Makin
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4101 | 7th-A
+    Details        : Artificial Intelligence / Md. Mahfujur Rahman
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4107 | 7th-A
+    Details        : Microcontroller, Computer Peripherals and / Interfacing / Dr. Md. Johirul Islam
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[32/38] VARENDRA UNIVERSITY | 7th Semester | Section B
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_7th_Semester_Section_B.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 7th Semester Section: B
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 4122 | 7th-B
+    Details        : Technical Report Writing / Tahrima Sayem Sowa, Syeda / Tamanna Alam Monisha
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4103 | 7th-B
+    Details        : Digital Image Processing / Md. Taufiq Khan
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4101 | 7th-B
+    Details        : Artificial Intelligence / Md. Mahfujur Rahman
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4107 | 7th-B
+    Details        : Microcontroller, Computer / Peripherals and Interfacing / Asim Moin Saad
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4102 | 7th-B
+    Details        : Artificial Intelligence Lab / Md. Mahfujur Rahman, D. M. Asadujjaman
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ACC 4171 | 7th-B
+    Details        : Industrial Management and / Accountacy / Saiful Islam
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4101 | 7th-B
+    Details        : Artificial Intelligence / Md. Mahfujur Rahman
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (4 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 4105 | 7th-B
+    Details        : Engineering Ethics and / Enviromental Protection / Syeda Tamanna Alam Monisha
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4107 | 7th-B
+    Details        : Microcontroller, Computer Peripherals and / Interfacing / Asim Moin Saad
+    Room           : 508
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ACC 4171 | 7th-B
+    Details        : Industrial Management / and Accountacy / Saiful Islam
+    Room           : 1011
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4104 | 7th-B
+    Details        : Digital Image Processing Lab / Md. Taufiq Khan, Humayra Tasnim
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 4103 | 7th-B
+    Details        : Digital Image Processing / Md. Taufiq Khan
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4108 | 7th-B
+    Details        : Microcontroller, Computer Peripherals and / Interfacing Lab / S.M. Mahadi Hasan, Asim Moin Saad
+    Room           : 131 MIL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4105 | 7th-B
+    Details        : Engineering Ethics and Enviromental / Protection / Syeda Tamanna Alam Monisha
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (No Classes) ---
+
+
+================================================================================
+[33/38] VARENDRA UNIVERSITY | 7th Semester | Section C
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_7th_Semester_Section_C.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 7th Semester Section: C
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4103 | 7th-C
+    Details        : Digital Image Processing / Zuairia Raisa Bintay Makin
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4101 | 7th-C
+    Details        : Artificial Intelligence / Md. Fatin Ilham
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : ACC 4171 | 7th-C
+    Details        : Industrial Management and / Accountacy / Afsara Mahazabin
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4105 | 7th-C
+    Details        : Engineering Ethics and / Enviromental Protection / Syeda Tamanna Alam / Monisha
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4122 | 7th-C
+    Details        : Technical Report Writing / Tahrima Sayem Sowa, Shakil Hossan
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4107 | 7th-C
+    Details        : Microcontroller, Computer Peripherals / and Interfacing / Asim Moin Saad
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4105 | 7th-C
+    Details        : Engineering Ethics and Enviromental / Protection / Syeda Tamanna Alam Monisha
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4107 | 7th-C
+    Details        : Microcontroller, Computer Peripherals / and Interfacing / Asim Moin Saad
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : ACC 4171 | 7th-C
+    Details        : Industrial Management and / Accountacy / Afsara Mahazabin
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4103 | 7th-C
+    Details        : Digital Image Processing / Zuairia Raisa Bintay Makin
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4101 | 7th-C
+    Details        : Artificial Intelligence / Md. Fatin Ilham
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4102 | 7th-C
+    Details        : Artificial Intelligence Lab / Ahmed Al Azmain, Md. Fatin Ilham
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4108 | 7th-C
+    Details        : Microcontroller, Computer Peripherals and / Interfacing Lab / Zannatul Mifta, Asim Moin Saad
+    Room           : 131 MIL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4104 | 7th-C
+    Details        : Digital Image Processing Lab / Ipshita Tasnim Raha, Zuairia Raisa / Bintay Makin
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[34/38] VARENDRA UNIVERSITY | 7th Semester | Section D
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_7th_Semester_Section_D.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 7th Semester Section: D
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4103 | 7th-D
+    Details        : Digital Image Processing / Md. Taufiq Khan
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4101 | 7th-D
+    Details        : Artificial Intelligence / Md. Fatin Ilham
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+--- MONDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4101 | 7th-D
+    Details        : Artificial Intelligence / Md. Fatin Ilham
+    Room           : 1009
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4105 | 7th-D
+    Details        : Engineering Ethics and Enviromental / Protection / Mohd Ruhul Ameen
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4105 | 7th-D
+    Details        : Engineering Ethics and / Enviromental Protection / Mohd Ruhul Ameen
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ACC 4171 | 7th-D
+    Details        : Industrial Management and Accountacy / Afsara Mahazabin
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4102 | 7th-D
+    Details        : Artificial Intelligence Lab / Ahmed Al Azmain, Md. Fatin Ilham
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ACC 4171 | 7th-D
+    Details        : Industrial Management and / Accountacy / Afsara Mahazabin
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4104 | 7th-D
+    Details        : Digital Image Processing Lab / Md. Taufiq Khan, Humayra Tasnim
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4107 | 7th-D
+    Details        : Microcontroller, Computer Peripherals and / Interfacing / Asim Moin Saad
+    Room           : 1009
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (4 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4103 | 7th-D
+    Details        : Digital Image Processing / Md. Taufiq Khan
+    Room           : 1005
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4108 | 7th-D
+    Details        : Microcontroller, Computer Peripherals and / Interfacing Lab / Asim Moin Saad, S.M. Mahadi Hasan
+    Room           : 131 MIL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4122 | 7th-D
+    Details        : Technical Report Writing / Barisha Chowdhury, Syeda Tamanna / Alam Monisha
+    Room           : 129 SEL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4107 | 7th-D
+    Details        : Microcontroller, Computer Peripherals and / Interfacing / Asim Moin Saad
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[35/38] VARENDRA UNIVERSITY | 7th Semester | Section E
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_7th_Semester_Section_E.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 7th Semester Section: E
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 4122 | 7th-E
+    Details        : Technical Report / Writing / Mohd Ruhul / Ameen, Shakil / Hossan
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4105 | 7th-E
+    Details        : Engineering Ethics and Enviromental / Protection / Mohd Ruhul Ameen
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4107 | 7th-E
+    Details        : Microcontroller, Computer Peripherals / and Interfacing / Asim Moin Saad
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4108 | 7th-E
+    Details        : Microcontroller, Computer Peripherals / and Interfacing Lab / Asim Moin Saad, S.M. Mahadi Hasan
+    Room           : 131 MIL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4103 | 7th-E
+    Details        : Digital Image Processing / Md. Taufiq Khan
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : ACC 4171 | 7th-E
+    Details        : Industrial Management and / Accountacy / Md. Rafiqul Islam
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4105 | 7th-E
+    Details        : Engineering Ethics and / Enviromental Protection / Mohd Ruhul Ameen
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4102 | 7th-E
+    Details        : Artificial Intelligence / Lab / Ahmed Al Azmain, / Md. Fatin Ilham
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4107 | 7th-E
+    Details        : Microcontroller, Computer / Peripherals and Interfacing / Asim Moin Saad
+    Room           : 1002
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4101 | 7th-E
+    Details        : Artificial Intelligence / Md. Fatin Ilham
+    Room           : 411
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4103 | 7th-E
+    Details        : Digital Image Processing / Md. Taufiq Khan
+    Room           : 514
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : ACC 4171 | 7th-E
+    Details        : Industrial Management and / Accountacy / Md. Rafiqul Islam
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4104 | 7th-E
+    Details        : Digital Image Processing Lab / Md. Taufiq Khan, Md. Jamil Chaudhary
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4101 | 7th-E
+    Details        : Artificial Intelligence / Md. Fatin Ilham
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[36/38] VARENDRA UNIVERSITY | 7th Semester | Section F
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_7th_Semester_Section_F.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 7th Semester Section: F
+Time Slots in Sheet: Slot 1 09:00 AM - 10:15 AM | Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 14
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 4104 | 7th-F
+    Details        : Digital Image Processing Lab / Md. Taufiq Khan, Zuairia Raisa / Bintay Makin
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : ACC 4171 | 7th-F
+    Details        : Industrial Management and / Accountacy / Md. Rafiqul Islam
+    Room           : 1012
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4122 | 7th-F
+    Details        : Technical Report Writing / Mohd Ruhul Ameen, Shakil / Hossan
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 4103 | 7th-F
+    Details        : Digital Image Processing / Zuairia Raisa Bintay Makin
+    Room           : 412
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4108 | 7th-F
+    Details        : Microcontroller, Computer / Peripherals and Interfacing Lab / Zannatul Mifta, S.M. Mahadi / Hasan
+    Room           : 131 MIL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4105 | 7th-F
+    Details        : Engineering Ethics and / Enviromental Protection / Mohd Ruhul Ameen
+    Room           : 511
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 1 09:00 AM - 10:15 AM]
+    Course/Section : CSE 4107 | 7th-F
+    Details        : Microcontroller, Computer / Peripherals and Interfacing / S.M. Mahadi Hasan
+    Room           : 414
+    Program        : B. Sc. in CSE
+
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4101 | 7th-F
+    Details        : Artificial Intelligence / Md. Mahfujur Rahman
+    Room           : 314
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4101 | 7th-F
+    Details        : Artificial Intelligence / Md. Mahfujur Rahman
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : ACC 4171 | 7th-F
+    Details        : Industrial Management and / Accountacy / Md. Rafiqul Islam
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4105 | 7th-F
+    Details        : Engineering Ethics and / Enviromental Protection / Mohd Ruhul Ameen
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4103 | 7th-F
+    Details        : Digital Image Processing / Zuairia Raisa Bintay Makin
+    Room           : 1001
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4107 | 7th-F
+    Details        : Microcontroller, Computer / Peripherals and Interfacing / S.M. Mahadi Hasan
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4102 | 7th-F
+    Details        : Artificial Intelligence / Lab / Md. Mahfujur Rahman, / D. M. Asadujjaman
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[37/38] VARENDRA UNIVERSITY | 8th Semester | Section A
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_8th_Semester_Section_A.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 8th Semester Section: A
+Time Slots in Sheet: Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 12
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4207 | 8th-A
+    Details        : Big Data Analysis / Md. Arshad Wasif
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4201 | 8th-A
+    Details        : Parallel Processing and Distributed System / Md. Shahid Ahammed Shakil
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+--- MONDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4211 | 8th-A
+    Details        : Machine Learning / Md. Muktar Hossain
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4203 | 8th-A
+    Details        : Cryptography and Network Security / Shah Rafatur Rahman
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4208 | 8th-A
+    Details        : Big Data Analysis Lab / Md. Arshad Wasif, Md. Khalid / Sakib
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4203 | 8th-A
+    Details        : Cryptography and Network / Security / Shah Rafatur Rahman
+    Room           : 509
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4211 | 8th-A
+    Details        : Machine Learning / Md. Muktar Hossain
+    Room           : 413
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4201 | 8th-A
+    Details        : Parallel Processing and Distributed / System / Md. Shahid Ahammed Shakil
+    Room           : 1008
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4204 | 8th-A
+    Details        : Cryptography and Network Security Lab / Shah Rafatur Rahman, Md. Arshad Wasif
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4212 | 8th-A
+    Details        : Machine Learning Lab / Md. Muktar Hossain, Md. Mahfujur Rahman
+    Room           : 106 DSAL
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (2 classes) ---
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4207 | 8th-A
+    Details        : Big Data Analysis / Md. Arshad Wasif
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4202 | 8th-A
+    Details        : Parallel Processing and Distributed System / Lab / Md. Jamil Chaudhary, Md. Shahid / Ahammed Shakil
+    Room           : 104 CNL
+    Program        : B. Sc. in CSE
+
+
+================================================================================
+[38/38] VARENDRA UNIVERSITY | 8th Semester | Section B
+Source File: Student_Routine_Summer_2026_B._Sc._in_CSE_Semester_8th_Semester_Section_B.pdf
+Exam Session: Summer-2026 (Standard View)
+Program: B. Sc. in CSE Semester: 8th Semester Section: B
+Time Slots in Sheet: Slot 2 10:15 AM - 11:30 AM | Slot 3 11:30 AM - 12:45 PM | Slot 4 01:15 PM - 02:30 PM | Slot 5 02:30 PM - 03:45 PM | Slot 6 03:45 PM - 05:00 PM
+Total Scheduled Classes in Section: 12
+================================================================================
+
+--- SATURDAY (No Classes) ---
+
+--- SUNDAY (3 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4212 | 8th-B
+    Details        : Machine Learning Lab / Md. Muktar Hossain, Ahmed Al Azmain
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4208 | 8th-B
+    Details        : Big Data Analysis Lab / Md. Arshad Wasif, Md. Khalid Sakib
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4204 | 8th-B
+    Details        : Cryptography and Network Security / Lab / Shah Rafatur Rahman, Syeda / Tamanna Alam Monisha
+    Room           : 128 BCL
+    Program        : B. Sc. in CSE
+
+--- MONDAY (2 classes) ---
+  [Slot 2 10:15 AM - 11:30 AM]
+    Course/Section : CSE 4203 | 8th-B
+    Details        : Cryptography and Network / Security / Shah Rafatur Rahman
+    Room           : 311
+    Program        : B. Sc. in CSE
+
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4201 | 8th-B
+    Details        : Parallel Processing and Distributed / System / Md. Shahid Ahammed Shakil
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+--- TUESDAY (2 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4207 | 8th-B
+    Details        : Big Data Analysis / Md. Arshad Wasif
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4202 | 8th-B
+    Details        : Parallel Processing and Distributed / System Lab / Md. Jamil Chaudhary, Md. Shahid / Ahammed Shakil
+    Room           : 103 DMSL
+    Program        : B. Sc. in CSE
+
+--- WEDNESDAY (2 classes) ---
+  [Slot 3 11:30 AM - 12:45 PM]
+    Course/Section : CSE 4211 | 8th-B
+    Details        : Machine Learning / Md. Muktar Hossain
+    Room           : 512
+    Program        : B. Sc. in CSE
+
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4201 | 8th-B
+    Details        : Parallel Processing and Distributed System / Md. Shahid Ahammed Shakil
+    Room           : 313
+    Program        : B. Sc. in CSE
+
+--- THURSDAY (3 classes) ---
+  [Slot 4 01:15 PM - 02:30 PM]
+    Course/Section : CSE 4207 | 8th-B
+    Details        : Big Data Analysis / Md. Arshad Wasif
+    Room           : 1005
+    Program        : B. Sc. in CSE
+
+  [Slot 5 02:30 PM - 03:45 PM]
+    Course/Section : CSE 4211 | 8th-B
+    Details        : Machine Learning / Md. Muktar Hossain
+    Room           : 408
+    Program        : B. Sc. in CSE
+
+  [Slot 6 03:45 PM - 05:00 PM]
+    Course/Section : CSE 4203 | 8th-B
+    Details        : Cryptography and Network Security / Shah Rafatur Rahman
+    Room           : 910
+    Program        : B. Sc. in CSE
+
+

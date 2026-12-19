@@ -32,6 +32,8 @@ import { showToast } from '../components/Toast';
 import { RoutineSkeleton } from '../components/SkeletonLoaders';
 import { AnimatedCheckmark, DraggableBottomSheet } from '../components/InteractivePrimitives';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { TeacherQuickPopup } from '../components/faculty/TeacherQuickPopup';
+import { hydrateCommonAcademicData } from '../services/commonAcademicSyncService';
 
 const ACADEMIC_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'] as const;
 const FULL_DAY_NAMES: Record<string, string> = {
@@ -87,9 +89,15 @@ function buildCurrentAcademicWeek(): WeekDateItem[] {
 
 interface RoutineScreenProps {
   onBack: () => void;
+  onOpenTeacherProfile?: (teacherId: string) => void;
+  onOpenFreeTeachers?: () => void;
 }
 
-export function RoutineScreen({ onBack }: RoutineScreenProps) {
+export function RoutineScreen({
+  onBack,
+  onOpenTeacherProfile,
+  onOpenFreeTeachers,
+}: RoutineScreenProps) {
   const { user } = useAuth();
 
   const weekDates = useMemo(() => buildCurrentAcademicWeek(), []);
@@ -115,6 +123,7 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
   const [availableSections, setAvailableSections] = useState<string[]>(ROUTINE_CONFIG.sections);
   const [expandedCardKey, setExpandedCardKey] = useState<string | null>(null);
   const [copiedCardKey, setCopiedCardKey] = useState<string | null>(null);
+  const [selectedTeacherName, setSelectedTeacherName] = useState<string | null>(null);
 
   const hydrateWeekRoutine = (sem: string, sec: string) => {
     const map: Record<string, RoutineItem[]> = {};
@@ -129,6 +138,7 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
     async function init() {
       setIsLoading(true);
       try {
+        await hydrateCommonAcademicData();
         await getRoutineForSemester(selectedSemester);
         if (!active) return;
         const secs = getAvailableSections(selectedSemester);
@@ -158,9 +168,9 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
       hydrateWeekRoutine(selectedSemester, selectedSection);
       if (res.ok) {
         setLastSyncedAt(res.syncedAt);
-        showToast('Live routine synced from university sheet!', 'success');
+        showToast('Summer 2026 routine synced!', 'success');
       } else {
-        showToast(res.error || 'Sync failed. Showing offline cached routine.', 'error');
+        showToast(res.error || 'Sync failed. Showing offline routine.', 'error');
       }
     } catch {
       showToast('Failed to synchronize routine.', 'error');
@@ -171,9 +181,10 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
   };
 
   const handleCopyClass = async (item: RoutineItem, dayLabel: string, cardKey: string) => {
-    const summary = `${item.title || item.code} (${item.code}) — ${dayLabel}, ${item.time}${
+    const combinedNote = item.combinedWith ? ` [Combined with ${item.combinedWith}]` : '';
+    const summary = `${item.title || item.code} (${item.code})${combinedNote} — ${dayLabel}, ${item.time}${
       item.endTime && item.endTime !== 'TBA' ? ` – ${item.endTime}` : ''
-    }, Room ${item.room || 'TBA'}, Faculty: ${item.teacher || 'TBA'}`;
+    }, Room ${item.room || 'TBA'}, Faculty: ${item.teacher || 'TBA'}${item.teacher2 ? `, ${item.teacher2}` : ''}`;
     const ok = await copyTextToClipboard(summary);
     if (ok) {
       setCopiedCardKey(cardKey);
@@ -270,20 +281,45 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
                     {isLab ? <FlaskConical size={11} className="text-[#1A64F0]" /> : <BookOpen size={11} className="text-[#1A64F0]" />}
                     {item.code}
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#13203E] border border-[#E6EEF9] dark:border-[#1E2E52] text-[11px] font-semibold text-[#475569] dark:text-slate-300">
-                    <User size={11} className="text-[#1A64F0] dark:text-[#60A5FA]" />
-                    {item.teacher || 'TBA'}
-                  </span>
-                  {item.teacher2 && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#13203E] border border-[#E6EEF9] dark:border-[#1E2E52] text-[11px] font-semibold text-[#475569] dark:text-slate-300">
-                      <User size={11} className="text-[#1A64F0] dark:text-[#60A5FA]" />
-                      {item.teacher2}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (item.teacher) setSelectedTeacherName(item.teacher);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EBF3FF] dark:bg-[#192B52] border border-[#C6DDFF] dark:border-[#243E73] hover:bg-[#DDEBFF] dark:hover:bg-[#203766] text-[11px] font-bold text-[#1A64F0] dark:text-[#93C5FD] transition-colors cursor-pointer"
+                    title="View teacher details"
+                  >
+                    <User size={11} className="shrink-0" />
+                    <span className="underline decoration-[#1A64F0]/40 underline-offset-2">
+                      {item.teacher || 'TBA'}
                     </span>
+                  </button>
+                  {item.teacher2 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedTeacherName(item.teacher2!);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EBF3FF] dark:bg-[#192B52] border border-[#C6DDFF] dark:border-[#243E73] hover:bg-[#DDEBFF] dark:hover:bg-[#203766] text-[11px] font-bold text-[#1A64F0] dark:text-[#93C5FD] transition-colors cursor-pointer"
+                      title="View teacher details"
+                    >
+                      <User size={11} className="shrink-0" />
+                      <span className="underline decoration-[#1A64F0]/40 underline-offset-2">
+                        {item.teacher2}
+                      </span>
+                    </button>
                   )}
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#13203E] border border-[#E6EEF9] dark:border-[#1E2E52] text-[11px] font-semibold text-[#475569] dark:text-slate-300">
                     <MapPin size={11} className="text-[#1A64F0] dark:text-[#60A5FA]" />
                     {item.room || 'TBA'}
                   </span>
+                  {item.combinedWith && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EBF3FF] dark:bg-[#192B52] border border-[#D4E4FF] dark:border-[#243E73] text-[11px] font-bold text-[#1A64F0] dark:text-[#60A5FA]">
+                      Combined: {item.combinedWith}
+                    </span>
+                  )}
                 </div>
 
                 <button
@@ -308,42 +344,55 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent flex flex-col safe-bottom-scroll transition-colors">
-      {/* Clean Sticky Header */}
-      <header className="px-5 safe-top-header clay-header">
+      {/* Clean Sticky Academic X Brand Header */}
+      <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="w-10 h-10 rounded-full bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-center text-[#0F172A] dark:text-white active:scale-95 transition-transform shrink-0 cursor-pointer"
+              className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
               aria-label="Go back"
             >
               <ChevronLeft size={20} strokeWidth={2.2} />
             </button>
             <div className="min-w-0">
-              <h1 className="text-[20px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-tight truncate">
+              <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
                 Class Routine
               </h1>
-              <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 leading-tight mt-0.5 truncate">
-                Your weekly class schedule
+              <p className="text-[11px] font-medium text-blue-100/90 leading-tight mt-0.5 truncate">
+                Summer 2026 · B. Sc. in CSE
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleSync}
-            disabled={isSyncing}
-            className="h-9 px-3 rounded-full bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] flex items-center gap-1.5 text-[12px] font-bold text-[#1A64F0] dark:text-[#60A5FA] active:scale-95 transition-all shrink-0 cursor-pointer disabled:opacity-60"
-            aria-label="Sync routine"
-          >
-            <RefreshCcw size={13} className={isSyncing ? 'animate-spin' : ''} />
-            <span>{isSyncing ? 'Syncing' : 'Sync'}</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenFreeTeachers && (
+              <button
+                type="button"
+                onClick={onOpenFreeTeachers}
+                className="h-9 px-2.5 rounded-[12px] bg-white text-[#1A64F0] hover:bg-[#EBF3FF] flex items-center gap-1 text-[11.5px] font-extrabold active:scale-95 transition-all shrink-0 cursor-pointer shadow-sm"
+                aria-label="Free teachers"
+              >
+                <User size={13} strokeWidth={2.4} />
+                <span>Free</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleSync}
+              disabled={isSyncing}
+              className="h-9 px-3 rounded-[12px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center gap-1.5 text-[12px] font-bold text-white active:scale-95 transition-all shrink-0 cursor-pointer disabled:opacity-60"
+              aria-label="Sync routine"
+            >
+              <RefreshCcw size={13} className={isSyncing ? 'animate-spin' : ''} />
+              <span>{isSyncing ? 'Syncing' : 'Sync'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Week / Day Segmented Toggle with Sliding layoutId Pill */}
-        <div className="ax-segment p-1 rounded-2xl grid grid-cols-2 gap-1 mb-4">
+        <div className="bg-white/14 border border-white/20 p-1 rounded-2xl grid grid-cols-2 gap-1 mb-4">
           {(['week', 'day'] as const).map((mode) => {
             const isActive = viewMode === mode;
             return (
@@ -353,15 +402,15 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
                 onClick={() => setViewMode(mode)}
                 className={`relative py-2 rounded-xl text-[13px] font-bold transition-colors cursor-pointer ${
                   isActive
-                    ? 'text-white'
-                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white'
+                    ? 'text-[#1A64F0]'
+                    : 'text-blue-100/90 hover:text-white'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="routineViewPill"
                     transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                    className="absolute inset-0 rounded-xl bg-[#1A64F0] shadow-[0_4px_12px_rgba(26,100,240,0.3)]"
+                    className="absolute inset-0 rounded-xl bg-white shadow-sm"
                   />
                 )}
                 <span className="relative z-10">{mode === 'week' ? 'Week' : 'Day'}</span>
@@ -385,27 +434,27 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
                 }}
                 className={`relative py-2.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                   isSelected
-                    ? 'text-white'
-                    : 'bg-transparent hover:bg-[#EAF1FC] dark:hover:bg-[#111B33] text-[#475569] dark:text-slate-400'
+                    ? 'text-[#0B1E5B]'
+                    : 'bg-transparent hover:bg-white/14 text-white'
                 }`}
               >
                 {isSelected && (
                   <motion.span
                     layoutId="routineDayPill"
                     transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                    className="absolute inset-0 rounded-2xl bg-[#1A64F0] shadow-[0_8px_18px_-6px_rgba(26,100,240,0.5)]"
+                    className="absolute inset-0 rounded-2xl bg-white shadow-[0_8px_18px_-6px_rgba(11,30,91,0.45)]"
                   />
                 )}
                 <span
                   className={`relative z-10 text-[11px] font-semibold ${
-                    isSelected ? 'text-blue-100' : 'text-[#64748B] dark:text-slate-400'
+                    isSelected ? 'text-[#1D4ED8]' : 'text-blue-100/80'
                   }`}
                 >
                   {d.key}
                 </span>
                 <span
                   className={`relative z-10 text-[15px] font-extrabold tabular-nums leading-tight ${
-                    isSelected ? 'text-white' : 'text-[#0F172A] dark:text-slate-100'
+                    isSelected ? 'text-[#0B1E5B]' : 'text-white'
                   }`}
                 >
                   {d.dateNum}
@@ -413,11 +462,11 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
                 <span
                   className={`relative z-10 w-1.5 h-1.5 rounded-full mt-0.5 ${
                     isSelected
-                      ? 'bg-white/90'
+                      ? 'bg-[#1A64F0]'
                       : d.isToday
-                        ? 'bg-[#1A64F0] dark:bg-[#60A5FA]'
+                        ? 'bg-[#22D3EE]'
                         : dayCount > 0
-                          ? 'bg-[#CBD5E1] dark:bg-slate-700'
+                          ? 'bg-white/45'
                           : 'bg-transparent'
                   }`}
                 />
@@ -586,6 +635,17 @@ export function RoutineScreen({ onBack }: RoutineScreenProps) {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      <TeacherQuickPopup
+        teacherName={selectedTeacherName}
+        onClose={() => setSelectedTeacherName(null)}
+        onMoreDetails={(teacherId) => {
+          setSelectedTeacherName(null);
+          if (onOpenTeacherProfile) {
+            onOpenTeacherProfile(teacherId);
+          }
+        }}
+      />
     </div>
   );
 }

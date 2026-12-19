@@ -384,23 +384,23 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent flex flex-col transition-colors">
-      {/* Sticky Decemd Blue Tinted Header */}
-      <header className="px-5 safe-top-header clay-header">
+      {/* Sticky Academic X Brand Header */}
+      <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30">
         <div className="flex items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="w-10 h-10 rounded-full bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-95 transition-transform shrink-0"
+              className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
               aria-label="Go back"
             >
               <ChevronLeft size={20} />
             </button>
             <div className="min-w-0">
-              <h1 className="text-[20px] font-bold text-[#0F172A] dark:text-white tracking-tight leading-tight truncate">
+              <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
                 Varendra Hub
               </h1>
-              <p className="text-[12px] text-[#1A64F0] dark:text-[#60A5FA] font-semibold">
+              <p className="text-[11px] text-blue-100/90 font-medium mt-0.5 truncate">
                 Notices &amp; CT
               </p>
             </div>
@@ -410,25 +410,31 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
             <button
               type="button"
               onClick={() => setIsEditMode(!isEditMode)}
-              className="flex items-center gap-2 shrink-0"
+              className="flex items-center gap-2 shrink-0 cursor-pointer"
               aria-label="Toggle Edit Mode"
             >
-              <span className="text-[12px] font-semibold text-[#0F172A] dark:text-slate-200">
+              <span className="text-[12px] font-semibold text-white">
                 Edit Mode
               </span>
               <span
-                className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${
-                  isEditMode ? 'bg-[#1A64F0] justify-end' : 'bg-[#CBD5E1] dark:bg-slate-700 justify-start'
+                className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center border ${
+                  isEditMode
+                    ? 'bg-white border-white justify-end'
+                    : 'bg-white/20 border-white/30 justify-start'
                 }`}
               >
-                <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+                <span
+                  className={`w-5 h-5 rounded-full shadow-sm transition-colors ${
+                    isEditMode ? 'bg-[#1A64F0]' : 'bg-white'
+                  }`}
+                />
               </span>
             </button>
           )}
         </div>
 
         {/* 3-Tab Segmented Switcher with Sliding layoutId Pill */}
-        <div className="bg-[#EAF2FF] dark:bg-slate-950/70 p-1 rounded-full border border-[#D4E4FC] dark:border-[#1E2E52] grid grid-cols-3 gap-1">
+        <div className="bg-white/14 p-1 rounded-full border border-white/20 grid grid-cols-3 gap-1">
           {[
             { id: 'section' as const, label: 'Section Notice' },
             { id: 'dept' as const, label: 'Department' },
@@ -442,15 +448,15 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative py-2 px-2 rounded-full text-[12px] font-bold whitespace-nowrap transition-colors min-h-[36px] cursor-pointer ${
                   isActive
-                    ? 'text-white'
-                    : 'text-[#475569] dark:text-slate-400 hover:text-[#1A64F0] dark:hover:text-white'
+                    ? 'text-[#1A64F0]'
+                    : 'text-blue-100/90 hover:text-white'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="noticeTabPill"
                     transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                    className="absolute inset-0 rounded-full bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] shadow-[0_4px_12px_rgba(26,100,240,0.3)]"
+                    className="absolute inset-0 rounded-full bg-white shadow-sm"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>

@@ -20,6 +20,10 @@ import {
   Mic,
   Camera,
   Search,
+  Building2,
+  Pin,
+  FlaskConical,
+  CalendarClock,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useUnread } from '../context/UnreadContext';
@@ -40,6 +44,9 @@ import { SkeletonBone } from '../components/SkeletonLoaders';
 import { DashboardCalendarSection } from '../components/calendar/DashboardCalendarSection';
 import { DashboardBannerCarousel } from '../components/DashboardBannerCarousel';
 import { getDhakaNowParts, normalizeSection, normalizeSemester } from '../utils/academicUtils';
+import { loadLocalWorkspaces } from '../services/researchHubService';
+import { computeRoadmapProgress, getDateCountdownLabel } from '../utils/researchUtils';
+import { RESEARCH_PROJECT_TYPE_LABELS, type ResearchWorkspace } from '../types/research';
 
 const DASHBOARD_STAGGER = {
   hidden: { opacity: 0 },
@@ -91,6 +98,23 @@ function getFormattedDhakaDate(): string {
   }
 }
 
+function formatNoticeRelativeTime(ts: number, fallbackDate?: string): string {
+  if (!ts) return fallbackDate || 'Recent';
+  const diffMs = Date.now() - ts;
+  if (diffMs < 60_000) return 'Just now';
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  try {
+    return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  } catch {
+    return fallbackDate || 'Recent';
+  }
+}
+
 const TYPEWRITER_TARGET = 'Ask Xyra AI anything...';
 
 function useTypewriterText(text: string, disabled: boolean): string {
@@ -134,7 +158,7 @@ function useTypewriterText(text: string, disabled: boolean): string {
 
 export function Dashboard({ onNavigate }: DashboardProps) {
   const { user } = useAuth();
-  const { unreadNoticesCount } = useUnread();
+  const { unreadNoticesCount, latestNotices } = useUnread();
   const { stats: plannerStats } = usePlanner();
   const prefersReduced = useReducedMotion();
   const typedPrompt = useTypewriterText(TYPEWRITER_TARGET, Boolean(prefersReduced));
@@ -144,6 +168,29 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   const [recentActivities, setRecentActivities] = useState<any[]>([]);
   const [loadingRoutine, setLoadingRoutine] = useState<boolean>(true);
   const [loadingNotes, setLoadingNotes] = useState<boolean>(true);
+  const [activeResearchWs, setActiveResearchWs] = useState<ResearchWorkspace | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) {
+      setActiveResearchWs(null);
+      return;
+    }
+    loadLocalWorkspaces(user.id)
+      .then((list) => {
+        if (!active || list.length === 0) {
+          if (active) setActiveResearchWs(null);
+          return;
+        }
+        const sorted = [...list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const activeFirst = sorted.find((w) => (w.status || 'active') === 'active') || sorted[0];
+        setActiveResearchWs(activeFirst);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -384,6 +431,57 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               onOpenRoutine={() => onNavigate('/routine')}
             />
           )}
+        </motion.section>
+
+        {/* 2b. Quick Access (2 side-by-side cards matching My Workspace style) */}
+        <motion.section variants={DASHBOARD_REVEAL}>
+          <div className="grid grid-cols-2 gap-3">
+            <TapRippleButton
+              onClick={() => onNavigate('/all-slides')}
+              className="w-full ax-card clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[100px] group"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+                  <FileText size={17} />
+                </span>
+                <ChevronRight
+                  size={15}
+                  className="text-[#94A3B8] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                />
+              </div>
+              <div className="mt-3">
+                <h3 className="text-[13.5px] font-extrabold text-[#0F172A] dark:text-slate-100 leading-tight truncate">
+                  Resource Hub
+                </h3>
+                <p className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+                  Slides &amp; Q-Bank
+                </p>
+              </div>
+            </TapRippleButton>
+
+            <TapRippleButton
+              onClick={() => onNavigate('/smart-navigation')}
+              className="w-full ax-card clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[100px] group"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
+                  <Building2 size={17} />
+                </span>
+                <ChevronRight
+                  size={15}
+                  className="text-[#94A3B8] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                />
+              </div>
+              <div className="mt-3">
+                <h3 className="text-[13.5px] font-extrabold text-[#0F172A] dark:text-slate-100 leading-tight truncate">
+                  Faculty &amp; Labs
+                </h3>
+                <p className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+                  VU CSE Directory
+                </p>
+              </div>
+            </TapRippleButton>
+          </div>
         </motion.section>
 
         {/* 3. Highlighted Animated AI Hero — Xyra AI Command Card */}
@@ -653,7 +751,161 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           </div>
         </motion.section>
 
-        {/* 4. Monthly Academic Calendar + Selected-Date Schedule */}
+        {/* 3a. Research Hub Quick Card (read strictly from IndexedDB — ZERO Firestore) */}
+        {activeResearchWs && (() => {
+          const prog = computeRoadmapProgress(activeResearchWs.roadmap);
+          const urgentTasks = activeResearchWs.tasks.filter(
+            (t) => !t.completed && t.priority === 'high'
+          ).length;
+          return (
+            <motion.section variants={DASHBOARD_REVEAL}>
+              <div className="flex items-center justify-between mb-2 px-0.5">
+                <h2 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+                  Research Hub
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/research-hub')}
+                  className="text-[12px] font-bold text-[#1A64F0] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                >
+                  Open Hub →
+                </button>
+              </div>
+              <TapRippleButton
+                onClick={() => onNavigate('/research-hub')}
+                className="w-full ax-card clay-hover border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-3.5 flex items-center gap-3 text-left group"
+              >
+                <div className="w-10 h-10 rounded-[12px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center shrink-0">
+                  <FlaskConical size={18} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <span className="text-[9.5px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#93C5FD] border border-[#D4E4FC] dark:border-[#3B82F6]/35 shrink-0">
+                      {RESEARCH_PROJECT_TYPE_LABELS[activeResearchWs.type]}
+                    </span>
+                    {urgentTasks > 0 && (
+                      <span className="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 shrink-0">
+                        {urgentTasks} urgent
+                      </span>
+                    )}
+                  </div>
+                  <h4 className="text-[13px] font-extrabold text-[#0F172A] dark:text-white truncate leading-snug">
+                    {activeResearchWs.title}
+                  </h4>
+                  {activeResearchWs.upcomingDeadlineDate ? (
+                    <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#93C5FD] truncate mt-0.5 inline-flex items-center gap-1">
+                      <CalendarClock size={11} className="shrink-0" />
+                      <span>
+                        {activeResearchWs.upcomingDeadlineTitle || 'Next deadline'} ·{' '}
+                        {getDateCountdownLabel(activeResearchWs.upcomingDeadlineDate).label}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+                      {activeResearchWs.papers.length} papers · {activeResearchWs.files.length} files ·{' '}
+                      {activeResearchWs.experiments.length} runs
+                    </p>
+                  )}
+                </div>
+                <RadialGauge
+                  progress={prog.pct}
+                  size={44}
+                  strokeWidth={4.5}
+                  fromColor="#1A64F0"
+                  toColor="#3B82F6"
+                >
+                  <span className="text-[10px] font-extrabold tabular-nums text-[#0F172A] dark:text-white">
+                    {prog.pct}%
+                  </span>
+                </RadialGauge>
+              </TapRippleButton>
+            </motion.section>
+          );
+        })()}
+
+        {/* 3b. Latest Notice Preview (1–2 newest/pinned notices with unread blue dot) */}
+        <motion.section variants={DASHBOARD_REVEAL}>
+          <div className="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white tracking-tight flex items-center gap-2">
+              <span>Latest Notice</span>
+              {unreadNoticesCount > 0 && (
+                <span className="w-2 h-2 rounded-full bg-[#1A64F0] dark:bg-[#38BDF8] shadow-[0_0_8px_rgba(26,100,240,0.6)]" />
+              )}
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('/notices')}
+              className="text-[12px] font-bold text-[#1A64F0] dark:text-[#60A5FA] hover:underline cursor-pointer"
+            >
+              See All →
+            </button>
+          </div>
+
+          {latestNotices.length > 0 ? (
+            <div className="space-y-2">
+              {latestNotices.map((notice) => (
+                <TapRippleButton
+                  key={notice.id}
+                  onClick={() => onNavigate('/notices')}
+                  className="w-full ax-card clay-hover rounded-[18px] p-3.5 flex items-center gap-3 text-left group"
+                >
+                  <div className="relative w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                    {notice.isPinned ? <Pin size={15} /> : <Bell size={15} />}
+                    {notice.isUnread && (
+                      <span
+                        aria-label="Unread notice"
+                        className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#1A64F0] dark:bg-[#38BDF8] ring-2 ring-white dark:ring-[#0F172A]"
+                      />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 mb-0.5">
+                      <span
+                        className={`text-[9.5px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0 ${
+                          notice.scope === 'Dept'
+                            ? 'bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#93C5FD] border-[#D4E4FC] dark:border-[#3B82F6]/35'
+                            : 'bg-[#ECFDF5] dark:bg-[#10B981]/20 text-[#059669] dark:text-[#6EE7B7] border-[#A7F3D0] dark:border-[#10B981]/35'
+                        }`}
+                      >
+                        {notice.scope}
+                      </span>
+                      <span className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                        {formatNoticeRelativeTime(notice.ts, notice.dateLabel)}
+                      </span>
+                    </div>
+                    <h4 className="text-[13px] font-extrabold text-[#0F172A] dark:text-white truncate leading-snug">
+                      {notice.title}
+                    </h4>
+                  </div>
+                  <ChevronRight
+                    size={15}
+                    className="text-[#94A3B8] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#1A64F0]"
+                  />
+                </TapRippleButton>
+              ))}
+            </div>
+          ) : (
+            <TapRippleButton
+              onClick={() => onNavigate('/notices')}
+              className="w-full ax-card clay-hover rounded-[18px] p-3.5 flex items-center gap-3 text-left group"
+            >
+              <div className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                <Bell size={15} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h4 className="text-[13px] font-bold text-[#0F172A] dark:text-white truncate">
+                  No new notices yet
+                </h4>
+                <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+                  Tap to open Section, Dept &amp; Assignment updates
+                </p>
+              </div>
+              <ChevronRight size={15} className="text-[#94A3B8] shrink-0" />
+            </TapRippleButton>
+          )}
+        </motion.section>
+
+        {/* 4. Weekly Academic Calendar (Non-class items + Next 7 Days Countdown) */}
         <motion.div variants={DASHBOARD_REVEAL}>
           <DashboardCalendarSection
             onOpenFullCalendar={() => onNavigate('/calendar-schedule')}

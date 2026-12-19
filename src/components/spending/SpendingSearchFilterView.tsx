@@ -94,29 +94,29 @@ export function SpendingSearchFilterView({
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll">
       {/* Header */}
-      <header className="sticky top-0 z-20 px-4 safe-top-header pb-3 clay-header">
+      <header className="sticky top-0 z-30 px-4 safe-top-header pb-3 ax-brand-header text-white">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to Spending Tracker"
-              className="w-9 h-9 rounded-xl bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-center text-[#0F172A] dark:text-white cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer shrink-0"
             >
               <ChevronLeft size={19} />
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate">
+                <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
                   Search &amp; Filter
                 </h1>
                 {activeCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#1A64F0] text-white text-[10.5px] font-extrabold font-mono">
+                  <span className="px-2 py-0.5 rounded-full bg-white text-[#1A64F0] text-[10.5px] font-extrabold font-mono shadow-xs">
                     {activeCount}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
+              <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
                 Find specific expenses or income
               </p>
             </div>
@@ -126,7 +126,7 @@ export function SpendingSearchFilterView({
             <button
               type="button"
               onClick={() => onChangeFilters(EMPTY_SPENDING_FILTERS)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[11.5px] font-bold cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[11px] bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11.5px] font-bold cursor-pointer shrink-0 transition-all"
             >
               <RotateCcw size={12} />
               Clear All
@@ -138,21 +138,21 @@ export function SpendingSearchFilterView({
         <div className="relative mt-3">
           <Search
             size={15}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-slate-400 pointer-events-none"
           />
           <input
             type="text"
             value={filters.search}
             onChange={(e) => onChangeFilters({ ...filters, search: e.target.value })}
             placeholder="Search note, category, or payment method..."
-            className="ax-input w-full h-11 rounded-[14px] pl-10 pr-9 text-[13px] font-medium"
+            className="w-full h-11 rounded-[14px] bg-white dark:bg-[#0B1426] border border-white/30 dark:border-white/15 pl-10 pr-9 text-[13px] font-medium text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 outline-none shadow-sm focus:ring-2 focus:ring-white/60"
           />
           {filters.search && (
             <button
               type="button"
               onClick={() => onChangeFilters({ ...filters, search: '' })}
               aria-label="Clear search text"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-[#64748B] cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-[#64748B] dark:text-slate-400 cursor-pointer"
             >
               <X size={14} />
             </button>

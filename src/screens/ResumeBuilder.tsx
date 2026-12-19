@@ -355,36 +355,37 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      <header className="px-5 safe-top-header clay-header flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onBack}
-            className="w-10 h-10 rounded-[14px] bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform"
+            aria-label="Go back"
+            className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
           >
             <ChevronLeft size={20} />
           </button>
-          <div>
-            <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">AI Resume Builder</h1>
-            <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">
+          <div className="min-w-0">
+            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">AI Resume Builder</h1>
+            <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
               {hasSavedDraft ? 'ATS-Friendly CV · Draft saved locally' : 'ATS-Friendly CV Generator'}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           {hasSavedDraft && (
             <button
               type="button"
               onClick={handleResetDraft}
               title="Reset saved draft"
               aria-label="Reset saved draft"
-              className="w-9 h-9 rounded-[11px] bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 text-[#475569] dark:text-slate-300 flex items-center justify-center active:scale-95 transition-transform"
+              className="w-9 h-9 rounded-[11px] bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer"
             >
               <RotateCcw size={14} />
             </button>
           )}
           <button
             onClick={handleExportPDF}
-            className="px-3.5 py-2 rounded-[12px] gradient-btn text-xs flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-[12px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-xs font-extrabold shadow-sm flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
           >
             <Download size={14} /> PDF
           </button>

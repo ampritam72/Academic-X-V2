@@ -470,24 +470,25 @@ export function AcademicCalendar({ onBack }: AcademicCalendarProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      <header className="px-5 safe-top-header clay-header flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5 min-w-0">
+      <header className="px-5 safe-top-header ax-brand-header text-white flex items-center justify-between gap-3 sticky top-0 z-30">
+        <div className="flex items-center gap-3 min-w-0">
           <button
+            type="button"
             onClick={onBack}
-            className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform shrink-0"
+            className="w-10 h-10 bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
             aria-label="Go Back"
           >
             <ChevronLeft size={20} />
           </button>
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 clay-glass-blue rounded-[12px] flex items-center justify-center text-white shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 bg-white/15 border border-white/25 rounded-[13px] flex items-center justify-center text-white shrink-0">
               <Calendar size={19} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate">
+              <h1 className="text-[17px] font-extrabold text-white tracking-tight leading-tight truncate">
                 Academic Calendar
               </h1>
-              <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA] truncate flex items-center gap-1">
+              <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate flex items-center gap-1">
                 <Cloud size={11} />
                 {cloudSynced ? 'Cloud Synced · VU CSE Milestones' : 'VU CSE Semester Milestones'}
               </p>
@@ -497,9 +498,9 @@ export function AcademicCalendar({ onBack }: AcademicCalendarProps) {
 
         <TapRippleButton
           onClick={() => openCreateModal('personal')}
-          className="px-3.5 py-2 gradient-btn rounded-[12px] text-[11px] font-bold flex items-center gap-1.5 shrink-0"
+          className="px-3.5 py-2 bg-white hover:bg-[#EBF3FF] text-[#1A64F0] rounded-[12px] text-[11.5px] font-extrabold flex items-center gap-1 shadow-sm shrink-0"
         >
-          <Plus size={14} /> Add
+          <Plus size={14} strokeWidth={2.6} /> Add
         </TapRippleButton>
       </header>
 

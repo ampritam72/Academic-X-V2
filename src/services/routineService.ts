@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { setCacheData, getCacheData } from '../lib/cacheDB';
+import { SUMMER_2026_ROUTINE, SUMMER_2026_ROUTINE_META } from '../data/summer2026Routine';
 import { getDhakaNowParts, normalizeSection, normalizeSemester } from '../utils/academicUtils';
 
 export interface RoutineItem {
@@ -19,19 +19,20 @@ export interface RoutineItem {
   semester: string;
   designation?: string;
   section?: string;
+  combinedWith?: string;
 }
 
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const ROUTINE_CONFIG = {
-  routine_name: 'Spring 2026',
-  sheet_ID: '1Sdmr60rcZeBCa2ofswUr9mxIreIj71W9HYM1RRhvfMM',
+  routine_name: SUMMER_2026_ROUTINE_META.routineName,
+  sheet_ID: '',
   timeColumn: 1,
   timeRow: 0,
   dayColumn: 0,
-  sheetNames: ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'],
-  sections: ['A', 'B', 'C', 'D', 'E', 'F'],
-  teacher_sheet: '989827005',
+  sheetNames: ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'],
+  sections: ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
+  teacher_sheet: '',
   teacher_row: 2,
   teacher_short_code: 1,
   teacher_name: 2,
@@ -62,9 +63,36 @@ function createEmptyWeek(): Record<string, RoutineItem[]> {
   };
 }
 
-let cachedRoutine: Record<string, Record<string, RoutineItem[]>> = {};
-let cachedSections: Record<string, string[]> = {};
-const inflightFetches = new Map<string, Promise<{ rows: any[]; fromNetwork: boolean }>>();
+let cachedRoutine: Record<string, Record<string, RoutineItem[]>> = { ...SUMMER_2026_ROUTINE };
+let cachedSections: Record<string, string[]> = { ...SUMMER_2026_ROUTINE_META.sectionsBySemester };
+
+export function getCurrentRoutineData(): Record<string, Record<string, RoutineItem[]>> {
+  return cachedRoutine;
+}
+
+export function applyRemoteRoutineWeek(
+  semester: string,
+  week: Record<string, RoutineItem[]>,
+  sections?: string[]
+): void {
+  const normSem = normalizeSemester(semester) || semester;
+  if (!normSem || !week) return;
+  cachedRoutine = {
+    ...cachedRoutine,
+    [normSem]: {
+      Sunday: Array.isArray(week.Sunday) ? week.Sunday : [],
+      Monday: Array.isArray(week.Monday) ? week.Monday : [],
+      Tuesday: Array.isArray(week.Tuesday) ? week.Tuesday : [],
+      Wednesday: Array.isArray(week.Wednesday) ? week.Wednesday : [],
+      Thursday: Array.isArray(week.Thursday) ? week.Thursday : [],
+      Friday: Array.isArray(week.Friday) ? week.Friday : [],
+      Saturday: Array.isArray(week.Saturday) ? week.Saturday : [],
+    },
+  };
+  if (Array.isArray(sections) && sections.length > 0) {
+    cachedSections = { ...cachedSections, [normSem]: sections };
+  }
+}
 
 const LAST_SYNC_KEY = 'academicx_routine_last_sync';
 
@@ -87,7 +115,11 @@ function setLastRoutineSyncTime(ts: number): void {
 
 export function getAvailableSections(semester: string): string[] {
   const normSem = normalizeSemester(semester) || semester;
-  return cachedSections[normSem] || ROUTINE_CONFIG.sections;
+  return (
+    cachedSections[normSem] ||
+    SUMMER_2026_ROUTINE_META.sectionsBySemester[normSem] ||
+    ROUTINE_CONFIG.sections
+  );
 }
 
 export function parseGvizPayload(text: string): any[] | null {
@@ -165,9 +197,9 @@ export function parseRoutineRows(
       const code = codeLine.split('(')[0].trim().toUpperCase();
 
       const sectionMatch =
-        cellContent.match(/\(([A-F])\)/i) ||
-        cellContent.match(/\bSec(?:tion)?\s*[-:]?\s*([A-F])\b/i) ||
-        cellContent.match(/\b([A-F])\s+Sec\b/i);
+        cellContent.match(/\(([A-G])\)/i) ||
+        cellContent.match(/\bSec(?:tion)?\s*[-:]?\s*([A-G])\b/i) ||
+        cellContent.match(/\b([A-G])\s+Sec\b/i);
 
       if (sectionMatch) {
         section = sectionMatch[1].toUpperCase();
@@ -227,72 +259,16 @@ export function parseRoutineRows(
   };
 }
 
-async function fetchSheetData(sheetName: string): Promise<{ rows: any[] | null; error?: string }> {
-  const url = `/api/routine?sheet_ID=${ROUTINE_CONFIG.sheet_ID}&sheetName=${encodeURIComponent(sheetName)}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
-  try {
-    const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-    if (!response.ok) {
-      return { rows: null, error: `Server returned HTTP ${response.status}` };
-    }
-    const text = await response.text();
-    const rows = parseGvizPayload(text);
-    if (!rows || rows.length === 0) {
-      return { rows: null, error: 'Empty or invalid Google Sheets response' };
-    }
-    return { rows };
-  } catch (err: any) {
-    return { rows: null, error: err?.message || 'Network error fetching routine' };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 export async function getRoutineForSemester(
   semester: string,
-  options: { forceRefresh?: boolean } = {}
+  _options: { forceRefresh?: boolean } = {}
 ): Promise<Record<string, RoutineItem[]>> {
   const normSem = normalizeSemester(semester) || semester;
-  if (!options.forceRefresh && cachedRoutine[normSem]) {
-    return cachedRoutine[normSem];
-  }
-
-  const cacheKey = `routine_${normSem}`;
-
-  const fetchTask = async (): Promise<{ rows: any[]; fromNetwork: boolean }> => {
-    const net = await fetchSheetData(normSem);
-    if (net.rows && net.rows.length > 0) {
-      await setCacheData(cacheKey, net.rows);
-      setLastRoutineSyncTime(Date.now());
-      return { rows: net.rows, fromNetwork: true };
-    }
-
-    // Offline / network failure fallback — never overwrite cache with empty data
-    const offlineRows = await getCacheData<any[]>(cacheKey);
-    if (offlineRows && offlineRows.length > 0) {
-      return { rows: offlineRows, fromNetwork: false };
-    }
-    return { rows: [], fromNetwork: false };
-  };
-
-  let existingInflight = inflightFetches.get(`${normSem}:${Boolean(options.forceRefresh)}`);
-  if (!existingInflight) {
-    existingInflight = fetchTask().finally(() => {
-      inflightFetches.delete(`${normSem}:${Boolean(options.forceRefresh)}`);
-    });
-    inflightFetches.set(`${normSem}:${Boolean(options.forceRefresh)}`, existingInflight);
-  }
-
-  const { rows } = await existingInflight;
-  if (!rows || rows.length === 0) {
-    return cachedRoutine[normSem] || createEmptyWeek();
-  }
-
-  const parsed = parseRoutineRows(rows, normSem);
-  cachedRoutine[normSem] = parsed.week;
-  cachedSections[normSem] = parsed.sections;
-  return parsed.week;
+  const week = SUMMER_2026_ROUTINE[normSem] || createEmptyWeek();
+  cachedRoutine[normSem] = week;
+  cachedSections[normSem] =
+    SUMMER_2026_ROUTINE_META.sectionsBySemester[normSem] || ROUTINE_CONFIG.sections;
+  return week;
 }
 
 export function getRoutineForDay(
@@ -336,7 +312,7 @@ export interface SyncRoutineResult {
 }
 
 /**
- * Real Google Sheets routine synchronization (replaces simulated 1.5s delay).
+ * Refreshes routine state from the official Summer 2026 CSE routine dataset.
  */
 export async function syncRoutine(targetSemester?: string): Promise<SyncRoutineResult> {
   const sheetsToSync = targetSemester
@@ -347,32 +323,21 @@ export async function syncRoutine(targetSemester?: string): Promise<SyncRoutineR
   const failedSheets: string[] = [];
 
   for (const sheet of sheetsToSync) {
-    const net = await fetchSheetData(sheet);
-    if (net.rows && net.rows.length > 0) {
-      const parsed = parseRoutineRows(net.rows, sheet);
-      cachedRoutine[sheet] = parsed.week;
-      cachedSections[sheet] = parsed.sections;
-      await setCacheData(`routine_${sheet}`, net.rows);
+    const week = SUMMER_2026_ROUTINE[sheet];
+    if (week) {
+      cachedRoutine[sheet] = week;
+      cachedSections[sheet] =
+        SUMMER_2026_ROUTINE_META.sectionsBySemester[sheet] || ROUTINE_CONFIG.sections;
       syncedSheets.push(sheet);
     } else {
       failedSheets.push(sheet);
     }
   }
 
-  if (syncedSheets.length === 0) {
-    return {
-      ok: false,
-      syncedSheets,
-      failedSheets,
-      syncedAt: getLastRoutineSyncTime(),
-      error: 'Could not reach the Google Sheets routine source. Showing saved offline routine.',
-    };
-  }
-
   const now = Date.now();
   setLastRoutineSyncTime(now);
   return {
-    ok: true,
+    ok: syncedSheets.length > 0,
     syncedSheets,
     failedSheets,
     syncedAt: now,

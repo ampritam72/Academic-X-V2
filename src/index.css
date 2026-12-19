@@ -953,3 +953,127 @@ button:active > .clay-icon-well {
     scale: 1 !important;
   }
 }
+
+/* ========================================================================== */
+/* Xyra Writing Studio — TipTap Rich Editor & Inline Highlight Decorations    */
+/* ========================================================================== */
+.xyra-tiptap-editor .ProseMirror {
+  outline: none;
+  min-height: 220px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #0B1228;
+}
+
+.dark .xyra-tiptap-editor .ProseMirror {
+  color: #F1F5F9;
+}
+
+.xyra-tiptap-editor .ProseMirror p {
+  margin: 0 0 0.65rem 0;
+}
+
+.xyra-tiptap-editor .ProseMirror h1 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0.75rem 0 0.45rem;
+}
+
+.xyra-tiptap-editor .ProseMirror h2 {
+  font-size: 1.125rem;
+  font-weight: 800;
+  margin: 0.65rem 0 0.4rem;
+}
+
+.xyra-tiptap-editor .ProseMirror h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0.55rem 0 0.35rem;
+}
+
+.xyra-tiptap-editor .ProseMirror ul {
+  list-style: disc;
+  padding-left: 1.35rem;
+  margin: 0 0 0.65rem;
+}
+
+.xyra-tiptap-editor .ProseMirror ol {
+  list-style: decimal;
+  padding-left: 1.35rem;
+  margin: 0 0 0.65rem;
+}
+
+.xyra-tiptap-editor .ProseMirror blockquote {
+  border-left: 3px solid #1A64F0;
+  padding-left: 0.85rem;
+  margin: 0.65rem 0;
+  color: #475569;
+  font-style: italic;
+}
+
+.dark .xyra-tiptap-editor .ProseMirror blockquote {
+  border-left-color: #38BDF8;
+  color: #CBD5E1;
+}
+
+.xyra-tiptap-editor .ProseMirror a {
+  color: #1A64F0;
+  text-decoration: underline;
+}
+
+.dark .xyra-tiptap-editor .ProseMirror a {
+  color: #60A5FA;
+}
+
+.xyra-tiptap-editor .ProseMirror table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.65rem 0;
+  font-size: 12.5px;
+}
+
+.xyra-tiptap-editor .ProseMirror th,
+.xyra-tiptap-editor .ProseMirror td {
+  border: 1px solid #CBD5E1;
+  padding: 0.4rem 0.55rem;
+  vertical-align: top;
+}
+
+.dark .xyra-tiptap-editor .ProseMirror th,
+.dark .xyra-tiptap-editor .ProseMirror td {
+  border-color: #2A3F6E;
+}
+
+.xyra-tiptap-editor .ProseMirror th {
+  background-color: #EFF5FF;
+  font-weight: 700;
+  text-align: left;
+}
+
+.dark .xyra-tiptap-editor .ProseMirror th {
+  background-color: #102047;
+}
+
+.xyra-tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #94A3B8;
+  pointer-events: none;
+  height: 0;
+}
+
+.xyra-grammar-underline {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+.xyra-grammar-underline-active {
+  box-shadow: 0 0 0 1px rgba(26, 100, 240, 0.28);
+}
+

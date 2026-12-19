@@ -602,22 +602,22 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
       {/* Header */}
-      <header className="px-5 safe-top-header clay-header">
+      <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-full flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-95 transition-transform shrink-0"
+              className="w-10 h-10 bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
               aria-label="Go back"
             >
               <ChevronLeft size={20} />
             </button>
             <div className="min-w-0">
-              <h1 className="text-[20px] font-bold text-[#0F172A] dark:text-white tracking-tight truncate">
+              <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
                 Resource Hub
               </h1>
-              <p className="text-[12px] text-[#1A64F0] dark:text-[#60A5FA] font-medium">
+              <p className="text-[11px] text-blue-100/90 font-medium mt-0.5 truncate">
                 Slides · Question Bank · Saved
               </p>
             </div>
@@ -644,11 +644,11 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                   setIsUploadModalOpen(true);
                 }
               }}
-              className="w-10 h-10 clay-glass-blue text-white rounded-full flex items-center justify-center active:scale-95 transition-transform shrink-0"
+              className="w-10 h-10 bg-white hover:bg-[#EBF3FF] text-[#1A64F0] shadow-sm rounded-[13px] flex items-center justify-center active:scale-90 transition-all shrink-0 cursor-pointer"
               aria-label={activeTab === 'questions' ? 'Add question paper' : 'Upload slide'}
               title={activeTab === 'questions' ? 'Add Question Paper' : 'Upload Slide'}
             >
-              <Plus size={19} />
+              <Plus size={19} strokeWidth={2.5} />
             </button>
           )}
         </div>
@@ -657,7 +657,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
         <div className="space-y-3">
           <div className="relative">
             <Search
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-slate-400 pointer-events-none"
               size={17}
             />
             <input
@@ -669,7 +669,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-[44px] bg-[#F5F8FF] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 focus:border-[#1A64F0] rounded-2xl pl-10 pr-4 text-[13px] font-medium text-[#0F172A] dark:text-white placeholder:text-[#64748B] outline-none transition-colors"
+              className="w-full h-[44px] bg-white dark:bg-[#0B1426] border border-white/30 dark:border-white/15 focus:ring-2 focus:ring-white/60 rounded-2xl pl-10 pr-4 text-[13px] font-medium text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 shadow-sm outline-none transition-all"
             />
           </div>
 
@@ -679,10 +679,10 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                 key={sem}
                 type="button"
                 onClick={() => setSelectedSem(sem)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all shrink-0 ${
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-all shrink-0 cursor-pointer ${
                   selectedSem === sem
-                    ? 'bg-[#1A64F0] text-white shadow-sm'
-                    : 'bg-[#EBF3FF] dark:bg-slate-800 text-[#475569] dark:text-slate-300 border border-[#DCE8FA] dark:border-slate-700'
+                    ? 'bg-white text-[#1A64F0] shadow-sm'
+                    : 'bg-white/15 hover:bg-white/25 text-white border border-white/25'
                 }`}
               >
                 {sem === 'All' ? 'All Sem' : `${sem} Sem`}

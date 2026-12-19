@@ -19,10 +19,23 @@ import { useAuth } from './AuthContext';
 import { notifyNewChatMessage, notifyNewNotice } from '../services/notificationService';
 import { normalizeSection, normalizeSemester } from '../utils/academicUtils';
 
+export interface LatestNoticePreview {
+  id: string;
+  scope: 'Dept' | 'Section';
+  title: string;
+  subtitle?: string;
+  ts: number;
+  dateLabel?: string;
+  authorId: string;
+  isPinned?: boolean;
+  isUnread: boolean;
+}
+
 interface UnreadContextType {
   unreadChatsCount: number;
   unreadNoticesCount: number;
   unreadByChatId: Record<string, boolean>;
+  latestNotices: LatestNoticePreview[];
   markChatRead: (chatId: string) => void;
   markNoticesRead: () => void;
   setActiveChatId: (chatId: string | null) => void;
@@ -33,6 +46,7 @@ const UnreadContext = createContext<UnreadContextType>({
   unreadChatsCount: 0,
   unreadNoticesCount: 0,
   unreadByChatId: {},
+  latestNotices: [],
   markChatRead: () => {},
   markNoticesRead: () => {},
   setActiveChatId: () => {},
@@ -91,8 +105,42 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
   const [chatItems, setChatItems] = useState<
     Array<{ id: string; lastMessageAt: number; lastMessageSenderId: string; name: string; lastMessage: string }>
   >([]);
-  const [globalNoticeTimestamps, setGlobalNoticeTimestamps] = useState<Array<{ id: string; ts: number; authorId: string }>>([]);
-  const [sectionNoticeTimestamps, setSectionNoticeTimestamps] = useState<Array<{ id: string; ts: number; authorId: string }>>([]);
+  const [globalNoticeTimestamps, setGlobalNoticeTimestamps] = useState<
+    Array<{
+      id: string;
+      ts: number;
+      authorId: string;
+      title: string;
+      subtitle?: string;
+      dateLabel?: string;
+      isPinned?: boolean;
+      scope: 'Dept';
+    }>
+  >([]);
+  const [deptNoticeTimestamps, setDeptNoticeTimestamps] = useState<
+    Array<{
+      id: string;
+      ts: number;
+      authorId: string;
+      title: string;
+      subtitle?: string;
+      dateLabel?: string;
+      isPinned?: boolean;
+      scope: 'Dept';
+    }>
+  >([]);
+  const [sectionNoticeTimestamps, setSectionNoticeTimestamps] = useState<
+    Array<{
+      id: string;
+      ts: number;
+      authorId: string;
+      title: string;
+      subtitle?: string;
+      dateLabel?: string;
+      isPinned?: boolean;
+      scope: 'Section';
+    }>
+  >([]);
 
   const activeChatIdRef = useRef<string | null>(null);
   const isOnNoticesRef = useRef<boolean>(false);
@@ -110,6 +158,7 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
       setChatReads({});
       setChatItems([]);
       setGlobalNoticeTimestamps([]);
+      setDeptNoticeTimestamps([]);
       setSectionNoticeTimestamps([]);
       return;
     }
@@ -215,6 +264,7 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
             authorId: String(data.authorId || ''),
             title: String(data.title || 'Department Notice'),
             content: String(data.content || ''),
+            isPinned: Boolean(data.isPinned || data.pinned),
           };
         });
 
@@ -232,13 +282,50 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
 
         list.forEach((item) => seenIds.add(item.id));
         initialLoaded = true;
-        setGlobalNoticeTimestamps(list.map(({ id, ts, authorId }) => ({ id, ts, authorId })));
+        setGlobalNoticeTimestamps(
+          list.map(({ id, ts, authorId, title, content, isPinned }) => ({
+            id: `notice-${id}`,
+            ts,
+            authorId,
+            title,
+            subtitle: content ? content.slice(0, 80) : undefined,
+            isPinned,
+            scope: 'Dept',
+          }))
+        );
       },
       (err) => {
         console.warn('Global notice unread listener fallback:', err);
       }
     );
   }, [user?.id, markNoticesRead]);
+
+  // 2b. Live Department Notices Listener (NoticeBoard Department Tab)
+  useEffect(() => {
+    if (!user?.id) return;
+    const deptQuery = query(collection(db, 'dept_notices'), orderBy('createdAt', 'desc'), limit(10));
+    return onSnapshot(
+      deptQuery,
+      (snapshot) => {
+        const list = snapshot.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: `dept-${d.id}`,
+            ts: toMillis(data.createdAt),
+            authorId: String(data.authorId || ''),
+            title: String(data.title || 'Department Notice'),
+            dateLabel: data.date ? String(data.date) : undefined,
+            isPinned: Boolean(data.isPinned || data.pinned),
+            scope: 'Dept' as const,
+          };
+        });
+        setDeptNoticeTimestamps(list);
+      },
+      (err) => {
+        console.warn('Dept notice preview listener fallback:', err);
+      }
+    );
+  }, [user?.id]);
 
   // 3. Live Section Notices Listener
   useEffect(() => {
@@ -295,7 +382,16 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
 
         list.forEach((item) => seenIds.add(item.id));
         initialLoaded = true;
-        setSectionNoticeTimestamps(list.map(({ id, ts, authorId }) => ({ id, ts, authorId })));
+        setSectionNoticeTimestamps(
+          list.map(({ id, ts, authorId, sender, role, content }) => ({
+            id: `sec-${id}`,
+            ts,
+            authorId,
+            title: content || 'New section announcement',
+            subtitle: sender ? `${role || 'CR'} · ${sender}` : undefined,
+            scope: 'Section',
+          }))
+        );
       },
       (err) => {
         console.warn('Section notice unread listener fallback:', err);
@@ -324,15 +420,52 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
 
   const unreadNoticesCount = useMemo(() => {
     if (!user?.id) return 0;
-    const all = [...globalNoticeTimestamps, ...sectionNoticeTimestamps];
+    const all = [...globalNoticeTimestamps, ...deptNoticeTimestamps, ...sectionNoticeTimestamps];
     return all.filter((n) => n.ts > noticeReadAt && n.authorId !== user.id).length;
-  }, [globalNoticeTimestamps, sectionNoticeTimestamps, noticeReadAt, user?.id]);
+  }, [globalNoticeTimestamps, deptNoticeTimestamps, sectionNoticeTimestamps, noticeReadAt, user?.id]);
+
+  const latestNotices = useMemo<LatestNoticePreview[]>(() => {
+    const merged = [
+      ...globalNoticeTimestamps,
+      ...deptNoticeTimestamps,
+      ...sectionNoticeTimestamps,
+    ].map((n) => ({
+      id: n.id,
+      scope: n.scope,
+      title: n.title,
+      subtitle: n.subtitle,
+      ts: n.ts,
+      dateLabel: n.dateLabel,
+      authorId: n.authorId,
+      isPinned: n.isPinned,
+      isUnread: Boolean(user?.id && n.ts > noticeReadAt && n.authorId !== user.id),
+    }));
+
+    merged.sort((a, b) => {
+      if (Boolean(b.isPinned) !== Boolean(a.isPinned)) {
+        return Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned));
+      }
+      return b.ts - a.ts;
+    });
+
+    const deduped: LatestNoticePreview[] = [];
+    const seenTitle = new Set<string>();
+    for (const item of merged) {
+      const key = `${item.scope}:${item.title.trim().toLowerCase()}`;
+      if (seenTitle.has(key)) continue;
+      seenTitle.add(key);
+      deduped.push(item);
+      if (deduped.length >= 2) break;
+    }
+    return deduped;
+  }, [globalNoticeTimestamps, deptNoticeTimestamps, sectionNoticeTimestamps, noticeReadAt, user?.id]);
 
   const value = useMemo<UnreadContextType>(
     () => ({
       unreadChatsCount,
       unreadNoticesCount,
       unreadByChatId,
+      latestNotices,
       markChatRead,
       markNoticesRead,
       setActiveChatId,
@@ -342,6 +475,7 @@ export function UnreadProvider({ children }: { children: ReactNode }) {
       unreadChatsCount,
       unreadNoticesCount,
       unreadByChatId,
+      latestNotices,
       markChatRead,
       markNoticesRead,
       setActiveChatId,

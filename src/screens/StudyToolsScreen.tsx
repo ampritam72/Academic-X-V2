@@ -19,6 +19,8 @@ import {
   Wallet,
   FileEdit,
   ListTodo,
+  FlaskConical,
+  PenTool,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { DASHBOARD_CARDS } from '../constants';
@@ -45,6 +47,8 @@ const CARD_CATEGORY_MAP: Record<string, Exclude<ToolCategory, 'all'>> = {
   'resume-builder': 'utilities',
   'smart-navigation': 'utilities',
   'spending-tracker': 'utilities',
+  'research-hub': 'ai',
+  'writing-studio': 'ai',
 };
 
 const TOOL_ICON_ACCENTS: Record<string, string> = {
@@ -60,6 +64,8 @@ const TOOL_ICON_ACCENTS: Record<string, string> = {
   'resume-builder': 'bg-[#1A64F0]',
   'smart-navigation': 'bg-[#134AC0]',
   'spending-tracker': 'bg-[#0E3EA8]',
+  'research-hub': 'bg-[#1A64F0]',
+  'writing-studio': 'bg-[#1555D4]',
 };
 
 const EXTRA_AI_CARDS = [
@@ -82,6 +88,26 @@ const EXTRA_AI_CARDS = [
     glow: 'shadow-[#1A64F0]/25',
     badgeBg: 'bg-[#EBF3FF] text-[#1A64F0] dark:text-[#60A5FA]',
     path: '/spending-tracker',
+  },
+  {
+    id: 'research-hub',
+    title: 'Research Hub',
+    description: 'Thesis, Drive & Papers',
+    icon: FlaskConical,
+    color: 'bg-[#1A64F0]',
+    glow: 'shadow-[#1A64F0]/25',
+    badgeBg: 'bg-[#EBF3FF] text-[#1A64F0] dark:text-[#60A5FA]',
+    path: '/research-hub',
+  },
+  {
+    id: 'writing-studio',
+    title: 'Writing Studio',
+    description: 'Paraphrase, Grammar & Docs',
+    icon: PenTool,
+    color: 'bg-[#1555D4]',
+    glow: 'shadow-[#1A64F0]/25',
+    badgeBg: 'bg-[#EBF3FF] text-[#1A64F0] dark:text-[#60A5FA]',
+    path: '/writing-studio',
   },
 ];
 

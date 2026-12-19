@@ -196,22 +196,22 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      <header className="px-5 safe-top-header clay-header flex items-center gap-3.5">
+      <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30 flex items-center gap-3">
         <button
           type="button"
           onClick={() => (activePanel === 'menu' || activePanel === initialPanel ? onBack() : setActivePanel('menu'))}
-          className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform"
+          className="w-10 h-10 bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
           aria-label="Go Back"
         >
           <ChevronLeft size={20} />
         </button>
-        <div>
-          <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+        <div className="min-w-0">
+          <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
             {activePanel === 'menu'
               ? 'System Actions'
               : actions.find((a) => a.id === activePanel)?.name || 'System Actions'}
           </h1>
-          <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">
+          <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
             Core Infrastructure Controls
           </p>
         </div>

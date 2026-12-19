@@ -302,9 +302,11 @@ export function EventScheduleList({
 export function EventColorLegend({
   compact = false,
   onDark = false,
+  categories = ['class', 'exam', 'presentation', 'assignment', 'study'],
 }: {
   compact?: boolean;
   onDark?: boolean;
+  categories?: ReadonlyArray<'class' | 'exam' | 'presentation' | 'assignment' | 'study'>;
 }) {
   return (
     <div
@@ -312,7 +314,7 @@ export function EventColorLegend({
         compact ? 'gap-x-3 gap-y-1.5' : 'gap-x-4 gap-y-2'
       }`}
     >
-      {(['class', 'exam', 'presentation', 'assignment', 'study'] as const).map((cat) => {
+      {categories.map((cat) => {
         const meta = EVENT_CATEGORY_META[cat];
         const dotColor =
           onDark && cat === 'class'

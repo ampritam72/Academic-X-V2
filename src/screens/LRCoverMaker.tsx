@@ -329,22 +329,23 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
       {/* Header */}
-      <header className="px-5 safe-top-header clay-header flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onBack}
-            className="w-10 h-10 rounded-[14px] bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform"
+            aria-label="Go back"
+            className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
           >
             <ChevronLeft size={20} />
           </button>
-          <div>
-            <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">LR Cover & Index</h1>
-            <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">Auto-Filled Print Ready PDF</p>
+          <div className="min-w-0">
+            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">LR Cover & Index</h1>
+            <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">Auto-Filled Print Ready PDF</p>
           </div>
         </div>
         <button
           onClick={() => setShowPreview(!showPreview)}
-          className="px-3.5 py-2 rounded-[12px] bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-transform"
+          className="px-3.5 py-2 rounded-[12px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-xs font-extrabold shadow-sm flex items-center gap-1.5 active:scale-95 transition-all shrink-0 cursor-pointer"
         >
           <Eye size={14} />
           {showPreview ? 'Edit' : 'Preview'}

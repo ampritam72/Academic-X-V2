@@ -1813,6 +1813,107 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(roomId);
     }
 
+    function isValidFacultyDirectoryMember(data) {
+      return data.keys().hasAll(['name', 'designation', 'faculty_type', 'status'])
+        && data.keys().hasOnly([
+          'category', 'faculty_type', 'name', 'designation', 'degree', 'email', 'status',
+          'has_real_photo', 'local_photo_file', 'photo_url', 'profile_url',
+          'publication_section_url', 'google_scholar', 'orcid', 'research_fields',
+          'top_research_fields', 'field_counts', 'field_source', 'publication_count',
+          'publication_types', 'publications', 'updatedBy', 'updatedAt'
+        ])
+        && data.get('category', 'Faculty') == 'Faculty'
+        && data.faculty_type in ['Regular', 'Adjunct']
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 120
+        && data.get('degree', '') is string && data.get('degree', '').size() <= 300
+        && data.get('email', '') is string && data.get('email', '').size() <= 160
+        && data.status in ['Active', 'On Study Leave']
+        && data.get('has_real_photo', false) is bool
+        && data.get('local_photo_file', '') is string && data.get('local_photo_file', '').size() <= 200
+        && isSafeExternalUrl(data.get('photo_url', ''))
+        && isSafeExternalUrl(data.get('profile_url', ''))
+        && isSafeExternalUrl(data.get('publication_section_url', ''))
+        && isSafeExternalUrl(data.get('google_scholar', ''))
+        && isSafeExternalUrl(data.get('orcid', ''))
+        && data.get('research_fields', []) is list && data.get('research_fields', []).size() <= 20
+        && (data.get('research_fields', []).size() == 0 || data.get('research_fields', [])[0] is string)
+        && data.get('top_research_fields', []) is list && data.get('top_research_fields', []).size() <= 6
+        && (data.get('top_research_fields', []).size() == 0 || data.get('top_research_fields', [])[0] is string)
+        && data.get('field_counts', {}) is map
+        && data.get('field_source', 'none') is string && data.get('field_source', 'none').size() <= 40
+        && data.get('publication_count', 0) is int && data.get('publication_count', 0) >= 0 && data.get('publication_count', 0) <= 500
+        && data.get('publication_types', {}) is map
+        && data.get('publications', []) is list && data.get('publications', []).size() <= 250
+        && data.get('updatedBy', '') is string && data.get('updatedBy', '').size() <= 128
+        && data.updatedAt == request.time;
+    }
+
+    match /faculty_directory/{facultyId} {
+      allow get: if isSignedIn() && isValidId(facultyId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(facultyId) && isValidFacultyDirectoryMember(incoming()) && incoming().updatedBy == request.auth.uid;
+      allow delete: if isAdmin() && isValidId(facultyId);
+    }
+
+    function isValidDepartmentOfficer(data) {
+      return data.keys().hasAll(['category', 'name', 'designation'])
+        && data.keys().hasOnly([
+          'category', 'officer_roles', 'name', 'designation', 'degree', 'email', 'emails',
+          'status', 'has_real_photo', 'local_photo_file', 'photo_url', 'profile_url',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.category == 'Officer'
+        && data.get('officer_roles', []) is list && data.get('officer_roles', []).size() <= 5
+        && (data.get('officer_roles', []).size() == 0 || data.get('officer_roles', [])[0] is string)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 120
+        && data.get('degree', '') is string && data.get('degree', '').size() <= 300
+        && data.get('email', '') is string && data.get('email', '').size() <= 160
+        && data.get('emails', []) is list && data.get('emails', []).size() <= 5
+        && (data.get('emails', []).size() == 0 || data.get('emails', [])[0] is string)
+        && data.get('status', 'Active') is string && data.get('status', 'Active').size() <= 40
+        && data.get('has_real_photo', false) is bool
+        && data.get('local_photo_file', '') is string && data.get('local_photo_file', '').size() <= 200
+        && isSafeExternalUrl(data.get('photo_url', ''))
+        && isSafeExternalUrl(data.get('profile_url', ''))
+        && data.get('updatedBy', '') is string && data.get('updatedBy', '').size() <= 128
+        && data.updatedAt == request.time;
+    }
+
+    match /department_officers/{officerId} {
+      allow get: if isSignedIn() && isValidId(officerId);
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(officerId) && isValidDepartmentOfficer(incoming()) && incoming().updatedBy == request.auth.uid;
+      allow delete: if isAdmin() && isValidId(officerId);
+    }
+
+    function isValidOfficialRoutine(data, semesterId) {
+      return data.keys().hasAll(['routineName', 'semester', 'days'])
+        && data.keys().hasOnly(['routineName', 'semester', 'sections', 'days', 'updatedBy', 'updatedAt'])
+        && data.routineName is string && data.routineName.size() >= 1 && data.routineName.size() <= 80
+        && data.semester in ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th']
+        && data.semester == semesterId
+        && data.get('sections', []) is list && data.get('sections', []).size() <= 10
+        && (data.get('sections', []).size() == 0 || data.get('sections', [])[0] is string)
+        && data.days is map
+        && data.days.keys().hasOnly(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])
+        && data.days.get('Sunday', []) is list && data.days.get('Sunday', []).size() <= 60
+        && data.days.get('Monday', []) is list && data.days.get('Monday', []).size() <= 60
+        && data.days.get('Tuesday', []) is list && data.days.get('Tuesday', []).size() <= 60
+        && data.days.get('Wednesday', []) is list && data.days.get('Wednesday', []).size() <= 60
+        && data.days.get('Thursday', []) is list && data.days.get('Thursday', []).size() <= 60
+        && data.get('updatedBy', '') is string && data.get('updatedBy', '').size() <= 128
+        && data.updatedAt == request.time;
+    }
+
+    match /official_routines/{semester} {
+      allow get: if isSignedIn() && semester in ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && semester in ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'] && isValidOfficialRoutine(incoming(), semester) && incoming().updatedBy == request.auth.uid;
+      allow delete: if isAdmin() && semester in ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+    }
+
     function isValidAppBanner(data) {
       return data.keys().hasAll(['placement', 'active'])
         && data.keys().hasOnly([

@@ -353,22 +353,22 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
       {/* Header */}
-      <header className="px-5 safe-top-header clay-header flex items-center justify-between">
+      <header className="px-5 safe-top-header ax-brand-header text-white flex items-center justify-between gap-2 sticky top-0 z-30">
         <button
           type="button"
           onClick={onBack}
-          className="w-10 h-10 flex items-center justify-center bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-full text-[#1A64F0] dark:text-[#60A5FA] active:scale-95 transition-transform"
+          className="w-10 h-10 flex items-center justify-center bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] text-white active:scale-95 transition-all cursor-pointer shrink-0"
           aria-label="Go back"
         >
           <ChevronLeft size={20} />
         </button>
-        <h1 className="text-[20px] font-bold text-[#0F172A] dark:text-white tracking-tight">
+        <h1 className="text-[18px] font-extrabold text-white tracking-tight truncate">
           CGPA Calculator
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <SaveToDriveButton
             compact
-            className="!w-10 !h-10 !rounded-full"
+            className="!w-10 !h-10 !rounded-[13px] !bg-white/15 hover:!bg-white/25 !border-white/25 !text-white !shadow-none"
             getPayload={() => {
               const pdf = buildTranscriptPdfDoc();
               if (!pdf) return null;
@@ -383,7 +383,7 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
           <button
             type="button"
             onClick={handleDownloadTranscript}
-            className="w-10 h-10 flex items-center justify-center bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] rounded-full active:scale-95 transition-transform"
+            className="w-10 h-10 flex items-center justify-center bg-white hover:bg-[#EBF3FF] text-[#1A64F0] rounded-[13px] shadow-sm active:scale-95 transition-all cursor-pointer"
             title="Download Grade Summary PDF"
           >
             <Download size={18} />
@@ -394,18 +394,18 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
       <div className="p-5 space-y-5">
         {/* Main Result Hero Card */}
         <TiltCard maxTilt={4}>
-          <div className="aurora-hero rounded-[22px] p-6 border border-[#D4E4FC] dark:border-blue-500/30 shadow-[0_10px_28px_rgba(26,100,240,0.12)]">
-            <div className="flex items-center justify-between gap-4">
+          <div className="aurora-hero rounded-[22px] p-6 border border-[#22D3EE]/30 shadow-[0_14px_30px_-8px_rgba(26,100,240,0.38)] text-white">
+            <div className="relative z-10 flex items-center justify-between gap-4">
               <div>
-                <p className="text-[12px] font-semibold text-[#1A64F0] dark:text-[#60A5FA] mb-1">
+                <p className="text-[12px] font-semibold text-[#A5F3FC] mb-1">
                   Credit-Weighted CGPA
                 </p>
-                <h2 className="text-[40px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-none font-mono tabular-nums mb-3">
+                <h2 className="text-[40px] font-extrabold text-white tracking-tight leading-none font-mono tabular-nums mb-3">
                   <AnimatedCounter value={cgpaNum} decimals={2} />
                 </h2>
-                <div className="inline-flex items-center gap-1.5 bg-white/80 dark:bg-[#111B33]/70 border border-[#DCE8FA] dark:border-slate-700 px-3 py-1 rounded-full">
-                  <Award size={14} className="text-[#F59E0B]" />
-                  <span className="text-[11px] font-bold text-[#0F172A] dark:text-slate-200">
+                <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full">
+                  <Award size={14} className="text-amber-300" />
+                  <span className="text-[11px] font-bold text-white">
                     {summary.totalCredits === 0
                       ? 'Add Courses Below'
                       : cgpaNum >= 3.75
@@ -421,27 +421,27 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
                 progress={(Math.min(cgpaNum, 4) / 4) * 100}
                 size={90}
                 strokeWidth={8}
-                fromColor="#2B7BFF"
-                toColor="#1A64F0"
-                trackClassName="text-white/70 dark:text-white/15"
+                fromColor="#22D3EE"
+                toColor="#60A5FA"
+                trackClassName="text-white/20"
               >
-                <TrendingUp className="text-[#1A64F0] dark:text-[#60A5FA]" size={22} />
+                <TrendingUp className="text-[#A5F3FC]" size={22} />
               </RadialGauge>
             </div>
 
-            <div className="mt-5 pt-4 border-t border-[#D4E4FC]/70 dark:border-white/10 flex items-center justify-between">
+            <div className="relative z-10 mt-5 pt-4 border-t border-white/15 flex items-center justify-between">
               <div>
-                <p className="text-[#475569] dark:text-slate-400 text-[11px] font-medium">
+                <p className="text-blue-100/85 text-[11px] font-medium">
                   Counted Credits
                 </p>
-                <p className="text-[18px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums">
+                <p className="text-[18px] font-extrabold text-white font-mono tabular-nums">
                   {summary.totalCredits.toFixed(1)}
                 </p>
               </div>
               <TapRippleButton
                 onClick={handleSaveToProfile}
                 disabled={isSaving}
-                className="min-h-[42px] px-4 py-2 rounded-full gradient-btn text-[12px] flex items-center gap-1.5"
+                className="min-h-[42px] px-4 py-2 rounded-full bg-white hover:bg-[#EBF3FF] text-[#1A64F0] font-extrabold shadow-sm text-[12px] flex items-center gap-1.5"
               >
                 <Save size={14} />
                 {isSaving ? 'Syncing...' : 'Sync to Profile'}

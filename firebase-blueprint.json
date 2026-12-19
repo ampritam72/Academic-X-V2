@@ -688,6 +688,73 @@
       },
       "required": ["name", "room", "type"]
     },
+    "FacultyDirectoryMember": {
+      "title": "Official VU CSE Faculty Profile",
+      "description": "Shared read-only (Admin-writable) faculty profile from VU CSE directory JSON including publications and academic links",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["Faculty"] },
+        "faculty_type": { "type": "string", "enum": ["Regular", "Adjunct"] },
+        "name": { "type": "string", "maxLength": 120 },
+        "designation": { "type": "string", "maxLength": 120 },
+        "degree": { "type": "string", "maxLength": 300 },
+        "email": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["Active", "On Study Leave"] },
+        "has_real_photo": { "type": "boolean" },
+        "local_photo_file": { "type": "string", "maxLength": 200 },
+        "photo_url": { "type": "string", "maxLength": 1000 },
+        "profile_url": { "type": "string", "maxLength": 1000 },
+        "publication_section_url": { "type": "string", "maxLength": 1000 },
+        "google_scholar": { "type": "string", "maxLength": 1000 },
+        "orcid": { "type": "string", "maxLength": 1000 },
+        "research_fields": { "type": "array" },
+        "top_research_fields": { "type": "array" },
+        "field_counts": { "type": "object" },
+        "field_source": { "type": "string", "maxLength": 40 },
+        "publication_count": { "type": "integer" },
+        "publication_types": { "type": "object" },
+        "publications": { "type": "array" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "designation", "faculty_type", "status"]
+    },
+    "DepartmentOfficer": {
+      "title": "Official VU CSE Department Officer",
+      "description": "Shared program officer or lab officer record",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["Officer"] },
+        "officer_roles": { "type": "array" },
+        "name": { "type": "string", "maxLength": 120 },
+        "designation": { "type": "string", "maxLength": 120 },
+        "degree": { "type": "string", "maxLength": 300 },
+        "email": { "type": "string", "maxLength": 160 },
+        "emails": { "type": "array" },
+        "status": { "type": "string", "maxLength": 40 },
+        "has_real_photo": { "type": "boolean" },
+        "local_photo_file": { "type": "string", "maxLength": 200 },
+        "photo_url": { "type": "string", "maxLength": 1000 },
+        "profile_url": { "type": "string", "maxLength": 1000 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "designation", "category"]
+    },
+    "OfficialRoutine": {
+      "title": "Official Semester Class Routine",
+      "description": "Shared Summer 2026 class schedule document per semester (1st–8th)",
+      "type": "object",
+      "properties": {
+        "routineName": { "type": "string", "maxLength": 80 },
+        "semester": { "type": "string", "enum": ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"] },
+        "sections": { "type": "array" },
+        "days": { "type": "object" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["routineName", "semester", "days"]
+    },
     "AppBanner": {
       "title": "Dynamic App Banner",
       "description": "Admin-managed Home carousel slide or feature page visual banner override",
@@ -1032,6 +1099,18 @@
     "/campus_rooms/{roomId}": {
       "schema": "CampusRoom",
       "description": "Admin-managed campus labs and rooms locator"
+    },
+    "/faculty_directory/{facultyId}": {
+      "schema": "FacultyDirectoryMember",
+      "description": "Shared official VU CSE faculty profiles (71 members) with publications and research links"
+    },
+    "/department_officers/{officerId}": {
+      "schema": "DepartmentOfficer",
+      "description": "Shared official VU CSE Program & Lab Officers directory (9 members)"
+    },
+    "/official_routines/{semester}": {
+      "schema": "OfficialRoutine",
+      "description": "Shared official Summer 2026 class routine documents keyed by semester (1st–8th)"
     },
     "/app_banners/{bannerId}": {
       "schema": "AppBanner",

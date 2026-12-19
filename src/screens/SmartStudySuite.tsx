@@ -58,21 +58,22 @@ export function SmartStudySuite({ onBack }: SmartStudySuiteProps) {
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="flex-1 flex flex-col"
           >
-            <header className="px-5 safe-top-header clay-header flex items-center gap-3.5">
+            <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30 flex items-center gap-3">
               <button
                 onClick={() => setActiveFeature(null)}
-                className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform"
+                aria-label="Go back"
+                className="w-10 h-10 bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
               >
                 <ChevronLeft size={20} />
               </button>
-              <div>
-                <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+              <div className="min-w-0">
+                <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
                   {activeFeature === 'notes' && 'PDF to Smart Notes'}
                   {activeFeature === 'planner' && 'AI Study Planner'}
                   {activeFeature === 'viva' && 'Interactive Mock Viva'}
                   {activeFeature === 'quiz' && 'AI MCQ Quiz Engine'}
                 </h1>
-                <p className="text-[11px] text-[#1A64F0] dark:text-[#60A5FA] font-semibold">
+                <p className="text-[11px] text-blue-100/90 font-medium mt-0.5 truncate">
                   {activeFeature === 'notes' && 'Intelligent summarization'}
                   {activeFeature === 'planner' && 'Custom schedule generator'}
                   {activeFeature === 'viva' && 'Answer grading & feedback'}
@@ -97,24 +98,25 @@ export function SmartStudySuite({ onBack }: SmartStudySuiteProps) {
 function SuiteHome({ onBack, onSelect }: { onBack: () => void; onSelect: (f: SuiteFeature) => void }) {
   return (
     <div className="flex-1 safe-bottom-scroll flex flex-col">
-      <header className="px-5 safe-top-header clay-header flex items-center gap-3.5">
+      <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30 flex items-center gap-3">
         <button
           onClick={onBack}
-          className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform"
+          aria-label="Go back"
+          className="w-10 h-10 bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
         >
           <ChevronLeft size={20} />
         </button>
         <div className="flex items-center justify-between flex-1 min-w-0 gap-2">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 clay-glass-blue rounded-[12px] flex items-center justify-center text-white shrink-0">
+            <div className="w-10 h-10 bg-white/15 border border-white/25 rounded-[13px] flex items-center justify-center text-white shrink-0">
               <BookOpen size={19} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate">Smart Study Suite</h1>
-              <p className="text-[11px] text-[#1A64F0] dark:text-[#60A5FA] font-semibold truncate">4 Tools · Powered by Xyra AI</p>
+              <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">Smart Study Suite</h1>
+              <p className="text-[11px] text-blue-100/90 font-medium mt-0.5 truncate">4 Tools · Powered by Xyra AI</p>
             </div>
           </div>
-          <div className="w-9 h-9 rounded-xl overflow-hidden border border-indigo-400/35 shadow-xs shrink-0" title="Powered by Xyra AI">
+          <div className="w-9 h-9 rounded-xl overflow-hidden border border-white/30 shadow-xs shrink-0" title="Powered by Xyra AI">
             <img
               src="/assets/images/xyra-ai-logo.png"
               alt="Xyra AI"
@@ -826,21 +828,21 @@ Return ONLY valid JSON array of 5 objects with exact keys:
       ) : (
         <div className="space-y-4">
           {answeredCount === questions.length && (
-            <div className="aurora-hero p-5 rounded-[18px] text-[#0F172A] dark:text-white flex items-center justify-between shadow-[0_6px_20px_rgba(26,100,240,0.12)] border border-[#DCE8FA] dark:border-slate-700">
+            <div className="aurora-hero p-5 rounded-[18px] text-white flex items-center justify-between shadow-[0_14px_30px_-8px_rgba(26,100,240,0.38)] border border-[#22D3EE]/30">
               <div className="flex items-center gap-3.5 relative z-10">
                 <RadialGauge
                   progress={Math.round((correctCount / Math.max(1, questions.length)) * 100)}
                   size={56}
                   strokeWidth={6}
-                  trackClassName="text-[#1A64F0]/15 dark:text-white/15"
+                  trackClassName="text-white/20"
                 >
-                  <Award size={20} style={{ color: 'var(--accent-primary)' }} />
+                  <Award size={20} style={{ color: '#A5F3FC' }} />
                 </RadialGauge>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#A5F3FC]">
                     Quiz Completed
                   </p>
-                  <h4 className="text-xl font-extrabold">
+                  <h4 className="text-xl font-extrabold text-white">
                     Score: <AnimatedCounter value={correctCount} /> / {questions.length}
                   </h4>
                 </div>
@@ -850,7 +852,7 @@ Return ONLY valid JSON array of 5 objects with exact keys:
                   setQuestions([]);
                   setSelectedAnswers({});
                 }}
-                className="relative z-10 min-h-[38px] px-3.5 py-2 rounded-[12px] bg-white/85 dark:bg-slate-800/80 border border-[#DCE8FA] dark:border-slate-700 text-[11px] font-bold text-[#1A64F0] dark:text-white flex items-center gap-1"
+                className="relative z-10 min-h-[38px] px-3.5 py-2 rounded-[12px] bg-white hover:bg-[#EBF3FF] text-[11px] font-extrabold text-[#1A64F0] shadow-sm flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw size={13} /> New Quiz
               </TapRippleButton>

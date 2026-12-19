@@ -262,35 +262,33 @@ export function EventFormModal({
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="w-full max-w-[440px] h-[100dvh] flex flex-col bg-[#F5F8FF] dark:bg-[#070D1F]"
           >
-            {/* Header matching Reference Screen 4 */}
-            <header className="px-5 safe-top-header clay-header flex items-center justify-between gap-3 shrink-0">
+            {/* Header matching Academic X Brand Header */}
+            <header className="px-5 safe-top-header ax-brand-header text-white flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={isSubmitting}
                   aria-label="Go Back"
-                  className="w-10 h-10 rounded-full bg-[#EBF3FF] dark:bg-[#13203E] border border-[#D4E4FC] dark:border-[#243963] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center active:scale-90 transition-transform shrink-0"
+                  className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center active:scale-90 transition-all shrink-0 cursor-pointer"
                 >
                   <ArrowLeft size={19} strokeWidth={2.3} />
                 </button>
                 <div className="min-w-0">
                   <h1
                     id="event-form-title"
-                    className="text-[18px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate"
+                    className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate"
                   >
                     {isEditing ? meta.formTitleEdit : meta.formTitleAdd}
                   </h1>
-                  <p className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 truncate">
+                  <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
                     {formatReadableDate(date)}
                   </p>
                 </div>
               </div>
 
               {/* Category Semantic Icon Badge on Top-Right */}
-              <div
-                className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ring-4 ${meta.softBgClass} ${meta.ringClass}`}
-              >
+              <div className="w-10 h-10 rounded-[13px] bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0">
                 <EventCategoryIcon type={activeType} size={20} strokeWidth={2.2} />
               </div>
             </header>

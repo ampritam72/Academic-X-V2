@@ -12,6 +12,7 @@ import {
   Plus,
   Calendar as CalendarIcon,
   CloudOff,
+  Clock,
 } from 'lucide-react';
 import { useAcademicCalendar } from '../../context/CalendarContext';
 import {
@@ -22,10 +23,10 @@ import {
 } from '../../utils/calendarDateUtils';
 import {
   EVENT_CATEGORY_META,
-  EVENT_CATEGORY_ORDER,
   type CalendarEventType,
   type UnifiedCalendarEvent,
 } from '../../types/calendar';
+import { EventCategoryIcon } from './EventCategoryIcon';
 import { EventColorLegend, EventScheduleList } from './EventScheduleList';
 import { TapRippleButton } from '../InteractivePrimitives';
 import { SkeletonBone } from '../SkeletonLoaders';
@@ -33,6 +34,13 @@ import { SkeletonBone } from '../SkeletonLoaders';
 interface DashboardCalendarSectionProps {
   onOpenFullCalendar: () => void;
 }
+
+const DASHBOARD_CALENDAR_CATEGORIES: CalendarEventType[] = [
+  'exam',
+  'presentation',
+  'assignment',
+  'study',
+];
 
 const WEEK_SLIDE_VARIANTS = {
   enter: (dir: number) => ({
@@ -48,6 +56,12 @@ const WEEK_SLIDE_VARIANTS = {
     opacity: 0,
   }),
 };
+
+function formatDaysAheadLabel(daysAhead: number): string {
+  if (daysAhead <= 0) return 'Today';
+  if (daysAhead === 1) return 'Tomorrow';
+  return `In ${daysAhead} days`;
+}
 
 export function DashboardCalendarSection({
   onOpenFullCalendar,
@@ -74,18 +88,37 @@ export function DashboardCalendarSection({
     [selectedDate, todayStr]
   );
 
+  // Exclude regular 'class' events from Dashboard Academic Calendar
   const weekEventsByDate = useMemo(() => {
     const map = new Map<string, UnifiedCalendarEvent[]>();
     for (const cell of weekCells) {
-      map.set(cell.dateStr, getEventsForDate(cell.dateStr, 'all'));
+      map.set(
+        cell.dateStr,
+        getEventsForDate(cell.dateStr, 'all').filter((ev) => ev.type !== 'class')
+      );
     }
     return map;
   }, [weekCells, getEventsForDate]);
 
   const selectedDayEvents = useMemo(
-    () => getEventsForDate(selectedDate, 'all'),
+    () => getEventsForDate(selectedDate, 'all').filter((ev) => ev.type !== 'class'),
     [getEventsForDate, selectedDate]
   );
+
+  // Nearest 1–2 upcoming non-class events over the next 7 days
+  const upcomingSevenDayEvents = useMemo(() => {
+    const items: Array<{ event: UnifiedCalendarEvent; daysAhead: number }> = [];
+    for (let i = 0; i <= 7; i++) {
+      const targetDate = addDays(todayStr, i);
+      const dayEvents = getEventsForDate(targetDate, 'all').filter(
+        (ev) => ev.type !== 'class' && !ev.completed
+      );
+      for (const ev of dayEvents) {
+        items.push({ event: ev, daysAhead: i });
+      }
+    }
+    return items.slice(0, 2);
+  }, [getEventsForDate, todayStr]);
 
   const weekKey = weekCells[0]?.dateStr || selectedDate;
 
@@ -255,7 +288,7 @@ export function DashboardCalendarSection({
                   const dayEvents = weekEventsByDate.get(cell.dateStr) || [];
 
                   const distinctTypes: CalendarEventType[] = [];
-                  for (const cat of EVENT_CATEGORY_ORDER) {
+                  for (const cat of DASHBOARD_CALENDAR_CATEGORIES) {
                     if (dayEvents.some((ev) => ev.type === cat)) {
                       distinctTypes.push(cat);
                     }
@@ -356,13 +389,83 @@ export function DashboardCalendarSection({
           </div>
         )}
 
-        {/* Compact Event Color Legend Footer */}
+        {/* Compact Event Color Legend Footer (Class excluded on Dashboard) */}
         <div className="relative z-10 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2">
-          <EventColorLegend compact onDark />
+          <EventColorLegend compact onDark categories={DASHBOARD_CALENDAR_CATEGORIES} />
         </div>
       </div>
 
-      {/* Selected-Date Schedule */}
+      {/* Next 7 Days Countdown Strip (1–2 nearest CT / Exam / Presentation / Assignment / Study events) */}
+      {upcomingSevenDayEvents.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-0.5">
+            <h3 className="text-[12.5px] font-extrabold text-[#0F172A] dark:text-white tracking-tight inline-flex items-center gap-1.5">
+              <Clock size={13} className="text-[#1A64F0] dark:text-[#60A5FA]" />
+              <span>Next 7 Days</span>
+            </h3>
+            <span className="text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400">
+              Upcoming deadlines
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            {upcomingSevenDayEvents.map(({ event, daysAhead }) => {
+              const meta = EVENT_CATEGORY_META[event.type];
+              const isUrgent = daysAhead <= 1;
+              const countdownText = formatDaysAheadLabel(daysAhead);
+              return (
+                <motion.button
+                  key={`upcoming-${event.id}`}
+                  type="button"
+                  whileHover={prefersReduced ? undefined : { y: -1.5, scale: 1.006 }}
+                  whileTap={prefersReduced ? undefined : { scale: 0.98 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+                  onClick={() => openEventDetail(event)}
+                  className="relative w-full ax-card clay-hover rounded-[16px] p-3 pl-4 flex items-center gap-3 text-left overflow-hidden cursor-pointer group"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 top-2 bottom-2 w-[3.5px] rounded-r-full ${meta.leftBarClass}`}
+                  />
+                  <div
+                    className={`w-9 h-9 rounded-[11px] flex items-center justify-center shrink-0 ${meta.softBgClass}`}
+                  >
+                    <EventCategoryIcon type={event.type} size={16} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border shrink-0 ${meta.badgeClass}`}
+                      >
+                        {event.examSubtype || meta.shortLabel}
+                      </span>
+                      {event.course && (
+                        <span className="text-[10.5px] font-bold text-[#64748B] dark:text-slate-400 truncate">
+                          {event.course}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[13px] font-extrabold text-[#0F172A] dark:text-white truncate mt-0.5">
+                      {event.title}
+                    </p>
+                  </div>
+                  <span
+                    className={`px-2 py-1 rounded-[9px] text-[10.5px] font-extrabold font-mono tabular-nums whitespace-nowrap shrink-0 border ${
+                      isUrgent
+                        ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
+                        : 'bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#93C5FD] border-[#D4E4FC] dark:border-[#3B82F6]/35'
+                    }`}
+                  >
+                    {countdownText}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Selected-Date Schedule (Non-class items only) */}
       <EventScheduleList
         dateStr={selectedDate}
         todayStr={todayStr}
@@ -370,6 +473,7 @@ export function DashboardCalendarSection({
         onSelectEvent={openEventDetail}
         onAddEvent={(d) => openAddEventFlow(d)}
         onToggleComplete={toggleEventCompletion}
+        emptySubtitle="No CTs, exams, presentations, assignments, or study tasks on this date."
       />
     </section>
   );

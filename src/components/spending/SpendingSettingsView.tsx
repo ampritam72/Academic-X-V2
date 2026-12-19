@@ -129,20 +129,20 @@ export function SpendingSettingsView({ onOpenReport, onBack }: SpendingSettingsV
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll">
       {/* Header */}
-      <header className="sticky top-0 z-20 px-4 safe-top-header pb-3 clay-header flex items-center gap-2.5">
+      <header className="sticky top-0 z-30 px-4 safe-top-header pb-3 ax-brand-header text-white flex items-center gap-2.5">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to Spending Tracker"
-          className="w-9 h-9 rounded-xl bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-center text-[#0F172A] dark:text-white cursor-pointer shrink-0"
+          className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer shrink-0"
         >
           <ChevronLeft size={19} />
         </button>
         <div className="min-w-0">
-          <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate">
+          <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
             Budget &amp; Settings
           </h1>
-          <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400">
+          <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
             Configure limits, alerts, and preferences
           </p>
         </div>

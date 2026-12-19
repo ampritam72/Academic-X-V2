@@ -143,25 +143,25 @@ export function RecentActivities({ onBack }: RecentActivitiesProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent flex flex-col transition-colors safe-bottom-scroll">
-      <header className="px-5 safe-top-header clay-header flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5 min-w-0">
+      <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => (selectedNote ? setSelectedNote(null) : onBack())}
-            className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform shrink-0"
+            className="w-10 h-10 bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
             aria-label="Go back"
           >
             <ChevronLeft size={20} />
           </button>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 clay-glass-blue rounded-[12px] flex items-center justify-center text-white shrink-0">
+            <div className="w-10 h-10 bg-white/15 border border-white/25 rounded-[13px] flex items-center justify-center text-white shrink-0">
               {selectedNote ? <BookOpen size={19} /> : <History size={19} />}
             </div>
             <div className="min-w-0">
-              <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate">
+              <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
                 {selectedNote ? 'Study Note Reader' : 'Study Vault & Activities'}
               </h1>
-              <p className="text-[11px] text-[#1A64F0] dark:text-[#60A5FA] font-semibold truncate">
+              <p className="text-[11px] text-blue-100/90 font-medium mt-0.5 truncate">
                 {selectedNote ? `${selectedNote.label} · ${selectedNote.time}` : 'Recent academic & AI records'}
               </p>
             </div>
@@ -173,13 +173,14 @@ export function RecentActivities({ onBack }: RecentActivitiesProps) {
             <button
               type="button"
               onClick={() => handleCopyNote(selectedNote)}
-              className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA]"
+              className="w-9 h-9 rounded-[11px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-95 transition-all cursor-pointer"
               title="Copy Note"
             >
-              {copied ? <Check size={15} className="text-emerald-500" /> : <Copy size={15} />}
+              {copied ? <Check size={15} className="text-emerald-300" /> : <Copy size={15} />}
             </button>
             <SaveToDriveButton
               compact
+              className="!bg-white/15 hover:!bg-white/25 !border-white/25 !text-white !shadow-none"
               getPayload={() => ({
                 subfolder: 'Study Notes',
                 fileName: `${selectedNote.detail.replace(/[^a-z0-9]+/gi, '_').slice(0, 36) || 'Study_Note'}.pdf`,
@@ -194,7 +195,7 @@ export function RecentActivities({ onBack }: RecentActivitiesProps) {
             <button
               type="button"
               onClick={() => handleExportPdf(selectedNote)}
-              className="w-9 h-9 rounded-[11px] clay-glass-blue text-white flex items-center justify-center"
+              className="w-9 h-9 rounded-[11px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] shadow-sm flex items-center justify-center active:scale-95 transition-all cursor-pointer"
               title="Download PDF"
             >
               <Download size={15} />

@@ -195,21 +195,21 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      <header className="px-5 safe-top-header clay-header flex items-center justify-between gap-3">
+      <header className="px-5 safe-top-header ax-brand-header text-white flex items-center justify-between gap-3 sticky top-0 z-30">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="w-10 h-10 rounded-full bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-95 transition-transform shrink-0"
+            className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-95 transition-all shrink-0 cursor-pointer"
             aria-label="Go back"
           >
             <ChevronLeft size={20} />
           </button>
           <div className="min-w-0">
-            <h1 className="text-[20px] font-bold text-[#0F172A] dark:text-white tracking-tight truncate">
+            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
               Attendance Tracker
             </h1>
-            <p className="text-[12px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">
+            <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
               75% Collegiate Threshold Guard
             </p>
           </div>
@@ -217,38 +217,38 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
         <button
           type="button"
           onClick={() => setShowAdd(!showAdd)}
-          className="w-10 h-10 rounded-full clay-glass-blue text-white flex items-center justify-center active:scale-95 transition-transform shrink-0"
+          className="w-10 h-10 rounded-[13px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] shadow-sm flex items-center justify-center active:scale-95 transition-all shrink-0 cursor-pointer"
           aria-label="Add course"
         >
-          <Plus size={19} />
+          <Plus size={19} strokeWidth={2.5} />
         </button>
       </header>
 
       <div className="p-5 space-y-5">
         {/* Overall Attendance Summary Hero Card */}
         <TiltCard maxTilt={4}>
-          <div className="aurora-hero rounded-[22px] p-5 border border-[#D4E4FC] dark:border-blue-400/25 shadow-[0_14px_30px_-8px_rgba(26,100,240,0.16)] flex items-center justify-between gap-4">
+          <div className="aurora-hero rounded-[22px] p-5 border border-[#22D3EE]/30 shadow-[0_14px_30px_-8px_rgba(26,100,240,0.38)] flex items-center justify-between gap-4 text-white">
             <div className="space-y-1.5 relative z-10">
-              <span className="text-[12px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">
+              <span className="text-[12px] font-semibold text-[#A5F3FC]">
                 Overall Standing
               </span>
-              <h2 className="text-[36px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-none font-mono tabular-nums">
+              <h2 className="text-[36px] font-extrabold text-white tracking-tight leading-none font-mono tabular-nums">
                 {totalClasses > 0 ? <AnimatedCounter value={overallPercent} suffix="%" /> : '0%'}
               </h2>
-              <p className="text-[12px] text-[#475569] dark:text-slate-300 font-medium tabular-nums">
+              <p className="text-[12px] text-blue-100/90 font-medium tabular-nums">
                 {totalAttended} of {totalClasses} classes attended
               </p>
               <div className="pt-1 flex items-center gap-1.5 text-[12px] font-bold">
                 {totalClasses === 0 ? (
-                  <span className="text-[#1A64F0] dark:text-[#60A5FA]">
-                    Add courses & mark attendance to track
+                  <span className="text-[#A5F3FC]">
+                    Add courses &amp; mark attendance to track
                   </span>
                 ) : overallPercent >= 75 ? (
-                  <span className="text-[#10B981] flex items-center gap-1.5">
+                  <span className="text-emerald-300 flex items-center gap-1.5">
                     <ShieldCheck size={15} /> Eligible for Final Exam
                   </span>
                 ) : (
-                  <span className="text-[#EF4444] dark:text-amber-400 flex items-center gap-1.5">
+                  <span className="text-amber-300 flex items-center gap-1.5">
                     <AlertTriangle size={15} /> Below 75% Requirement
                   </span>
                 )}
@@ -259,9 +259,9 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
               progress={totalClasses > 0 ? overallPercent : 0}
               size={88}
               strokeWidth={8}
-              trackClassName="text-white/70 dark:text-white/15"
-              fromColor={totalClasses === 0 || overallPercent >= 75 ? '#10B981' : '#F59E0B'}
-              toColor={totalClasses === 0 || overallPercent >= 75 ? '#1A64F0' : '#EF4444'}
+              trackClassName="text-white/20"
+              fromColor={totalClasses === 0 || overallPercent >= 75 ? '#34D399' : '#FBBF24'}
+              toColor={totalClasses === 0 || overallPercent >= 75 ? '#22D3EE' : '#F87171'}
               className="relative z-10 shrink-0"
             >
               <CalendarCheck

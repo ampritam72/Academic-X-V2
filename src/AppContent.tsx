@@ -67,15 +67,18 @@ const StudentsCorner = lazyWithRetry(() => import('./screens/StudentsCorner').th
 const JobCorner = lazyWithRetry(() => import('./screens/JobCorner').then((m) => ({ default: m.JobCorner })));
 const NotepadScreen = lazyWithRetry(() => import('./screens/NotepadScreen').then((m) => ({ default: m.NotepadScreen })));
 const TaskPlannerScreen = lazyWithRetry(() => import('./screens/TaskPlannerScreen').then((m) => ({ default: m.TaskPlannerScreen })));
+const ResearchHub = lazyWithRetry(() => import('./screens/ResearchHub').then((m) => ({ default: m.ResearchHub })));
+const WritingStudio = lazyWithRetry(() => import('./screens/WritingStudio').then((m) => ({ default: m.WritingStudio })));
+const TeacherProfileScreen = lazyWithRetry(() => import('./screens/TeacherProfileScreen').then((m) => ({ default: m.TeacherProfileScreen })));
 
 function ScreenLoadingFallback() {
   return (
     <div className="min-h-[100dvh] safe-bottom-scroll" aria-busy="true" aria-label="Loading module">
-      <div className="px-5 safe-top-header clay-header flex items-center gap-3">
-        <SkeletonBone className="w-10 h-10 rounded-full shrink-0" />
+      <div className="px-5 safe-top-header ax-brand-header text-white flex items-center gap-3">
+        <div className="w-10 h-10 rounded-[13px] bg-white/20 animate-pulse shrink-0" />
         <div className="flex-1 space-y-1.5">
-          <SkeletonBone className="h-4 w-36 rounded-md" />
-          <SkeletonBone className="h-3 w-24 rounded-md" />
+          <div className="h-4 w-36 rounded-md bg-white/25 animate-pulse" />
+          <div className="h-3 w-24 rounded-md bg-white/15 animate-pulse" />
         </div>
       </div>
       <div className="px-5 pt-5 space-y-3.5">
@@ -121,6 +124,9 @@ const VALID_SUBPAGES = new Set([
   '/job-corner',
   '/notepad',
   '/task-planner',
+  '/research-hub',
+  '/writing-studio',
+  '/teacher-profile',
 ]);
 
 export default function AppContent() {
@@ -132,6 +138,9 @@ export default function AppContent() {
   const [currentSubPage, setCurrentSubPage] = useState<string | null>(null);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [aiLaunchAction, setAiLaunchAction] = useState<AiModalLaunchAction | null>(null);
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null);
+  const [teacherProfileReturnTo, setTeacherProfileReturnTo] = useState<string | null>(null);
+  const [directoryInitialTab, setDirectoryInitialTab] = useState<'faculty' | 'free' | 'officers' | 'labs'>('faculty');
   const prevTabRef = useRef('home');
   const subPageScrollRef = useRef<HTMLDivElement>(null);
 
@@ -164,6 +173,10 @@ export default function AppContent() {
     const handlePopState = (e: PopStateEvent) => {
       if (e.state && typeof e.state === 'object') {
         setActiveTab(VALID_TABS.has(e.state.tab) ? e.state.tab : 'home');
+        if (typeof e.state.teacherId === 'string') setSelectedTeacherId(e.state.teacherId);
+        if (typeof e.state.returnTo === 'string' || e.state.returnTo === null) {
+          setTeacherProfileReturnTo(e.state.returnTo);
+        }
         setCurrentSubPage(VALID_SUBPAGES.has(e.state.subPage) ? e.state.subPage : null);
       } else {
         syncFromLocation();
@@ -219,6 +232,37 @@ export default function AppContent() {
     }
   };
 
+  const openTeacherProfile = (teacherId: string, returnTo: string | null) => {
+    setSelectedTeacherId(teacherId);
+    setTeacherProfileReturnTo(returnTo);
+    setCurrentSubPage('/teacher-profile');
+    if (window.location.pathname !== '/teacher-profile') {
+      window.history.pushState({ tab: activeTab, subPage: '/teacher-profile', teacherId, returnTo }, '', '/teacher-profile');
+    }
+  };
+
+  const closeTeacherProfile = () => {
+    const backTarget = teacherProfileReturnTo && VALID_SUBPAGES.has(teacherProfileReturnTo)
+      ? teacherProfileReturnTo
+      : null;
+    if (backTarget) {
+      setCurrentSubPage(backTarget);
+      if (window.location.pathname !== backTarget) {
+        window.history.pushState({ tab: activeTab, subPage: backTarget }, '', backTarget);
+      }
+    } else {
+      closeSubPage();
+    }
+  };
+
+  const openDirectoryWithTab = (tab: 'faculty' | 'free' | 'officers' | 'labs') => {
+    setDirectoryInitialTab(tab);
+    setCurrentSubPage('/smart-navigation');
+    if (window.location.pathname !== '/smart-navigation') {
+      window.history.pushState({ tab: activeTab, subPage: '/smart-navigation' }, '', '/smart-navigation');
+    }
+  };
+
   const handleNavigate = (path: string) => {
     if (path === '/ask-ai' || path.startsWith('/ask-ai?')) {
       const queryPart = path.includes('?') ? path.split('?')[1] : '';
@@ -239,6 +283,9 @@ export default function AppContent() {
     } else if (path === '/chat') {
       selectTab('chat');
     } else if (VALID_SUBPAGES.has(path)) {
+      if (path === '/smart-navigation') {
+        setDirectoryInitialTab('faculty');
+      }
       setCurrentSubPage(path);
       if (window.location.pathname !== path) {
         window.history.pushState({ tab: activeTab, subPage: path }, '', path);
@@ -375,7 +422,11 @@ export default function AppContent() {
                 <CGPACalculator onBack={closeSubPage} />
               )}
               {currentSubPage === '/routine' && (
-                <RoutineScreen onBack={closeSubPage} />
+                <RoutineScreen
+                  onBack={closeSubPage}
+                  onOpenTeacherProfile={(id) => openTeacherProfile(id, '/routine')}
+                  onOpenFreeTeachers={() => openDirectoryWithTab('free')}
+                />
               )}
               {currentSubPage === '/code-explainer' && (
                 <CodeExplainer onBack={closeSubPage} />
@@ -408,7 +459,17 @@ export default function AppContent() {
                 <ResumeBuilder onBack={closeSubPage} />
               )}
               {currentSubPage === '/smart-navigation' && (
-                <CampusDirectory onBack={closeSubPage} />
+                <CampusDirectory
+                  onBack={closeSubPage}
+                  initialTab={directoryInitialTab}
+                  onOpenTeacherProfile={(id) => openTeacherProfile(id, '/smart-navigation')}
+                />
+              )}
+              {currentSubPage === '/teacher-profile' && selectedTeacherId && (
+                <TeacherProfileScreen
+                  teacherId={selectedTeacherId}
+                  onBack={closeTeacherProfile}
+                />
               )}
               {currentSubPage === '/academic-calendar' && (
                 <AcademicCalendar onBack={closeSubPage} />
@@ -439,6 +500,12 @@ export default function AppContent() {
               )}
               {currentSubPage === '/task-planner' && (
                 <TaskPlannerScreen onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/research-hub' && (
+                <ResearchHub onBack={closeSubPage} />
+              )}
+              {currentSubPage === '/writing-studio' && (
+                <WritingStudio onBack={closeSubPage} />
               )}
               </Suspense>
             </div>

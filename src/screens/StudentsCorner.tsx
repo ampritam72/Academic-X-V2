@@ -478,21 +478,21 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
   return (
     <div className="min-h-[100dvh] bg-transparent flex flex-col safe-bottom-scroll">
       {/* Compact Sticky Top Header */}
-      <header className="px-4 safe-top-header clay-header flex items-center justify-between gap-2">
+      <header className="px-4 safe-top-header ax-brand-header text-white sticky top-0 z-30 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onBack}
             aria-label="Go back"
-            className="w-10 h-10 rounded-full bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-center text-[#0F172A] dark:text-white active:scale-95 transition-transform shrink-0 cursor-pointer"
+            className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
           >
             <ChevronLeft size={20} />
           </button>
           <div className="min-w-0">
-            <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate">
+            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
               Students Corner
             </h1>
-            <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 truncate">
+            <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
               Campus Help · Lost &amp; Found · Discussions
             </p>
           </div>
@@ -503,13 +503,13 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
             type="button"
             onClick={loadInitialFeed}
             aria-label="Refresh feed"
-            className="w-10 h-10 rounded-full bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-center text-[#475569] dark:text-slate-300 cursor-pointer"
+            className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
           <TapRippleButton
             onClick={() => openComposer('Help')}
-            className="h-10 px-3.5 rounded-full gradient-btn text-white text-[12px] font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="h-10 px-3.5 rounded-[12px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-[12px] font-extrabold shadow-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus size={15} />
             <span>Post</span>

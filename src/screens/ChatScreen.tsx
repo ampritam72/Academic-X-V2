@@ -1128,18 +1128,18 @@ function ChatWindow({
         </AnimatePresence>
       </ModalPortal>
 
-      <header className="px-4 safe-top-header clay-header flex items-center justify-between">
+      <header className="px-4 safe-top-header ax-brand-header text-white flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onBack}
             aria-label="Back to chats"
-            className="w-9 h-9 rounded-full bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] text-[#0F172A] dark:text-white active:scale-90 transition-transform flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-[12px] bg-white/15 hover:bg-white/25 border border-white/25 text-white active:scale-90 transition-all flex items-center justify-center shrink-0 cursor-pointer"
           >
             <ChevronLeft size={20} />
           </button>
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#17264A] border border-[#DCE8FA] dark:border-[#243963] rounded-full flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] font-extrabold overflow-hidden shrink-0 text-xs">
+            <div className="w-10 h-10 bg-white/18 border border-white/30 rounded-full flex items-center justify-center text-white font-extrabold overflow-hidden shrink-0 text-xs">
               {chatAvatar ? (
                 <img src={chatAvatar} alt={chatName} className="w-full h-full object-cover" />
               ) : chat.type === 'personal' ? (
@@ -1149,8 +1149,8 @@ function ChatWindow({
               )}
             </div>
             <div className="min-w-0">
-              <h3 className="font-extrabold text-[#0F172A] dark:text-white text-[14.5px] truncate">{chatName}</h3>
-              <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              <h3 className="font-extrabold text-white text-[14.5px] leading-tight truncate">{chatName}</h3>
+              <p className="text-[11px] font-medium text-emerald-200 mt-0.5">
                 {chat.type === 'group' ? `${chat.participants?.length || 0} members` : 'Active Now'}
               </p>
             </div>
@@ -1162,10 +1162,10 @@ function ChatWindow({
               type="button"
               onClick={() => setShowMenu(!showMenu)}
               aria-label="Conversation options"
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              className={`w-9 h-9 rounded-[12px] flex items-center justify-center transition-colors cursor-pointer border ${
                 showMenu
-                  ? 'bg-[#1A64F0] text-white'
-                  : 'bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] text-[#1A64F0] dark:text-[#60A5FA]'
+                  ? 'bg-white border-white text-[#1A64F0]'
+                  : 'bg-white/15 hover:bg-white/25 border-white/25 text-white'
               }`}
             >
               <Info size={18} />

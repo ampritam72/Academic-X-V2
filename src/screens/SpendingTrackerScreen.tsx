@@ -231,23 +231,23 @@ export function SpendingTrackerScreen({ onBack }: SpendingTrackerScreenProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      {/* Top Sticky Header */}
-      <header className="sticky top-0 z-20 px-4 safe-top-header pb-3 clay-header">
+      {/* Top Sticky Academic X Brand Header */}
+      <header className="sticky top-0 z-30 px-4 safe-top-header pb-3 ax-brand-header text-white">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to Tools"
-              className="w-9 h-9 rounded-xl bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-center text-[#0F172A] dark:text-white cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer shrink-0"
             >
               <ChevronLeft size={19} />
             </button>
             <div className="min-w-0">
-              <h1 className="text-[18px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate leading-tight">
+              <h1 className="text-[18px] font-extrabold text-white tracking-tight truncate leading-tight">
                 Spending Tracker
               </h1>
-              <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 truncate">
+              <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
                 Daily &amp; monthly student finance
               </p>
             </div>
@@ -261,7 +261,7 @@ export function SpendingTrackerScreen({ onBack }: SpendingTrackerScreenProps) {
                 setSubView('search');
               }}
               aria-label="Search and filter transactions"
-              className="w-9 h-9 rounded-xl bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-center text-[#475569] dark:text-slate-300 hover:text-[#1A64F0] cursor-pointer"
+              className="w-9 h-9 rounded-[11px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer"
             >
               <Search size={16} />
             </button>
@@ -269,7 +269,7 @@ export function SpendingTrackerScreen({ onBack }: SpendingTrackerScreenProps) {
               type="button"
               onClick={() => setSubView('report')}
               aria-label="Monthly PDF Report"
-              className="w-9 h-9 rounded-xl bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-center text-[#475569] dark:text-slate-300 hover:text-[#1A64F0] cursor-pointer"
+              className="w-9 h-9 rounded-[11px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer"
             >
               <FileText size={16} />
             </button>
@@ -277,7 +277,7 @@ export function SpendingTrackerScreen({ onBack }: SpendingTrackerScreenProps) {
               type="button"
               onClick={() => setSubView('settings')}
               aria-label="Budget settings"
-              className="w-9 h-9 rounded-xl bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-center text-[#475569] dark:text-slate-300 hover:text-[#1A64F0] cursor-pointer"
+              className="w-9 h-9 rounded-[11px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer"
             >
               <Settings size={16} />
             </button>
@@ -286,23 +286,23 @@ export function SpendingTrackerScreen({ onBack }: SpendingTrackerScreenProps) {
 
         {/* Month Selector Bar */}
         <div className="mt-3 flex items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1 bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] rounded-xl p-1">
+          <div className="inline-flex items-center gap-1 bg-white/15 border border-white/25 rounded-xl p-1">
             <button
               type="button"
               onClick={() => stepSelectedMonth(-1)}
               aria-label="Previous month"
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#475569] dark:text-slate-300 hover:bg-[#F5F8FF] dark:hover:bg-[#172546] cursor-pointer"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:bg-white/20 cursor-pointer transition-colors"
             >
               <ChevronLeft size={16} />
             </button>
-            <span className="px-2 text-[13.5px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+            <span className="px-2 text-[13.5px] font-extrabold text-white tracking-tight">
               {monthLabel}
             </span>
             <button
               type="button"
               onClick={() => stepSelectedMonth(1)}
               aria-label="Next month"
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#475569] dark:text-slate-300 hover:bg-[#F5F8FF] dark:hover:bg-[#172546] cursor-pointer"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:bg-white/20 cursor-pointer transition-colors"
             >
               <ChevronRight size={16} />
             </button>
@@ -312,7 +312,7 @@ export function SpendingTrackerScreen({ onBack }: SpendingTrackerScreenProps) {
             type="button"
             onClick={() => setIsCalendarOpen(true)}
             aria-label="Open full month calendar"
-            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-white dark:bg-[#111B33] border border-[#E6EEF9] dark:border-[#1E2E52] text-[12px] font-bold text-[#1A64F0] dark:text-[#60A5FA] hover:border-[#1A64F0]/40 cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-white hover:bg-[#EBF3FF] text-[12px] font-extrabold text-[#1A64F0] shadow-sm active:scale-95 transition-all cursor-pointer"
           >
             <CalendarIcon size={15} />
             Calendar

@@ -51,23 +51,23 @@ export function SyllabusExplorer({ onBack }: SyllabusExplorerProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      <header className="px-5 safe-top-header clay-header flex items-center gap-3.5">
+      <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30 flex items-center gap-3">
         <button
           onClick={onBack}
-          className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform shrink-0"
+          className="w-10 h-10 bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
           aria-label="Go Back"
         >
           <ChevronLeft size={20} />
         </button>
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 clay-glass-blue rounded-[12px] flex items-center justify-center text-white shrink-0">
+          <div className="w-10 h-10 bg-white/15 border border-white/25 rounded-[13px] flex items-center justify-center text-white shrink-0">
             <BookOpen size={19} />
           </div>
           <div className="min-w-0">
-            <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate">
+            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
               CSE Syllabus
             </h1>
-            <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA] truncate">
+            <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
               VU 8-Semester Credit Map
             </p>
           </div>

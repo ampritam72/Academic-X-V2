@@ -20,7 +20,9 @@ export type DriveSubfolder =
   | 'CGPA Reports'
   | 'Class Slides'
   | 'Question Bank'
-  | 'Backups';
+  | 'Backups'
+  | 'Research Hub'
+  | 'Writing Studio';
 
 export interface DriveFileMeta {
   id: string;
@@ -357,4 +359,122 @@ export async function deleteDriveFile(fileId: string): Promise<void> {
   if (!res.ok && res.status !== 204) {
     throw new Error('Failed to delete file from Google Drive.');
   }
+}
+
+export async function ensureNestedDriveFolder(
+  accessToken: string,
+  pathSegments: string[]
+): Promise<string> {
+  let parentId: string | undefined = undefined;
+  for (const seg of pathSegments) {
+    const clean = seg.trim().slice(0, 90);
+    if (!clean) continue;
+    parentId = await findOrCreateFolder(accessToken, clean, parentId);
+  }
+  if (!parentId) {
+    throw new Error('Invalid Google Drive folder path.');
+  }
+  return parentId;
+}
+
+export async function createDriveFolderInParent(
+  accessToken: string,
+  name: string,
+  parentId: string
+): Promise<string> {
+  return findOrCreateFolder(accessToken, name.trim().slice(0, 90), parentId);
+}
+
+export async function renameDriveFolder(
+  folderId: string,
+  newName: string
+): Promise<void> {
+  const accessToken = await ensureDriveAccessToken();
+  const res = await driveFetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name`,
+    accessToken,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: newName.trim().slice(0, 90) }),
+    }
+  );
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Failed to rename folder on Drive: ${errText.slice(0, 120)}`);
+  }
+  Object.keys(cachedFolderIds).forEach((k) => {
+    if (cachedFolderIds[k] === folderId) {
+      delete cachedFolderIds[k];
+    }
+  });
+}
+
+export async function uploadFileToDriveFolderId(params: {
+  folderId: string;
+  fileName: string;
+  mimeType: string;
+  data: Blob | string;
+  existingFileId?: string;
+}): Promise<DriveFileMeta> {
+  const accessToken = await ensureDriveAccessToken();
+  const metadata: Record<string, any> = {
+    name: params.fileName,
+    mimeType: params.mimeType,
+  };
+  if (!params.existingFileId) {
+    metadata.parents = [params.folderId];
+  }
+
+  const mediaBlob =
+    params.data instanceof Blob
+      ? params.data
+      : new Blob([params.data], { type: params.mimeType });
+
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+  form.append('media', mediaBlob);
+
+  const endpoint = params.existingFileId
+    ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(
+        params.existingFileId
+      )}?uploadType=multipart&fields=id,name,mimeType,webViewLink,webContentLink,modifiedTime,size`
+    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,webViewLink,webContentLink,modifiedTime,size';
+
+  const res = await driveFetch(endpoint, accessToken, {
+    method: params.existingFileId ? 'PATCH' : 'POST',
+    body: form,
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text();
+    throw new Error(`Google Drive upload failed: ${errBody.slice(0, 180)}`);
+  }
+
+  return (await res.json()) as DriveFileMeta;
+}
+
+export async function listDriveItemsInFolderId(
+  folderId: string,
+  options?: { onlyFolders?: boolean; nameExact?: string }
+): Promise<DriveFileMeta[]> {
+  const accessToken = await ensureDriveAccessToken();
+  const qParts = [`'${folderId}' in parents`, `trashed = false`];
+  if (options?.onlyFolders) {
+    qParts.push(`mimeType = 'application/vnd.google-apps.folder'`);
+  }
+  if (options?.nameExact) {
+    const safeName = options.nameExact.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    qParts.push(`name = '${safeName}'`);
+  }
+  const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(
+    qParts.join(' and ')
+  )}&orderBy=modifiedTime desc&pageSize=100&fields=files(id,name,mimeType,webViewLink,webContentLink,modifiedTime,size)`;
+
+  const res = await driveFetch(url, accessToken);
+  if (!res.ok) {
+    throw new Error('Could not read Google Drive folder contents.');
+  }
+  const data = await res.json();
+  return Array.isArray(data.files) ? (data.files as DriveFileMeta[]) : [];
 }

@@ -45,16 +45,18 @@ export function AboutCSE({ onBack }: AboutCSEProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      <header className="px-5 safe-top-header clay-header flex items-center gap-3.5">
+      <header className="px-5 safe-top-header ax-brand-header text-white flex items-center gap-3.5 sticky top-0 z-30">
         <button
+          type="button"
           onClick={onBack}
-          className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform"
+          aria-label="Go Back"
+          className="w-10 h-10 bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
         >
           <ChevronLeft size={20} />
         </button>
         <div>
-          <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">Dept. of CSE, VU</h1>
-          <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">Varendra University Official Links</p>
+          <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight">Dept. of CSE, VU</h1>
+          <p className="text-[11px] font-medium text-blue-100/90 mt-0.5">Varendra University Official Links</p>
         </div>
       </header>
 

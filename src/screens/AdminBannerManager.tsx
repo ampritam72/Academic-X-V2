@@ -392,21 +392,22 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
-      <header className="px-5 safe-top-header clay-header flex items-center justify-between gap-3">
+      <header className="px-5 safe-top-header ax-brand-header text-white flex items-center justify-between gap-3 sticky top-0 z-30">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-[14px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] active:scale-90 transition-transform shrink-0"
+            aria-label="Go Back"
+            className="w-10 h-10 bg-white/15 hover:bg-white/25 border border-white/25 rounded-[13px] flex items-center justify-center text-white active:scale-90 transition-all shrink-0 cursor-pointer"
           >
             <ChevronLeft size={20} />
           </button>
           <div className="min-w-0">
-            <h1 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight truncate">
+            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
               Banner Manager
             </h1>
-            <p className="text-[11px] font-semibold text-[#1A64F0] dark:text-[#60A5FA]">
-              Live Home Carousel & Page Banners
+            <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
+              Live Home Carousel &amp; Page Banners
             </p>
           </div>
         </div>
@@ -414,9 +415,9 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
           <button
             type="button"
             onClick={openNewDashboardSlide}
-            className="px-3 py-2 rounded-[12px] clay-glass-blue text-white text-[11px] font-bold flex items-center gap-1.5 active:scale-95 transition-transform shrink-0"
+            className="px-3 py-2 rounded-[12px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-[11.5px] font-extrabold flex items-center gap-1 shadow-sm active:scale-95 transition-all shrink-0 cursor-pointer"
           >
-            <Plus size={14} /> Add Slide
+            <Plus size={14} strokeWidth={2.6} /> Add Slide
           </button>
         )}
       </header>

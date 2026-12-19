@@ -140,21 +140,21 @@ export function CalendarScheduleScreen({ onBack }: CalendarScheduleScreenProps) 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors relative">
       {/* Sticky Header matching Reference Screen 2 */}
-      <header className="px-5 safe-top-header clay-header flex items-center justify-between gap-3">
+      <header className="px-5 safe-top-header ax-brand-header text-white flex items-center justify-between gap-3 sticky top-0 z-30">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
             aria-label="Go Back"
-            className="w-10 h-10 rounded-full bg-[#EBF3FF] dark:bg-[#13203E] border border-[#D4E4FC] dark:border-[#243963] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center active:scale-90 transition-transform shrink-0"
+            className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center active:scale-90 transition-all shrink-0 cursor-pointer"
           >
             <ArrowLeft size={19} strokeWidth={2.3} />
           </button>
           <div className="min-w-0">
-            <h1 className="text-[19px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-tight truncate">
+            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
               Calendar Schedule
             </h1>
-            <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+            <p className="text-[11px] font-medium text-blue-100/90 truncate mt-0.5">
               Plan, track &amp; manage your academic life
             </p>
           </div>
@@ -166,7 +166,7 @@ export function CalendarScheduleScreen({ onBack }: CalendarScheduleScreenProps) 
             setMonthDirection(0);
             goToToday();
           }}
-          className="px-3 py-1.5 min-h-[34px] rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 border border-[#D4E4FC] dark:border-[#3B82F6]/35 text-[#1A64F0] dark:text-[#93C5FD] text-[12px] font-extrabold active:scale-95 transition-transform shrink-0"
+          className="px-3 py-1.5 min-h-[34px] rounded-[11px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-[12px] font-extrabold shadow-sm active:scale-95 transition-all shrink-0 cursor-pointer"
         >
           Today
         </button>
