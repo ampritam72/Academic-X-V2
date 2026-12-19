@@ -15,6 +15,7 @@ import {
   BookOpen,
   MoreHorizontal,
   Copy,
+  FileEdit,
 } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import {
@@ -34,6 +35,8 @@ import { AnimatedCheckmark, DraggableBottomSheet } from '../components/Interacti
 import { copyTextToClipboard } from '../utils/clipboard';
 import { TeacherQuickPopup } from '../components/faculty/TeacherQuickPopup';
 import { hydrateCommonAcademicData } from '../services/commonAcademicSyncService';
+import { resolveTeacherFromRoutine } from '../services/facultyService';
+import type { CoverMakerPrefill } from './LRCoverMaker';
 
 const ACADEMIC_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'] as const;
 const FULL_DAY_NAMES: Record<string, string> = {
@@ -91,12 +94,14 @@ interface RoutineScreenProps {
   onBack: () => void;
   onOpenTeacherProfile?: (teacherId: string) => void;
   onOpenFreeTeachers?: () => void;
+  onCreateCover?: (prefill: CoverMakerPrefill) => void;
 }
 
 export function RoutineScreen({
   onBack,
   onOpenTeacherProfile,
   onOpenFreeTeachers,
+  onCreateCover,
 }: RoutineScreenProps) {
   const { user } = useAuth();
 
@@ -322,18 +327,53 @@ export function RoutineScreen({
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleCopyClass(item, dayLabel, cardKey)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EBF3FF] dark:bg-[#1A2D54] text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold active:scale-95 transition-transform cursor-pointer"
-                >
-                  {copiedCardKey === cardKey ? (
-                    <AnimatedCheckmark size={12} className="text-emerald-500" />
-                  ) : (
-                    <Copy size={12} />
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {onCreateCover && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const resolvedTeacher = item.teacher
+                          ? resolveTeacherFromRoutine(item.teacher)
+                          : null;
+                        const teacherName =
+                          resolvedTeacher && resolvedTeacher.name && resolvedTeacher.name !== 'Instructor TBA'
+                            ? resolvedTeacher.name
+                            : item.teacher || '';
+                        const rawDesig = resolvedTeacher?.designation?.trim() || 'Lecturer';
+                        const teacherDesignation = /dept|cse|engineering/i.test(rawDesig)
+                          ? rawDesig
+                          : `${rawDesig}, Dept. of CSE`;
+                        onCreateCover({
+                          courseCode: item.code || '',
+                          courseTitle: item.title || '',
+                          teacherName,
+                          teacherDesignation,
+                          docCategory: isLab ? 'Lab Report' : 'Assignment',
+                          semester: selectedSemester,
+                          section: selectedSection,
+                        });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1A64F0] hover:bg-[#1555D4] text-white text-[11px] font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                    >
+                      <FileEdit size={12} />
+                      <span>{isLab ? 'Lab Report' : 'Cover'}</span>
+                    </button>
                   )}
-                  <span>{copiedCardKey === cardKey ? 'Copied' : 'Copy'}</span>
-                </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCopyClass(item, dayLabel, cardKey)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EBF3FF] dark:bg-[#1A2D54] text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold active:scale-95 transition-transform cursor-pointer"
+                  >
+                    {copiedCardKey === cardKey ? (
+                      <AnimatedCheckmark size={12} className="text-emerald-500" />
+                    ) : (
+                      <Copy size={12} />
+                    )}
+                    <span>{copiedCardKey === cardKey ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
               </div>
             </motion.div>
           )}

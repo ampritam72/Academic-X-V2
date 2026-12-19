@@ -151,15 +151,29 @@ export function PWAInstallBanner({ className = 'mx-5 mb-4' }: { className?: stri
         </div>
       </motion.div>
 
-      <ModalPortal>
-        <AnimatePresence>
-          {showGuide && (
+      <PWAInstallGuideModal isOpen={showGuide} onClose={() => setShowGuide(false)} />
+    </>
+  );
+}
+
+export function PWAInstallGuideModal({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+}) {
+  const prefersReduced = useReducedMotion();
+  return (
+    <ModalPortal>
+      <AnimatePresence>
+        {isOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[120] bg-slate-950/60 backdrop-blur-md p-6 flex items-center justify-center"
-            onClick={() => setShowGuide(false)}
+            onClick={onClose}
           >
             <motion.div
               initial={prefersReduced ? false : { scale: 0.94, y: 10 }}
@@ -170,7 +184,7 @@ export function PWAInstallBanner({ className = 'mx-5 mb-4' }: { className?: stri
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="clay-well w-9 h-9 rounded-xl text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center">
                     <Smartphone size={18} />
                   </div>
                   <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">
@@ -179,8 +193,9 @@ export function PWAInstallBanner({ className = 'mx-5 mb-4' }: { className?: stri
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowGuide(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+                  onClick={onClose}
+                  className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+                  aria-label="Close install guide"
                 >
                   <X size={16} />
                 </button>
@@ -209,7 +224,7 @@ export function PWAInstallBanner({ className = 'mx-5 mb-4' }: { className?: stri
               <TapRippleButton
                 hoverY={-1}
                 type="button"
-                onClick={() => setShowGuide(false)}
+                onClick={onClose}
                 className="gradient-btn clay-icon w-full py-3 rounded-xl text-white text-xs font-bold"
               >
                 Got It
@@ -217,8 +232,7 @@ export function PWAInstallBanner({ className = 'mx-5 mb-4' }: { className?: stri
             </motion.div>
           </motion.div>
         )}
-        </AnimatePresence>
-      </ModalPortal>
-    </>
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

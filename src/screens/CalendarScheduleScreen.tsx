@@ -533,7 +533,7 @@ export function CalendarScheduleScreen({ onBack }: CalendarScheduleScreenProps) 
 
               {agendaGrouped.length === 0 ? (
                 <div className="ax-card rounded-[22px] p-7 text-center space-y-3">
-                  <div className="w-12 h-12 mx-auto rounded-[15px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center">
+                  <div className="w-12 h-12 mx-auto rounded-[15px] bg-[#1A64F0] text-white flex items-center justify-center clay-icon-well">
                     <CalendarDays size={22} />
                   </div>
                   <div>

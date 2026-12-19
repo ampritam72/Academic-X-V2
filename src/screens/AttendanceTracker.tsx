@@ -310,7 +310,7 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
         <div className="space-y-3.5">
           {courses.length === 0 ? (
             <div className="clay-glass p-7 rounded-[22px] text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well text-[#1A64F0] flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-[#1A64F0] -[#D4E4FC] dark:-slate-700 clay-icon-well text-white flex items-center justify-center mx-auto">
                 <CalendarCheck size={24} />
               </div>
               <h3 className="text-sm font-extrabold text-[#0F172A] dark:text-white">

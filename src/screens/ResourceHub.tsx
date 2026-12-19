@@ -794,7 +794,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                       }}
                       className="clay-glass clay-hover p-3.5 rounded-[20px] flex items-center gap-3 cursor-pointer"
                     >
-                      <div className="w-11 h-11 bg-[#EBF3FF] dark:bg-blue-950/40 border border-[#D4E4FC] dark:border-slate-700 rounded-xl flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] shrink-0">
+                      <div className="w-11 h-11 bg-[#1A64F0] dark:bg-blue-950/40 -[#D4E4FC] dark:-slate-700 rounded-xl flex items-center justify-center text-white shrink-0 clay-icon-well">
                         <FileText size={19} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -826,7 +826,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                             e.stopPropagation();
                             handleToggleQuestionBookmark(paper.id);
                           }}
-                          className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-blue-950/40 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center"
+                          className="w-10 h-10 rounded-xl bg-[#1A64F0] dark:bg-blue-950/40 text-white flex items-center justify-center clay-icon-well"
                           aria-label="Remove question bookmark"
                         >
                           <Bookmark size={16} fill="currentColor" />
@@ -854,7 +854,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                       whileHover={{ y: -1.5 }}
                       className="clay-glass clay-hover p-4 rounded-[20px] flex items-center gap-3.5"
                     >
-                      <div className="w-11 h-11 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-[#1A64F0] shrink-0">
+                      <div className="w-11 h-11 bg-[#1A64F0] -[#D4E4FC] dark:-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-white shrink-0">
                         <FileText size={20} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -888,7 +888,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                             href={slide.fileUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-9 h-9 bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0] rounded-xl flex items-center justify-center"
+                            className="w-9 h-9 bg-[#1A64F0] text-white rounded-xl flex items-center justify-center clay-icon-well"
                             title="Open Resource"
                           >
                             <ExternalLink size={16} />
@@ -936,7 +936,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                       whileHover={{ y: -1.5 }}
                       className="clay-glass clay-hover p-4 rounded-[20px] flex items-center gap-3.5"
                     >
-                      <div className="w-11 h-11 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-[#1A64F0] shrink-0">
+                      <div className="w-11 h-11 bg-[#1A64F0] -[#D4E4FC] dark:-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-white shrink-0">
                         <FileText size={20} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -974,7 +974,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                             href={slide.fileUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-9 h-9 bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0] rounded-xl flex items-center justify-center"
+                            className="w-9 h-9 bg-[#1A64F0] text-white rounded-xl flex items-center justify-center clay-icon-well"
                             title="Open Resource"
                           >
                             <ExternalLink size={16} />

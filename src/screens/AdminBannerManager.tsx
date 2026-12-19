@@ -454,7 +454,7 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
             {!hasCloudDashboardBanners && (
               <div className="clay-glass p-4 rounded-[20px] border border-[#BFD6FA] dark:border-blue-500/30 space-y-3">
                 <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#EBF3FF] dark:bg-blue-500/15 text-[#1A64F0] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
                     <ImageIcon size={17} />
                   </div>
                   <div className="min-w-0">

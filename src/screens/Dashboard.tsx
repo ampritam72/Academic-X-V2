@@ -32,7 +32,6 @@ import { getRoutineForDay, getRoutineForSemester } from '../services/routineServ
 import { collection, onSnapshot, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { loadUserCompletionsMap } from '../lib/directoryCache';
-import { PWAInstallBanner } from '../components/PWAInstallBanner';
 import {
   AnimatedCounter,
   RadialGauge,
@@ -433,57 +432,6 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           )}
         </motion.section>
 
-        {/* 2b. Quick Access (2 side-by-side cards matching My Workspace style) */}
-        <motion.section variants={DASHBOARD_REVEAL}>
-          <div className="grid grid-cols-2 gap-3">
-            <TapRippleButton
-              onClick={() => onNavigate('/all-slides')}
-              className="w-full ax-card clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[100px] group"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
-                  <FileText size={17} />
-                </span>
-                <ChevronRight
-                  size={15}
-                  className="text-[#94A3B8] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-                />
-              </div>
-              <div className="mt-3">
-                <h3 className="text-[13.5px] font-extrabold text-[#0F172A] dark:text-slate-100 leading-tight truncate">
-                  Resource Hub
-                </h3>
-                <p className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 truncate mt-0.5">
-                  Slides &amp; Q-Bank
-                </p>
-              </div>
-            </TapRippleButton>
-
-            <TapRippleButton
-              onClick={() => onNavigate('/smart-navigation')}
-              className="w-full ax-card clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[100px] group"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
-                  <Building2 size={17} />
-                </span>
-                <ChevronRight
-                  size={15}
-                  className="text-[#94A3B8] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
-                />
-              </div>
-              <div className="mt-3">
-                <h3 className="text-[13.5px] font-extrabold text-[#0F172A] dark:text-slate-100 leading-tight truncate">
-                  Faculty &amp; Labs
-                </h3>
-                <p className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 truncate mt-0.5">
-                  VU CSE Directory
-                </p>
-              </div>
-            </TapRippleButton>
-          </div>
-        </motion.section>
-
         {/* 3. Highlighted Animated AI Hero — Xyra AI Command Card */}
         <motion.div variants={DASHBOARD_REVEAL} className="relative">
           {/* Animated ambient cyan-indigo halo behind card */}
@@ -656,101 +604,6 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           )}
         </AnimatePresence>
 
-        {/* Dismissible PWA Install Banner */}
-        <PWAInstallBanner className="" />
-
-        {/* 3. My Workspace (Personal Notepad & Task Planner Bento) */}
-        <motion.section variants={DASHBOARD_REVEAL}>
-          <div className="flex items-center justify-between mb-2.5 px-0.5">
-            <h2 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
-              My Workspace
-            </h2>
-            <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
-              {plannerStats.pendingTasks} active task{plannerStats.pendingTasks === 1 ? '' : 's'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            {/* Personal Notepad Card */}
-            <TapRippleButton
-              onClick={() => onNavigate('/notepad')}
-              className="w-full ax-card clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[106px] group"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-8 h-8 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
-                    <FileEdit size={16} />
-                  </span>
-                  <span className="text-[13.5px] font-bold text-[#0F172A] dark:text-slate-100 truncate">
-                    Notepad
-                  </span>
-                </div>
-                <ChevronRight size={15} className="text-[#94A3B8] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </div>
-
-              <div className="flex items-end justify-between gap-2 mt-3.5">
-                <span className="text-[25px] font-extrabold text-[#0F172A] dark:text-white leading-none font-mono tabular-nums">
-                  <AnimatedCounter value={plannerStats.totalNotes} />
-                </span>
-                <span className="text-[11px] font-bold whitespace-nowrap text-[#1A64F0] dark:text-[#60A5FA]">
-                  {plannerStats.pinnedNotes > 0
-                    ? `${plannerStats.pinnedNotes} Pinned`
-                    : plannerStats.totalNotes === 0
-                    ? 'New Note'
-                    : plannerStats.totalNotes === 1
-                    ? 'Saved Note'
-                    : 'Saved Notes'}
-                </span>
-              </div>
-            </TapRippleButton>
-
-            {/* Personal Task Planner Card */}
-            <TapRippleButton
-              onClick={() => onNavigate('/task-planner')}
-              className="w-full ax-card clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[106px] group"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-8 h-8 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
-                    <ListTodo size={16} />
-                  </span>
-                  <span className="text-[13.5px] font-bold text-[#0F172A] dark:text-slate-100 truncate">
-                    Tasks
-                  </span>
-                </div>
-                <ChevronRight size={15} className="text-[#94A3B8] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </div>
-
-              <div className="flex items-center justify-between gap-2 mt-3">
-                <div className="flex items-baseline gap-1.5 min-w-0">
-                  <span className="text-[25px] font-extrabold text-[#0F172A] dark:text-white leading-none font-mono tabular-nums">
-                    <AnimatedCounter value={plannerStats.pendingTasks} />
-                  </span>
-                  <span className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 truncate">
-                    {plannerStats.todayPendingTasks > 0
-                      ? `· ${plannerStats.todayPendingTasks} Today`
-                      : 'Pending'}
-                  </span>
-                </div>
-                {plannerStats.totalTasks > 0 ? (
-                  <RadialGauge
-                    progress={plannerStats.completionPct}
-                    size={36}
-                    strokeWidth={4.5}
-                    fromColor="#06B6D4"
-                    toColor="#4338CA"
-                    trackClassName="text-[#E2ECF9] dark:text-[#1D2D50]"
-                  />
-                ) : (
-                  <span className="text-[11px] font-bold whitespace-nowrap text-[#1A64F0] dark:text-[#38BDF8]">
-                    Plan Tasks
-                  </span>
-                )}
-              </div>
-            </TapRippleButton>
-          </div>
-        </motion.section>
-
         {/* 3a. Research Hub Quick Card (read strictly from IndexedDB — ZERO Firestore) */}
         {activeResearchWs && (() => {
           const prog = computeRoadmapProgress(activeResearchWs.roadmap);
@@ -773,9 +626,9 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               </div>
               <TapRippleButton
                 onClick={() => onNavigate('/research-hub')}
-                className="w-full ax-card clay-hover border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-3.5 flex items-center gap-3 text-left group"
+                className="w-full ax-card clay-hover rounded-[20px] p-3.5 flex items-center gap-3 text-left group"
               >
-                <div className="w-10 h-10 rounded-[12px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-[12px] bg-[#1A64F0] clay-icon-well text-white shadow-sm flex items-center justify-center shrink-0">
                   <FlaskConical size={18} />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -849,7 +702,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                   onClick={() => onNavigate('/notices')}
                   className="w-full ax-card clay-hover rounded-[18px] p-3.5 flex items-center gap-3 text-left group"
                 >
-                  <div className="relative w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                  <div className="relative w-9 h-9 rounded-[11px] bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center shrink-0">
                     {notice.isPinned ? <Pin size={15} /> : <Bell size={15} />}
                     {notice.isUnread && (
                       <span
@@ -889,7 +742,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               onClick={() => onNavigate('/notices')}
               className="w-full ax-card clay-hover rounded-[18px] p-3.5 flex items-center gap-3 text-left group"
             >
-              <div className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center shrink-0">
                 <Bell size={15} />
               </div>
               <div className="flex-1 min-w-0">
@@ -911,6 +764,162 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             onOpenFullCalendar={() => onNavigate('/calendar-schedule')}
           />
         </motion.div>
+
+        {/* 4b. My Workspace (Notepad, Tasks, Resource Hub & Faculty & Labs) */}
+        <motion.section variants={DASHBOARD_REVEAL}>
+          <div className="flex items-center justify-between mb-2.5 px-0.5">
+            <h2 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+              My Workspace
+            </h2>
+            <span className="text-[11.5px] font-semibold text-[#64748B] dark:text-slate-400">
+              {plannerStats.pendingTasks} active task{plannerStats.pendingTasks === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {/* Personal Notepad Card */}
+            <TapRippleButton
+              onClick={() => onNavigate('/notepad')}
+              className="w-full relative overflow-hidden ax-glaze-surface clay-hover rounded-[20px] p-3.5 text-left flex flex-col justify-between min-h-[112px] bg-gradient-to-br from-[#0B2264] via-[#1A64F0] to-[#2563EB] dark:from-[#081746] dark:via-[#134AC0] dark:to-[#1D4ED8] border border-[#60A5FA]/40 dark:border-[#60A5FA]/30 shadow-[0_12px_26px_-8px_rgba(26,100,240,0.42)] text-white group"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#60A5FA]/28 blur-xl transition-transform duration-300 group-hover:scale-125"
+              />
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-9 h-9 rounded-[11px] bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+                    <FileEdit size={16} strokeWidth={2.1} />
+                  </span>
+                  <span className="text-[13.5px] font-extrabold text-white truncate">
+                    Notepad
+                  </span>
+                </div>
+                <ArrowRight size={14} className="text-[#BFDBFE] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </div>
+
+              <div className="relative z-10 flex items-end justify-between gap-2 mt-3">
+                <span className="text-[24px] font-extrabold text-white leading-none font-mono tabular-nums">
+                  <AnimatedCounter value={plannerStats.totalNotes} />
+                </span>
+                <span className="text-[11px] font-bold whitespace-nowrap text-[#BFDBFE]">
+                  {plannerStats.pinnedNotes > 0
+                    ? `${plannerStats.pinnedNotes} Pinned`
+                    : plannerStats.totalNotes === 0
+                    ? 'New Note'
+                    : plannerStats.totalNotes === 1
+                    ? 'Saved Note'
+                    : 'Saved Notes'}
+                </span>
+              </div>
+            </TapRippleButton>
+
+            {/* Personal Task Planner Card */}
+            <TapRippleButton
+              onClick={() => onNavigate('/task-planner')}
+              className="w-full relative overflow-hidden ax-glaze-surface clay-hover rounded-[20px] p-3.5 text-left flex flex-col justify-between min-h-[112px] bg-gradient-to-br from-[#0A1E5A] via-[#1555D4] to-[#0284C7] dark:from-[#071540] dark:via-[#1142AD] dark:to-[#0369A1] border border-[#38BDF8]/40 dark:border-[#38BDF8]/30 shadow-[0_12px_26px_-8px_rgba(2,132,199,0.40)] text-white group"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#38BDF8]/25 blur-xl transition-transform duration-300 group-hover:scale-125"
+              />
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-9 h-9 rounded-[11px] bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
+                    <ListTodo size={16} strokeWidth={2.1} />
+                  </span>
+                  <span className="text-[13.5px] font-extrabold text-white truncate">
+                    Tasks
+                  </span>
+                </div>
+                <ArrowRight size={14} className="text-[#BAE6FD] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between gap-2 mt-2.5">
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <span className="text-[24px] font-extrabold text-white leading-none font-mono tabular-nums">
+                    <AnimatedCounter value={plannerStats.pendingTasks} />
+                  </span>
+                  <span className="text-[11px] font-bold text-[#BAE6FD] truncate">
+                    {plannerStats.todayPendingTasks > 0
+                      ? `· ${plannerStats.todayPendingTasks} Today`
+                      : 'Pending'}
+                  </span>
+                </div>
+                {plannerStats.totalTasks > 0 ? (
+                  <RadialGauge
+                    progress={plannerStats.completionPct}
+                    size={32}
+                    strokeWidth={4}
+                    fromColor="#67E8F9"
+                    toColor="#FFFFFF"
+                    trackClassName="text-white/20"
+                  />
+                ) : (
+                  <span className="text-[11px] font-bold whitespace-nowrap text-[#BAE6FD]">
+                    Plan Tasks
+                  </span>
+                )}
+              </div>
+            </TapRippleButton>
+
+            {/* Resource Hub Card */}
+            <TapRippleButton
+              onClick={() => onNavigate('/all-slides')}
+              className="w-full relative overflow-hidden ax-glaze-surface clay-hover rounded-[20px] p-3.5 text-left flex flex-col justify-between min-h-[112px] bg-gradient-to-br from-[#0D236B] via-[#1D4ED8] to-[#0EA5E9] dark:from-[#09184B] dark:via-[#173FB0] dark:to-[#0284C7] border border-[#60A5FA]/40 dark:border-[#38BDF8]/30 shadow-[0_12px_26px_-8px_rgba(29,78,216,0.42)] text-white group"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#38BDF8]/25 blur-xl transition-transform duration-300 group-hover:scale-125"
+              />
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <span className="w-9 h-9 rounded-[11px] bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+                  <FileText size={16} strokeWidth={2.1} />
+                </span>
+                <ArrowRight
+                  size={14}
+                  className="text-[#BAE6FD] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                />
+              </div>
+              <div className="relative z-10 mt-2.5">
+                <h3 className="text-[13.5px] font-extrabold text-white leading-tight truncate">
+                  Resource Hub
+                </h3>
+                <p className="text-[11px] font-medium text-white/80 truncate mt-0.5">
+                  Slides &amp; Q-Bank
+                </p>
+              </div>
+            </TapRippleButton>
+
+            {/* Faculty & Labs Card */}
+            <TapRippleButton
+              onClick={() => onNavigate('/smart-navigation')}
+              className="w-full relative overflow-hidden ax-glaze-surface clay-hover rounded-[20px] p-3.5 text-left flex flex-col justify-between min-h-[112px] bg-gradient-to-br from-[#0C1D56] via-[#1A64F0] to-[#3B82F6] dark:from-[#08133D] dark:via-[#144DC4] dark:to-[#2563EB] border border-[#93C5FD]/40 dark:border-[#60A5FA]/30 shadow-[0_12px_26px_-8px_rgba(26,100,240,0.42)] text-white group"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#60A5FA]/28 blur-xl transition-transform duration-300 group-hover:scale-125"
+              />
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <span className="w-9 h-9 rounded-[11px] bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
+                  <Building2 size={16} strokeWidth={2.1} />
+                </span>
+                <ArrowRight
+                  size={14}
+                  className="text-[#BFDBFE] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                />
+              </div>
+              <div className="relative z-10 mt-2.5">
+                <h3 className="text-[13.5px] font-extrabold text-white leading-tight truncate">
+                  Faculty &amp; Labs
+                </h3>
+                <p className="text-[11px] font-medium text-white/80 truncate mt-0.5">
+                  VU CSE Directory
+                </p>
+              </div>
+            </TapRippleButton>
+          </div>
+        </motion.section>
 
         {/* 5. Recent AI Study Notes (Compact, shown cleanly when user has notes) */}
         {!loadingNotes && recentActivities.length > 0 && (
@@ -940,7 +949,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                   className="relative ax-card clay-hover rounded-[18px] p-3.5 flex flex-col cursor-pointer overflow-hidden group"
                 >
                   <div className="flex items-center gap-3 w-full pr-8">
-                    <div className="w-9 h-9 bg-[#EBF3FF] dark:bg-[#1A64F0]/20 rounded-[11px] flex shrink-0 items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] transition-transform duration-200 group-hover:scale-110">
+                    <div className="w-9 h-9 bg-[#1A64F0] clay-icon-well rounded-[11px] flex shrink-0 items-center justify-center text-white transition-transform duration-200 group-hover:scale-110">
                       {activity.icon === 'file' ? <FileText size={16} /> : <BookOpen size={16} />}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -1014,53 +1023,51 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             {/* Students Corner — Brand Cyan-to-Cobalt Theme Card */}
             <TapRippleButton
               onClick={() => onNavigate('/students-corner')}
-              className="w-full relative overflow-hidden ax-glaze-surface clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[142px] bg-gradient-to-br from-[#0B2264] via-[#175BE8] to-[#0891B2] dark:from-[#081746] dark:via-[#1246C4] dark:to-[#0E6480] border border-[#22D3EE]/40 dark:border-[#38BDF8]/35 shadow-[0_14px_30px_-8px_rgba(26,100,240,0.44),0_4px_14px_-4px_rgba(34,211,238,0.28)] text-white group"
+              className="w-full relative overflow-hidden ax-glaze-surface clay-hover rounded-[20px] p-3.5 text-left flex flex-col justify-between min-h-[112px] bg-gradient-to-br from-[#0B2264] via-[#175BE8] to-[#0891B2] dark:from-[#081746] dark:via-[#1246C4] dark:to-[#0E6480] border border-[#22D3EE]/40 dark:border-[#38BDF8]/35 shadow-[0_14px_30px_-8px_rgba(26,100,240,0.44),0_4px_14px_-4px_rgba(34,211,238,0.28)] text-white group"
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full bg-[#22D3EE]/25 blur-xl transition-transform duration-300 group-hover:scale-125"
+                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#22D3EE]/25 blur-xl transition-transform duration-300 group-hover:scale-125"
               />
-              <div className="relative z-10">
-                <div className="w-10 h-10 rounded-[12px] bg-white/15 border border-[#22D3EE]/40 text-[#A5F3FC] flex items-center justify-center mb-3 shadow-xs transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
-                  <Users size={19} strokeWidth={2.1} />
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <div className="w-9 h-9 rounded-[11px] bg-white/15 border border-[#22D3EE]/40 text-[#A5F3FC] flex items-center justify-center shrink-0 shadow-xs transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3">
+                  <Users size={16} strokeWidth={2.1} />
                 </div>
-                <h3 className="text-[14px] font-extrabold text-white leading-snug">
+                <ArrowRight size={14} className="text-[#A5F3FC] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </div>
+              <div className="relative z-10 mt-2.5">
+                <h3 className="text-[13.5px] font-extrabold text-white leading-tight truncate">
                   Students Corner
                 </h3>
-                <p className="text-[11.5px] font-medium text-white/85 leading-snug mt-1 line-clamp-2">
-                  Help posts, lost &amp; found, buy/sell feed
+                <p className="text-[11px] font-medium text-white/80 truncate mt-0.5">
+                  Posts, lost &amp; found, feed
                 </p>
               </div>
-              <span className="relative z-10 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#A5F3FC] mt-3">
-                <span>Open Feed</span>
-                <ArrowRight size={13} className="transition-transform duration-200 group-hover:translate-x-1" />
-              </span>
             </TapRippleButton>
 
             {/* Job & Hiring Corner — Brand Cobalt-to-Violet Indigo Theme Card */}
             <TapRippleButton
               onClick={() => onNavigate('/job-corner')}
-              className="w-full relative overflow-hidden ax-glaze-surface clay-hover rounded-[20px] p-4 text-left flex flex-col justify-between min-h-[142px] bg-gradient-to-br from-[#0D1E61] via-[#1D4ED8] to-[#5B21B6] dark:from-[#091544] dark:via-[#193FA8] dark:to-[#431F8E] border border-[#8B5CF6]/40 dark:border-[#818CF8]/35 shadow-[0_14px_30px_-8px_rgba(67,56,202,0.46),0_4px_14px_-4px_rgba(139,92,246,0.28)] text-white group"
+              className="w-full relative overflow-hidden ax-glaze-surface clay-hover rounded-[20px] p-3.5 text-left flex flex-col justify-between min-h-[112px] bg-gradient-to-br from-[#0D1E61] via-[#1D4ED8] to-[#5B21B6] dark:from-[#091544] dark:via-[#193FA8] dark:to-[#431F8E] border border-[#8B5CF6]/40 dark:border-[#818CF8]/35 shadow-[0_14px_30px_-8px_rgba(67,56,202,0.46),0_4px_14px_-4px_rgba(139,92,246,0.28)] text-white group"
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-8 -right-8 w-24 h-24 rounded-full bg-[#8B5CF6]/28 blur-xl transition-transform duration-300 group-hover:scale-125"
+                className="pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#8B5CF6]/28 blur-xl transition-transform duration-300 group-hover:scale-125"
               />
-              <div className="relative z-10">
-                <div className="w-10 h-10 rounded-[12px] bg-white/15 border border-[#A78BFA]/40 text-[#DDD6FE] flex items-center justify-center mb-3 shadow-xs transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
-                  <Briefcase size={19} strokeWidth={2.1} />
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <div className="w-9 h-9 rounded-[11px] bg-white/15 border border-[#A78BFA]/40 text-[#DDD6FE] flex items-center justify-center shrink-0 shadow-xs transition-transform duration-200 group-hover:scale-110 group-hover:rotate-3">
+                  <Briefcase size={16} strokeWidth={2.1} />
                 </div>
-                <h3 className="text-[14px] font-extrabold text-white leading-snug">
+                <ArrowRight size={14} className="text-[#DDD6FE] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </div>
+              <div className="relative z-10 mt-2.5">
+                <h3 className="text-[13.5px] font-extrabold text-white leading-tight truncate">
                   Job &amp; Hiring
                 </h3>
-                <p className="text-[11.5px] font-medium text-white/85 leading-snug mt-1 line-clamp-2">
-                  Verified internships &amp; direct tech roles
+                <p className="text-[11px] font-medium text-white/80 truncate mt-0.5">
+                  Internships &amp; tech roles
                 </p>
               </div>
-              <span className="relative z-10 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#DDD6FE] mt-3">
-                <span>Browse Jobs</span>
-                <ArrowRight size={13} className="transition-transform duration-200 group-hover:translate-x-1" />
-              </span>
             </TapRippleButton>
           </div>
         </motion.section>

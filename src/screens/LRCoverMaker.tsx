@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, Download, Plus, Trash2, FileText, CheckCircle2, Eye } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -13,8 +13,19 @@ import { SaveToDriveButton } from '../components/SaveToDriveButton';
 import { PageFeatureBanner } from '../components/PageFeatureBanner';
 import { PAGE_BANNERS } from '../data/banners';
 
+export interface CoverMakerPrefill {
+  courseCode: string;
+  courseTitle: string;
+  teacherName: string;
+  teacherDesignation?: string;
+  docCategory: 'Lab Report' | 'Assignment';
+  semester?: string;
+  section?: string;
+}
+
 interface LRCoverMakerProps {
   onBack: () => void;
+  initialPrefill?: CoverMakerPrefill | null;
 }
 
 interface IndexExperiment {
@@ -24,31 +35,49 @@ interface IndexExperiment {
   remarks: string;
 }
 
-export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
+export function LRCoverMaker({ onBack, initialPrefill }: LRCoverMakerProps) {
   const { user } = useAuth();
   const prefersReduced = useReducedMotion();
   const [docType, setDocType] = useState<'cover' | 'index'>('cover');
   const [showPreview, setShowPreview] = useState(false);
 
-  const [coverData, setCoverData] = useState({
+  const [coverData, setCoverData] = useState(() => ({
     university: 'Varendra University',
     department: user?.department || 'Department of Computer Science and Engineering',
-    docCategory: 'Lab Report',
-    courseCode: 'CSE 312',
-    courseTitle: 'Computer Networks Lab',
-    experimentNo: '01',
-    experimentName: 'Study of Network Devices and Topologies',
+    docCategory: (initialPrefill?.docCategory || 'Lab Report') as string,
+    courseCode: initialPrefill?.courseCode || 'CSE 312',
+    courseTitle: initialPrefill?.courseTitle || 'Computer Networks Lab',
+    experimentNo: initialPrefill ? '' : '01',
+    experimentName: initialPrefill ? '' : 'Study of Network Devices and Topologies',
     submittedByName: user?.fullName || 'Student Name',
     submittedById: user?.studentId || '221311000',
     batch: user?.batch || '32nd',
-    semester: user?.semester || '6th',
-    section: user?.section || 'B',
-    submittedToName: 'Md. Academic Teacher',
-    submittedToDesignation: 'Lecturer, Dept. of CSE',
+    semester: initialPrefill?.semester || user?.semester || '6th',
+    section: initialPrefill?.section || user?.section || 'B',
+    submittedToName: initialPrefill?.teacherName || 'Md. Academic Teacher',
+    submittedToDesignation: initialPrefill?.teacherDesignation || 'Lecturer, Dept. of CSE',
     submittedToUni: 'Varendra University',
     submissionDate: new Date().toISOString().split('T')[0],
     accentColor: '#0284c7',
-  });
+  }));
+
+  useEffect(() => {
+    if (!initialPrefill) return;
+    setDocType('cover');
+    setShowPreview(false);
+    setCoverData((prev) => ({
+      ...prev,
+      docCategory: initialPrefill.docCategory,
+      courseCode: initialPrefill.courseCode,
+      courseTitle: initialPrefill.courseTitle,
+      submittedToName: initialPrefill.teacherName || prev.submittedToName,
+      submittedToDesignation: initialPrefill.teacherDesignation || prev.submittedToDesignation,
+      semester: initialPrefill.semester || prev.semester,
+      section: initialPrefill.section || prev.section,
+      experimentNo: '',
+      experimentName: '',
+    }));
+  }, [initialPrefill]);
 
   const [experiments, setExperiments] = useState<IndexExperiment[]>([
     { expNo: '01', expName: 'Introduction to Basic Network Commands & Cabling', date: '2025-01-15', remarks: '' },
@@ -470,11 +499,21 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
               transition={{ type: 'spring', stiffness: 330, damping: 27, delay: prefersReduced ? 0 : 0.04 }}
               className="clay-glass clay-hover p-5 rounded-[22px] space-y-4"
             >
-              <div className="flex items-center gap-2">
-                <FileText size={16} className="text-[#1A64F0]" />
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">
-                  Course Information
-                </h3>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center shrink-0">
+                    <FileText size={14} />
+                  </div>
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">
+                    Course Information
+                  </h3>
+                </div>
+                {initialPrefill && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] text-[10px] font-bold">
+                    <CheckCircle2 size={11} />
+                    From Routine
+                  </span>
+                )}
               </div>
 
               {docType === 'cover' && (
@@ -525,7 +564,8 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
                       <input
                         value={coverData.experimentNo}
                         onChange={(e) => setCoverData({ ...coverData, experimentNo: e.target.value })}
-                        className="w-full bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 rounded-[12px] p-3 text-xs font-bold text-[#0F172A] dark:text-white outline-none focus:border-[#1A64F0]"
+                        placeholder="e.g. 01"
+                        className="w-full bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 rounded-[12px] p-3 text-xs font-bold text-[#0F172A] dark:text-white placeholder:text-slate-400 outline-none focus:border-[#1A64F0]"
                       />
                     </div>
                     <div className="col-span-2">
@@ -544,6 +584,7 @@ export function LRCoverMaker({ onBack }: LRCoverMakerProps) {
                     </label>
                     <input
                       value={coverData.experimentName}
+                      placeholder="Enter experiment or assignment title"
                       onChange={(e) => setCoverData({ ...coverData, experimentName: e.target.value })}
                       className="w-full bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 rounded-[12px] p-3 text-xs font-bold text-[#0F172A] dark:text-white outline-none focus:border-[#1A64F0]"
                     />

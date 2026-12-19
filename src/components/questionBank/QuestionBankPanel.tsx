@@ -727,7 +727,7 @@ export function QuestionBankPanel({
             ) : (
               /* Clean empty state with instant upload & request actions */
               <div className="text-center py-12 px-5 rounded-[22px] bg-white dark:bg-[#0E172E] border border-[#DCE8FA] dark:border-slate-800">
-                <div className="w-12 h-12 rounded-2xl bg-[#EBF3FF] dark:bg-blue-950/50 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mx-auto mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#1A64F0] dark:bg-blue-950/50 text-white flex items-center justify-center mx-auto mb-3 clay-icon-well">
                   <FileText size={22} />
                 </div>
                 <h3 className="text-[15px] font-bold text-[#0F172A] dark:text-white">

@@ -1047,7 +1047,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                   Loading local workspace cache...
                 </div>
               ) : workspaces.length === 0 ? (
-                <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[22px] p-7 text-center space-y-3">
+                <div className="ax-card rounded-[22px] p-7 text-center space-y-3">
                   <div className="w-12 h-12 rounded-[16px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center mx-auto">
                     <FolderOpen size={24} />
                   </div>
@@ -1101,7 +1101,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                     return (
                       <div
                         key={ws.id}
-                        className={`ax-card clay-hover border-t-[3px] ${topRailClass} rounded-[22px] p-4 space-y-3 cursor-pointer`}
+                        className={`ax-card clay-hover rounded-[22px] p-4 space-y-3 cursor-pointer`}
                         onClick={() => {
                           setSelectedId(ws.id);
                           setActiveTab('overview');
@@ -1253,7 +1253,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                   <button
                     type="button"
                     onClick={handleExportPdf}
-                    className="ax-card clay-hover border-[#CFE0FC] dark:border-[#1E3A70] rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
+                    className="ax-card clay-hover rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
                   >
                     <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center">
                       <FileDown size={15} />
@@ -1266,7 +1266,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                   <button
                     type="button"
                     onClick={handleExportSlidesPdf}
-                    className="ax-card clay-hover border-[#CFE0FC] dark:border-[#1E3A70] rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
+                    className="ax-card clay-hover rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
                   >
                     <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center">
                       <Presentation size={15} />
@@ -1279,7 +1279,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                   <button
                     type="button"
                     onClick={handleExportSlidesMd}
-                    className="ax-card clay-hover border-[#CFE0FC] dark:border-[#1E3A70] rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
+                    className="ax-card clay-hover rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
                   >
                     <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center">
                       <FileText size={15} />
@@ -1292,7 +1292,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                   <button
                     type="button"
                     onClick={handleExportMarkdown}
-                    className="ax-card clay-hover border-[#CFE0FC] dark:border-[#1E3A70] rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
+                    className="ax-card clay-hover rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
                   >
                     <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center">
                       <FileText size={15} />
@@ -1305,7 +1305,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                   <button
                     type="button"
                     onClick={handleExportJson}
-                    className="ax-card clay-hover border-[#CFE0FC] dark:border-[#1E3A70] rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
+                    className="ax-card clay-hover rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
                   >
                     <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center">
                       <Download size={15} />
@@ -1334,7 +1334,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                       type="button"
                       onClick={handleManualSync}
                       disabled={isSyncing}
-                      className="ax-card clay-hover border-[#CFE0FC] dark:border-[#1E3A70] rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
+                      className="ax-card clay-hover rounded-[16px] p-2.5 flex flex-col items-center gap-1.5 text-center cursor-pointer"
                     >
                       <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center">
                         {isSyncing ? <Loader2 size={15} className="animate-spin" /> : <HardDrive size={15} />}
@@ -1376,7 +1376,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                     .find((m) => getDateCountdownLabel(m.date).daysDiff >= 0);
 
                   return (
-                    <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-3">
+                    <div className="ax-card rounded-[20px] p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="text-[13.5px] font-extrabold text-[#0F172A] dark:text-white">
                           Thesis Readiness Snapshot
@@ -1443,7 +1443,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                 })()}
 
                 {/* Project Overview Card */}
-                <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[22px] p-4 space-y-3">
+                <div className="ax-card rounded-[22px] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-[14px] font-extrabold text-[#0F172A] dark:text-white">
                       Project Overview
@@ -1640,7 +1640,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                   const chapters = activeWorkspace.chapters || [];
                   const chStats = computeChapterWritingStats(chapters);
                   return (
-                    <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[22px] p-4 space-y-3">
+                    <div className="ax-card rounded-[22px] p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center shrink-0">
@@ -1793,7 +1793,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                   const pct = Math.round((checkedCount / items.length) * 100);
 
                   return (
-                    <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[22px] p-4 space-y-3">
+                    <div className="ax-card rounded-[22px] p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center shrink-0">
@@ -1867,7 +1867,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                 {(() => {
                   const prog = computeRoadmapProgress(activeWorkspace.roadmap);
                   return (
-                    <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[22px] p-4 space-y-3">
+                    <div className="ax-card rounded-[22px] p-4 space-y-3">
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <h3 className="text-[14px] font-extrabold text-[#0F172A] dark:text-white">

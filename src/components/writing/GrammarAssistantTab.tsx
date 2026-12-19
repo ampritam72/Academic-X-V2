@@ -483,7 +483,7 @@ export function GrammarAssistantTab({
   const renderWorkspace = (wide: boolean) => (
     <div className="space-y-3.5">
       {/* Top Document & Controls Bar */}
-      <div className="ax-card rounded-[20px] border-t-[3px] border-t-[#1A64F0] p-3.5 space-y-2.5">
+      <div className="ax-card rounded-[20px] p-3.5 space-y-2.5">
         <div className="flex items-center gap-2">
           <input
             type="text"
@@ -622,7 +622,7 @@ export function GrammarAssistantTab({
       <div className={wide ? 'grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-start' : 'space-y-3.5'}>
         {/* TipTap Rich Editor Card */}
         <section
-          className={`ax-card border-[#CFE0FC] dark:border-[#1E3A70] rounded-[20px] p-3.5 space-y-2.5 ${
+          className={`ax-card rounded-[20px] p-3.5 space-y-2.5 ${
             wide ? 'lg:col-span-2' : ''
           }`}
         >

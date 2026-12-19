@@ -53,6 +53,7 @@ const RecentActivities = lazyWithRetry(() => import('./screens/RecentActivities'
 const AdminDashboard = lazyWithRetry(() => import('./screens/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 const SmartStudySuite = lazyWithRetry(() => import('./screens/SmartStudySuite').then((m) => ({ default: m.SmartStudySuite })));
 const LRCoverMaker = lazyWithRetry(() => import('./screens/LRCoverMaker').then((m) => ({ default: m.LRCoverMaker })));
+import type { CoverMakerPrefill } from './screens/LRCoverMaker';
 const AttendanceTracker = lazyWithRetry(() => import('./screens/AttendanceTracker').then((m) => ({ default: m.AttendanceTracker })));
 const ResumeBuilder = lazyWithRetry(() => import('./screens/ResumeBuilder').then((m) => ({ default: m.ResumeBuilder })));
 const CampusDirectory = lazyWithRetry(() => import('./screens/CampusDirectory').then((m) => ({ default: m.CampusDirectory })));
@@ -141,6 +142,7 @@ export default function AppContent() {
   const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null);
   const [teacherProfileReturnTo, setTeacherProfileReturnTo] = useState<string | null>(null);
   const [directoryInitialTab, setDirectoryInitialTab] = useState<'faculty' | 'free' | 'officers' | 'labs'>('faculty');
+  const [coverMakerPrefill, setCoverMakerPrefill] = useState<CoverMakerPrefill | null>(null);
   const prevTabRef = useRef('home');
   const subPageScrollRef = useRef<HTMLDivElement>(null);
 
@@ -286,6 +288,9 @@ export default function AppContent() {
       if (path === '/smart-navigation') {
         setDirectoryInitialTab('faculty');
       }
+      if (path === '/lr-cover') {
+        setCoverMakerPrefill(null);
+      }
       setCurrentSubPage(path);
       if (window.location.pathname !== path) {
         window.history.pushState({ tab: activeTab, subPage: path }, '', path);
@@ -426,6 +431,13 @@ export default function AppContent() {
                   onBack={closeSubPage}
                   onOpenTeacherProfile={(id) => openTeacherProfile(id, '/routine')}
                   onOpenFreeTeachers={() => openDirectoryWithTab('free')}
+                  onCreateCover={(prefill) => {
+                    setCoverMakerPrefill(prefill);
+                    setCurrentSubPage('/lr-cover');
+                    if (window.location.pathname !== '/lr-cover') {
+                      window.history.pushState({ tab: activeTab, subPage: '/lr-cover' }, '', '/lr-cover');
+                    }
+                  }}
                 />
               )}
               {currentSubPage === '/code-explainer' && (
@@ -450,7 +462,7 @@ export default function AppContent() {
                 <RecentActivities onBack={closeSubPage} />
               )}
               {currentSubPage === '/lr-cover' && (
-                <LRCoverMaker onBack={closeSubPage} />
+                <LRCoverMaker onBack={closeSubPage} initialPrefill={coverMakerPrefill} />
               )}
               {currentSubPage === '/attendance' && (
                 <AttendanceTracker onBack={closeSubPage} />

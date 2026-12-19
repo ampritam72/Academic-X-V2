@@ -96,7 +96,7 @@ export function AiDetectorTab({
       </section>
 
       {/* Text Input Preview Card */}
-      <section className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-3">
+      <section className="ax-card rounded-[20px] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-[13px] font-extrabold text-[#0B1228] dark:text-white">
             Document Text
@@ -166,7 +166,7 @@ export function AiDetectorTab({
       </div>
 
       {/* Helpful Navigation Back to Active Tools */}
-      <div className="ax-card border-[#CFE0FC] dark:border-[#1E3A70] rounded-[18px] p-3.5 flex items-center justify-between gap-2">
+      <div className="ax-card rounded-[18px] p-3.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <ShieldCheck size={16} className="text-[#1A64F0] dark:text-[#60A5FA] shrink-0" />
           <span className="text-[11.5px] font-bold text-[#0B1228] dark:text-white truncate">

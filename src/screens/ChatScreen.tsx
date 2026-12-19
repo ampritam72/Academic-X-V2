@@ -658,7 +658,7 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
                         onClick={openNewChatModal}
                         className="w-full ax-card clay-hover rounded-[18px] px-4 py-3.5 flex items-center gap-3.5 text-left cursor-pointer"
                       >
-                        <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
                           <Users size={19} strokeWidth={2.1} />
                         </div>
                         <div className="flex-1 min-w-0">

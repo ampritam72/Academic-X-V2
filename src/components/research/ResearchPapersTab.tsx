@@ -523,7 +523,7 @@ export function ResearchPapersTab({
 
       {/* Add / Edit Paper Form */}
       {showAddForm && (
-        <form onSubmit={handleSavePaper} className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-3">
+        <form onSubmit={handleSavePaper} className="ax-card rounded-[20px] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-[13px] font-extrabold text-[#0F172A] dark:text-white">
               {editingPaperId ? 'Edit Paper Details' : 'Add Research Paper'}

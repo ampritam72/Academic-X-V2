@@ -119,7 +119,7 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
 
             <div className="space-y-3 w-full">
               <div className="bg-[#EBF3FF]/70 dark:bg-slate-800/60 p-3.5 rounded-[14px] border border-[#D4E4FC]/70 dark:border-slate-700 flex items-center gap-3">
-                <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#D4E4FC] clay-icon-well rounded-[12px] flex items-center justify-center text-[#1A64F0]">
+                <div className="w-10 h-10 bg-[#1A64F0] -[#D4E4FC] clay-icon-well rounded-[12px] flex items-center justify-center text-white">
                   <Award size={19} />
                 </div>
                 <div>

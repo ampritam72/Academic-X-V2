@@ -7,16 +7,16 @@ import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { extractDocumentContent } from '../utils/fileExtractor';
 import {
-  ChevronLeft, BookOpen, Calendar, Zap,
+  ChevronLeft, ChevronRight, BookOpen, Calendar, Zap,
   FileText, Upload, FileUp, ClipboardList, PenTool,
   Clock, Target, ArrowRight, CheckCircle2,
-  Brain, Pen, FileQuestion, Send, Award, RotateCcw
+  Brain, Pen, FileQuestion, Send, Award, RotateCcw, Code, Presentation
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../lib/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { showToast } from '../components/Toast';
-import { AnimatedCounter, RadialGauge, TapRippleButton, TiltCard } from '../components/InteractivePrimitives';
+import { AnimatedCounter, RadialGauge, TapRippleButton } from '../components/InteractivePrimitives';
 import { SmartStudySkeleton } from '../components/SkeletonLoaders';
 import { SafeMarkdown } from '../components/SafeMarkdown';
 import { SaveToDriveButton } from '../components/SaveToDriveButton';
@@ -25,12 +25,14 @@ import { useAcademicCalendar } from '../context/CalendarContext';
 import { PageFeatureBanner } from '../components/PageFeatureBanner';
 import { PAGE_BANNERS } from '../data/banners';
 import { awardStudyPoints } from '../services/gamificationService';
+import { CodeExplainer } from './CodeExplainer';
+import { SlideAnalyzer } from './SlideAnalyzer';
 
 interface SmartStudySuiteProps {
   onBack: () => void;
 }
 
-type SuiteFeature = 'notes' | 'planner' | 'viva' | 'quiz' | null;
+type SuiteFeature = 'notes' | 'planner' | 'viva' | 'quiz' | 'code' | 'slide' | null;
 
 export function SmartStudySuite({ onBack }: SmartStudySuiteProps) {
   const [activeFeature, setActiveFeature] = useState<SuiteFeature>(null);
@@ -48,6 +50,28 @@ export function SmartStudySuite({ onBack }: SmartStudySuiteProps) {
             className="flex-1 flex flex-col"
           >
             <SuiteHome onBack={onBack} onSelect={setActiveFeature} />
+          </motion.div>
+        ) : activeFeature === 'code' ? (
+          <motion.div
+            key="suite-code"
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 24 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="flex-1 flex flex-col"
+          >
+            <CodeExplainer onBack={() => setActiveFeature(null)} />
+          </motion.div>
+        ) : activeFeature === 'slide' ? (
+          <motion.div
+            key="suite-slide"
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 24 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="flex-1 flex flex-col"
+          >
+            <SlideAnalyzer onBack={() => setActiveFeature(null)} />
           </motion.div>
         ) : (
           <motion.div
@@ -113,7 +137,7 @@ function SuiteHome({ onBack, onSelect }: { onBack: () => void; onSelect: (f: Sui
             </div>
             <div className="min-w-0">
               <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">Smart Study Suite</h1>
-              <p className="text-[11px] text-blue-100/90 font-medium mt-0.5 truncate">4 Tools · Powered by Xyra AI</p>
+              <p className="text-[11px] text-blue-100/90 font-medium mt-0.5 truncate">6 Tools · Powered by Xyra AI</p>
             </div>
           </div>
           <div className="w-9 h-9 rounded-xl overflow-hidden border border-white/30 shadow-xs shrink-0" title="Powered by Xyra AI">
@@ -126,35 +150,59 @@ function SuiteHome({ onBack, onSelect }: { onBack: () => void; onSelect: (f: Sui
         </div>
       </header>
 
-      <div className="p-5 space-y-3.5">
-        <PageFeatureBanner banner={PAGE_BANNERS.smartStudy} />
+      <div className="p-5 space-y-2.5">
+        <div className="pb-1">
+          <PageFeatureBanner banner={PAGE_BANNERS.smartStudy} />
+        </div>
 
         <FeatureCard
-          icon={<FileText className="text-[#1A64F0] dark:text-[#60A5FA]" size={22} />}
-          iconBg="bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border-[#D4E4FC] dark:border-[#1A64F0]/30"
+          icon={<Presentation className="text-white" size={19} />}
+          iconBg="bg-[#1A64F0]"
+          barClass="bg-[#1A64F0]"
+          title="Slide AI"
+          tag="AI"
+          desc="Summarize lecture slides into quick notes"
+          onClick={() => onSelect('slide')}
+        />
+        <FeatureCard
+          icon={<Code className="text-white" size={19} />}
+          iconBg="bg-[#1555D4]"
+          barClass="bg-[#6366F1]"
+          title="Code Lab"
+          tag="Lab"
+          desc="Explain, debug & trace code snippets"
+          onClick={() => onSelect('code')}
+        />
+        <FeatureCard
+          icon={<FileText className="text-white" size={19} />}
+          iconBg="bg-[#1D4ED8]"
+          barClass="bg-[#0284C7]"
           title="PDF to Smart Notes"
-          desc="Convert slides and PDFs into concise, readable exam notes & suggestions."
+          desc="Turn PDFs into concise exam notes"
           onClick={() => onSelect('notes')}
         />
         <FeatureCard
-          icon={<Brain className="text-[#1A64F0] dark:text-[#60A5FA]" size={22} />}
-          iconBg="bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border-[#D4E4FC] dark:border-[#1A64F0]/30"
+          icon={<Brain className="text-white" size={19} />}
+          iconBg="bg-[#134AC0]"
+          barClass="bg-[#10B981]"
           title="AI MCQ Quiz Mode"
-          desc="Generate interactive 5-question multiple choice tests from any topic or slide."
+          desc="5-question practice tests on any topic"
           onClick={() => onSelect('quiz')}
         />
         <FeatureCard
-          icon={<Zap className="text-[#1A64F0] dark:text-[#60A5FA]" size={22} />}
-          iconBg="bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border-[#D4E4FC] dark:border-[#1A64F0]/30"
+          icon={<Zap className="text-white" size={19} />}
+          iconBg="bg-[#0F47BE]"
+          barClass="bg-[#8B5CF6]"
           title="Interactive Mock Viva"
-          desc="Practice oral exam questions, submit your answer, and get an AI score out of 10."
+          desc="Oral questions with graded feedback"
           onClick={() => onSelect('viva')}
         />
         <FeatureCard
-          icon={<Calendar className="text-[#1A64F0] dark:text-[#60A5FA]" size={22} />}
-          iconBg="bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border-[#D4E4FC] dark:border-[#1A64F0]/30"
+          icon={<Calendar className="text-white" size={19} />}
+          iconBg="bg-[#0E3EA8]"
+          barClass="bg-[#1A64F0]"
           title="AI Study Planner"
-          desc="Get a personalized daily routine based on your exams and weak areas."
+          desc="Custom daily routine for exams"
           onClick={() => onSelect('planner')}
         />
       </div>
@@ -165,33 +213,53 @@ function SuiteHome({ onBack, onSelect }: { onBack: () => void; onSelect: (f: Sui
 function FeatureCard({
   icon,
   iconBg,
+  barClass,
   title,
+  tag,
   desc,
   onClick,
 }: {
   icon: any;
   iconBg: string;
+  barClass: string;
   title: string;
+  tag?: string;
   desc: string;
   onClick: () => void;
 }) {
   return (
-    <TiltCard maxTilt={4}>
-      <TapRippleButton
-        onClick={onClick}
-        whileTapScale={0.98}
-        className="w-full p-4.5 text-left rounded-[20px] clay-glass clay-hover group"
-      >
-        <div className="flex items-center justify-between mb-3">
-          <div className={`w-11 h-11 rounded-[14px] border clay-icon-well flex items-center justify-center ${iconBg}`}>
-            {icon}
-          </div>
-          <ArrowRight size={17} className="text-slate-400 group-hover:text-[#1A64F0] group-hover:translate-x-0.5 transition-all" />
+    <TapRippleButton
+      onClick={onClick}
+      whileTapScale={0.985}
+      className="w-full p-4 text-left rounded-[20px] ax-card clay-hover flex items-center gap-3.5 group"
+    >
+      {/* Left Vertical Color Bar matching Routine Card */}
+      <div className={`w-1 self-stretch min-h-[42px] rounded-full shrink-0 ${barClass}`} />
+
+      {/* Solid Brand-Blue Icon Well */}
+      <div className={`w-10 h-10 rounded-[12px] clay-icon-well flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${iconBg}`}>
+        {icon}
+      </div>
+
+      {/* Main Info */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <h3 className="text-[15px] font-bold text-[#0F172A] dark:text-white tracking-tight truncate">
+            {title}
+          </h3>
+          {tag && (
+            <span className="px-1.5 py-0.5 rounded-md bg-[#EBF3FF] dark:bg-[#192B52] text-[#1A64F0] dark:text-[#60A5FA] text-[10px] font-bold uppercase tracking-wide shrink-0">
+              {tag}
+            </span>
+          )}
         </div>
-        <h3 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white tracking-tight mb-1">{title}</h3>
-        <p className="text-xs text-[#475569] dark:text-slate-400 font-medium leading-relaxed">{desc}</p>
-      </TapRippleButton>
-    </TiltCard>
+        <p className="text-[12.5px] text-[#64748B] dark:text-slate-400 font-medium mt-0.5 truncate">
+          {desc}
+        </p>
+      </div>
+
+      <ChevronRight size={17} className="text-[#94A3B8] group-hover:text-[#1A64F0] group-hover:translate-x-0.5 transition-all shrink-0" />
+    </TapRippleButton>
   );
 }
 

@@ -631,7 +631,7 @@ export function ResearchNotesTasksTab({
       {subView === 'notes' && (
         <>
           {showNoteForm && (
-            <form onSubmit={handleSaveNote} className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-3">
+            <form onSubmit={handleSaveNote} className="ax-card rounded-[20px] p-4 space-y-3">
               <p className="text-[11.5px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
                 {editingNoteId ? 'Edit Research Note' : 'New Research Note'}
               </p>
@@ -793,7 +793,7 @@ export function ResearchNotesTasksTab({
       {subView === 'tasks' && (
         <>
           {workspace.tasks.length > 0 && (
-            <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[18px] p-3.5 space-y-2">
+            <div className="ax-card rounded-[18px] p-3.5 space-y-2">
               <div className="flex items-center justify-between text-[11.5px] font-extrabold">
                 <span className="text-[#0F172A] dark:text-white">Task Progress</span>
                 <span className="text-[#1A64F0] dark:text-[#93C5FD] tabular-nums">
@@ -833,7 +833,7 @@ export function ResearchNotesTasksTab({
           )}
 
           {showTaskForm && (
-            <form onSubmit={handleSaveTask} className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-3">
+            <form onSubmit={handleSaveTask} className="ax-card rounded-[20px] p-4 space-y-3">
               <p className="text-[11.5px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
                 {editingTaskId ? 'Edit Task' : 'New Task'}
               </p>
@@ -950,7 +950,7 @@ export function ResearchNotesTasksTab({
                       <button
                         type="button"
                         onClick={() => startEditTask(task)}
-                        className="w-8 h-8 rounded-[9px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#93C5FD] flex items-center justify-center cursor-pointer"
+                        className="w-8 h-8 rounded-[9px] bg-[#1A64F0] text-white flex items-center justify-center cursor-pointer clay-icon-well"
                         title="Edit task"
                       >
                         <Pencil size={13} />
@@ -1005,7 +1005,7 @@ export function ResearchNotesTasksTab({
           )}
 
           {showMeetingForm && (
-            <form onSubmit={handleSaveMeeting} className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-3">
+            <form onSubmit={handleSaveMeeting} className="ax-card rounded-[20px] p-4 space-y-3">
               <p className="text-[11.5px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
                 {editingMeetingId ? 'Edit Scheduled Event' : 'Schedule New Event'}
               </p>
@@ -1134,7 +1134,7 @@ export function ResearchNotesTasksTab({
                         <button
                           type="button"
                           onClick={() => startEditMeeting(item)}
-                          className="w-8 h-8 rounded-[9px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#93C5FD] flex items-center justify-center cursor-pointer"
+                          className="w-8 h-8 rounded-[9px] bg-[#1A64F0] text-white flex items-center justify-center cursor-pointer clay-icon-well"
                           title="Edit event"
                         >
                           <Pencil size={13} />

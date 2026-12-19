@@ -335,7 +335,7 @@ export function ClubEventDetailView({
         {/* Structured Date, Time & Venue Card */}
         <section className="ax-card rounded-[20px] p-4 grid grid-cols-2 gap-3.5">
           <div className="flex items-start gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
               <Calendar size={16} />
             </div>
             <div className="min-w-0">
@@ -349,7 +349,7 @@ export function ClubEventDetailView({
           </div>
 
           <div className="flex items-start gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
               <Clock size={16} />
             </div>
             <div className="min-w-0">
@@ -363,7 +363,7 @@ export function ClubEventDetailView({
           </div>
 
           <div className="col-span-2 flex items-start gap-2.5 pt-2.5 border-t border-[#EDF3FC] dark:border-[#1B2A4A]">
-            <div className="w-9 h-9 rounded-xl bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
               <MapPin size={16} />
             </div>
             <div className="min-w-0">

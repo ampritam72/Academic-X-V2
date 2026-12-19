@@ -558,7 +558,7 @@ export function SpendingTrackerScreen({ onBack }: SpendingTrackerScreenProps) {
                   {/* Chronological Daily Transaction List */}
                   {dayTransactions.length === 0 ? (
                     <div className="ax-card rounded-[22px] p-7 text-center space-y-2.5">
-                      <div className="w-12 h-12 rounded-2xl bg-[#EBF3FF] dark:bg-[#1A64F0]/18 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mx-auto">
+                      <div className="w-12 h-12 rounded-2xl bg-[#1A64F0] text-white flex items-center justify-center mx-auto clay-icon-well">
                         <Receipt size={22} />
                       </div>
                       <h3 className="text-[14.5px] font-extrabold text-[#0F172A] dark:text-white">

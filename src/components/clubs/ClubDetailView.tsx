@@ -1044,7 +1044,7 @@ export function ClubDetailView({
                   </div>
                 ) : (
                   <div className="flex items-center gap-3 p-3 rounded-xl bg-[#F5F8FF] dark:bg-[#0D162D] border border-[#DCE8FA] dark:border-[#1D3158]">
-                    <div className="w-9 h-9 rounded-lg bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
                       <Building2 size={17} />
                     </div>
                     <div>
@@ -1094,7 +1094,7 @@ export function ClubDetailView({
                 </div>
               ) : announcements.length === 0 ? (
                 <div className="ax-card rounded-[20px] p-8 text-center space-y-2">
-                  <div className="w-12 h-12 rounded-2xl bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-2xl bg-[#1A64F0] text-white flex items-center justify-center mx-auto clay-icon-well">
                     <Megaphone size={22} />
                   </div>
                   <p className="text-sm font-extrabold text-[#0F172A] dark:text-white">No Club Updates Yet</p>
@@ -1348,7 +1348,7 @@ export function ClubDetailView({
                         >
                           <div className="flex items-start justify-between gap-2.5">
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] font-extrabold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                              <div className="w-10 h-10 rounded-xl bg-[#1A64F0] text-white font-extrabold text-xs flex items-center justify-center overflow-hidden shrink-0 clay-icon-well">
                                 {app.avatarUrl ? (
                                   <img src={app.avatarUrl} alt={app.fullName} className="w-full h-full object-cover" />
                                 ) : (
@@ -1473,7 +1473,7 @@ export function ClubDetailView({
                 </div>
 
                 <div className="ax-card p-3.5 rounded-[18px] flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-[14px] bg-[#EBF3FF] dark:bg-[#17264A] border border-[#C8DCFB] dark:border-[#1D3158] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="w-12 h-12 rounded-[14px] bg-[#1A64F0] -[#C8DCFB] dark:-[#1D3158] text-white flex items-center justify-center overflow-hidden shrink-0 clay-icon-well">
                     {club.leader?.imageUrl ? (
                       <img src={club.leader.imageUrl} alt="Club Leader" className="w-full h-full object-cover" />
                     ) : (
@@ -1515,7 +1515,7 @@ export function ClubDetailView({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {club.committee.map((cm, idx) => (
                       <div key={`${cm.name}-${idx}`} className="ax-card p-3 rounded-[16px] flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] font-extrabold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#1A64F0] text-white font-extrabold text-xs flex items-center justify-center overflow-hidden shrink-0 clay-icon-well">
                           {cm.imageUrl ? (
                             <img src={cm.imageUrl} alt={cm.name} className="w-full h-full object-cover" />
                           ) : (

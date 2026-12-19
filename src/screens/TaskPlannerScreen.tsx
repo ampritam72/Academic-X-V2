@@ -556,7 +556,7 @@ export function TaskPlannerScreen({ onBack }: TaskPlannerScreenProps) {
           </div>
         ) : visibleTasks.length === 0 ? (
           <div className="ax-card rounded-[22px] p-8 text-center">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mb-3">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#1A64F0] -[#D4E4FC] dark:-[#244282] text-white flex items-center justify-center mb-3 clay-icon-well">
               {tab === 'completed' ? <CheckCircle2 size={22} /> : <ListTodo size={22} />}
             </div>
             <h2 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white">

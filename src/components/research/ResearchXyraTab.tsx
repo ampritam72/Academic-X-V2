@@ -255,7 +255,7 @@ export function ResearchXyraTab({
       </div>
 
       {/* Opt-in Context Toggle */}
-      <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[16px] px-3.5 py-3 flex items-center justify-between gap-3">
+      <div className="ax-card rounded-[16px] px-3.5 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center shrink-0">
             <ShieldCheck size={16} />

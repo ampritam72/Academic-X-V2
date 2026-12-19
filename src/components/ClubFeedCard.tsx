@@ -230,7 +230,7 @@ export function ClubFeedCard({
         >
           {/* Club Identity & Unboxed Post Metadata Header */}
           <header className="px-4 pt-4 pb-3 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-slate-800 border border-[#DCE8FA] dark:border-blue-400/20 clay-icon-well flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] overflow-hidden shrink-0">
+            <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] -[#DCE8FA] dark:-blue-400/20 clay-icon-well flex items-center justify-center text-white overflow-hidden shrink-0">
               {post.clubLogoUrl && !logoError ? (
                 <img
                   src={post.clubLogoUrl}

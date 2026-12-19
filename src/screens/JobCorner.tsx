@@ -562,7 +562,7 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
         {onNavigate && !isSearching && (
           <div className="ax-card rounded-[18px] px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
                 <FileText size={16} />
               </div>
               <div className="min-w-0">
@@ -695,7 +695,7 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
           </div>
         ) : filteredJobs.length === 0 ? (
           <div className="ax-card rounded-[22px] p-8 text-center space-y-3">
-            <div className="w-12 h-12 mx-auto rounded-[16px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center">
+            <div className="w-12 h-12 mx-auto rounded-[16px] bg-[#1A64F0] text-white flex items-center justify-center clay-icon-well">
               <Briefcase size={22} />
             </div>
             <div className="space-y-1">

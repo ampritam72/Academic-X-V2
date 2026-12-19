@@ -322,7 +322,7 @@ export function ResearchExperimentsTab({
 
       {/* Add / Edit Experiment Form */}
       {showAddForm && (
-        <form onSubmit={handleAddExperiment} className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-3">
+        <form onSubmit={handleAddExperiment} className="ax-card rounded-[20px] p-4 space-y-3">
           <p className="text-[12px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
             {editingExpId ? 'Edit Experiment Run' : 'Log New Experiment'}
           </p>
@@ -423,7 +423,7 @@ export function ResearchExperimentsTab({
 
       {/* Visual Model Comparison Chart */}
       {workspace.experiments.length >= 2 && (
-        <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-3">
+        <div className="ax-card rounded-[20px] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <BarChart3 size={16} className="text-[#1A64F0]" />
@@ -522,7 +522,7 @@ export function ResearchExperimentsTab({
         const deltas = computeExperimentDelta(expA, expB);
 
         return (
-          <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-3">
+          <div className="ax-card rounded-[20px] p-4 space-y-3">
             <div className="flex items-center gap-2">
               <ArrowLeftRight size={15} className="text-[#1A64F0]" />
               <h4 className="text-[13px] font-extrabold text-[#0F172A] dark:text-white">
@@ -643,7 +643,7 @@ export function ResearchExperimentsTab({
                     <button
                       type="button"
                       onClick={() => startEditExp(exp)}
-                      className="w-8 h-8 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#93C5FD] flex items-center justify-center shrink-0 cursor-pointer"
+                      className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white flex items-center justify-center shrink-0 cursor-pointer clay-icon-well"
                       title="Edit experiment"
                     >
                       <Pencil size={13} />
@@ -692,7 +692,7 @@ export function ResearchExperimentsTab({
       )}
 
       {/* Dataset Explorer (In-Browser CSV / JSON Analyzer) */}
-      <div className="ax-card rounded-[20px] p-4 space-y-3 border border-[#CFE0FC] dark:border-[#1E3A70] border-t-[3px] border-t-[#1A64F0]">
+      <div className="ax-card rounded-[20px] p-4 space-y-3 border border-[#CFE0FC] dark:border-[#1E3A70]">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-[12px] bg-[#1A64F0] text-white flex items-center justify-center shrink-0 shadow-xs">

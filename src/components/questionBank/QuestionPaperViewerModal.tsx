@@ -364,7 +364,7 @@ export function QuestionPaperViewerModal({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Open in new tab"
-                  className="w-11 h-11 rounded-xl bg-[#EBF3FF] dark:bg-[#172546] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center"
+                  className="w-11 h-11 rounded-xl bg-[#1A64F0] dark:bg-[#172546] text-white flex items-center justify-center clay-icon-well"
                 >
                   <ExternalLink size={16} />
                 </a>

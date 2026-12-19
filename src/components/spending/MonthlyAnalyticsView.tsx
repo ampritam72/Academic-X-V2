@@ -611,7 +611,7 @@ export function MonthlyAnalyticsView({
           {/* Most Used Payment Method */}
           {mostUsedPaymentMethod && (
             <div className="flex items-center gap-3 p-3 rounded-[16px] bg-slate-50 dark:bg-[#131E3A] border border-[#E6EEF9] dark:border-[#1E2E52]">
-              <div className="w-9 h-9 rounded-xl bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
                 <CreditCard size={17} />
               </div>
               <div className="min-w-0">

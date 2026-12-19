@@ -239,7 +239,7 @@ export function ClubEventFormModal({
                       placeholder="Paste https:// image URL or upload poster"
                       className="flex-1 ax-input p-3 rounded-xl text-xs font-medium"
                     />
-                    <label className="shrink-0 w-11 h-11 bg-[#EBF3FF] dark:bg-[#17264A] border border-[#C8DCFB] dark:border-[#1D3158] rounded-xl flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] cursor-pointer active:scale-95">
+                    <label className="shrink-0 w-11 h-11 bg-[#1A64F0] -[#C8DCFB] dark:-[#1D3158] rounded-xl flex items-center justify-center text-white cursor-pointer active:scale-95 clay-icon-well">
                       <Upload size={16} />
                       <input
                         type="file"

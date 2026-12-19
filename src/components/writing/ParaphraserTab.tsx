@@ -302,7 +302,7 @@ export function ParaphraserTab({
   const renderWorkspace = (wide: boolean) => (
     <div className="space-y-3.5">
       {/* Document Bar */}
-      <div className="ax-card rounded-[20px] border-t-[3px] border-t-[#1A64F0] p-3.5 space-y-3">
+      <div className="ax-card rounded-[20px] p-3.5 space-y-3">
         <div className="flex items-center gap-2">
           <input
             type="text"
@@ -420,7 +420,7 @@ export function ParaphraserTab({
       {/* Editor Panes (Stacked on Mobile 440px, Side-by-Side on Wide Fullscreen) */}
       <div className={wide ? 'grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch' : 'space-y-3.5'}>
         {/* Original Text Pane */}
-        <section className="ax-card border-[#CFE0FC] dark:border-[#1E3A70] rounded-[20px] p-3.5 flex flex-col gap-2.5">
+        <section className="ax-card rounded-[20px] p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[12.5px] font-extrabold text-[#0B1228] dark:text-white tracking-tight">
               Original Text
@@ -517,7 +517,7 @@ export function ParaphraserTab({
         </section>
 
         {/* Paraphrased Output Pane */}
-        <section className="ax-card border-[#CFE0FC] dark:border-[#1E3A70] rounded-[20px] p-3.5 flex flex-col gap-2.5">
+        <section className="ax-card rounded-[20px] p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[12.5px] font-extrabold text-[#0B1228] dark:text-white tracking-tight">
               Paraphrased Output
@@ -684,7 +684,7 @@ export function ParaphraserTab({
 
       {/* Sentence Comparison View (Row-by-row Original vs Rewritten) */}
       {showSentenceCompare && (
-        <section className="ax-card border-t-[3px] border-t-[#1A64F0] border-[#CFE0FC] dark:border-[#1E3A70] rounded-[20px] p-3.5 space-y-2.5">
+        <section className="ax-card rounded-[20px] p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[12.5px] font-extrabold text-[#0B1228] dark:text-white">
               Sentence Comparison ({Math.max(originalSentences.length, outputSentences.length)})
@@ -730,7 +730,7 @@ export function ParaphraserTab({
       )}
 
       {/* Freeze Words & Preserve Citations Controls */}
-      <section className="ax-card border-[#CFE0FC] dark:border-[#1E3A70] rounded-[20px] p-3.5 space-y-3">
+      <section className="ax-card rounded-[20px] p-3.5 space-y-3">
         <div className="space-y-1.5">
           <label className="text-[12px] font-extrabold text-[#0B1228] dark:text-white block">
             Freeze Technical Terms & Names

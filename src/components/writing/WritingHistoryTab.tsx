@@ -185,8 +185,8 @@ export function WritingHistoryTab({
 
       {/* Document Cards / Empty State */}
       {documents.length === 0 ? (
-        <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[22px] p-7 text-center space-y-2.5">
-          <div className="w-12 h-12 rounded-[15px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#93C5FD] flex items-center justify-center mx-auto">
+        <div className="ax-card rounded-[22px] p-7 text-center space-y-2.5">
+          <div className="w-12 h-12 rounded-[15px] bg-[#1A64F0] text-white flex items-center justify-center mx-auto clay-icon-well">
             <History size={22} />
           </div>
           <h4 className="text-[14px] font-extrabold text-[#0F172A] dark:text-white">
@@ -225,7 +225,7 @@ export function WritingHistoryTab({
             return (
               <div
                 key={doc.id}
-                className="ax-card clay-hover border-t-[3px] border-t-[#1A64F0] rounded-[18px] p-3.5 space-y-2.5"
+                className="ax-card clay-hover rounded-[18px] p-3.5 space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1 space-y-1">

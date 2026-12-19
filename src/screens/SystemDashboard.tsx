@@ -241,7 +241,7 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
                   className="w-full text-left flex items-center justify-between p-4.5 clay-glass clay-hover rounded-[20px] cursor-pointer group"
                 >
                   <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] rounded-[14px] flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 bg-[#1A64F0] -[#DCE8FA] dark:-[#1A64F0]/30 clay-icon-well text-white rounded-[14px] flex items-center justify-center shrink-0">
                       <action.icon size={20} />
                     </div>
                     <div>

@@ -151,7 +151,7 @@ export function GradingGuide({ onBack }: GradingGuideProps) {
             Assessment &amp; Retake Guidelines
           </h3>
           <div className="clay-glass clay-hover rounded-[20px] p-4 flex items-start gap-3">
-            <div className="w-10 h-10 rounded-[12px] bg-[#EBF3FF] dark:bg-slate-800 clay-icon-well flex items-center justify-center text-[#1A64F0] shrink-0">
+            <div className="w-10 h-10 rounded-[12px] bg-[#1A64F0] clay-icon-well flex items-center justify-center text-white shrink-0">
               <RefreshCw size={18} />
             </div>
             <div>

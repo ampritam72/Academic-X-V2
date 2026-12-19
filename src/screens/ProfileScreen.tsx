@@ -43,7 +43,7 @@ import {
 } from '../services/notificationService';
 import { saveEncryptedStudentLogin } from '../utils/studentLoginCrypto';
 import { calculateCreditWeightedCgpa } from '../utils/academicCalc';
-import { usePWAInstall } from '../components/PWAInstallBanner';
+import { usePWAInstall, PWAInstallGuideModal } from '../components/PWAInstallBanner';
 import { showToast } from '../components/Toast';
 import { DigitalStudentID } from '../components/DigitalStudentID';
 import { TapRippleButton } from '../components/InteractivePrimitives';
@@ -58,11 +58,12 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
   const { user, logout, updateProfile } = useAuth();
   const prefersReduced = useReducedMotion();
   const { theme, toggleTheme } = useTheme();
-  const { promptInstall, isInstalled } = usePWAInstall();
+  const { promptInstall, isInstalled, isInstallable } = usePWAInstall();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showCSEAbout, setShowCSEAbout] = useState(false);
   const [showDevAbout, setShowDevAbout] = useState(false);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [showNotificationsDrawer, setShowNotificationsDrawer] = useState(false);
   const [showStorageDrawer, setShowStorageDrawer] = useState(false);
 
@@ -384,11 +385,10 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
             <div className="grid grid-cols-3 gap-2.5">
               <TapRippleButton
                 onClick={() => onNavigate?.('/cgpa-calculator')}
-                className="ax-card clay-hover rounded-[18px] p-3.5 text-center border border-[#C7DBFD] dark:border-[#1E3A70] bg-gradient-to-b from-[#F7FAFF] to-white dark:from-[#122042] dark:to-[#0E1833] relative overflow-hidden group cursor-pointer"
+                className="ax-card clay-hover rounded-[18px] p-3.5 text-center relative overflow-hidden group cursor-pointer"
                 aria-label="Open CGPA Calculator"
               >
-                <span className="absolute inset-x-4 top-0 h-[2.5px] rounded-b-full bg-[#1A64F0] dark:bg-[#60A5FA]" />
-                <div className="w-9 h-9 mx-auto rounded-xl bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mb-2 group-hover:bg-[#1A64F0] group-hover:text-white transition-colors">
+                <div className="w-9 h-9 mx-auto rounded-xl bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
                   <GraduationCap size={17} strokeWidth={2.2} />
                 </div>
                 <p className="text-[17px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
@@ -402,11 +402,10 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
 
               <TapRippleButton
                 onClick={() => onNavigate?.('/attendance')}
-                className="ax-card clay-hover rounded-[18px] p-3.5 text-center border border-[#C7DBFD] dark:border-[#1E3A70] bg-gradient-to-b from-[#F7FAFF] to-white dark:from-[#122042] dark:to-[#0E1833] relative overflow-hidden group cursor-pointer"
+                className="ax-card clay-hover rounded-[18px] p-3.5 text-center relative overflow-hidden group cursor-pointer"
                 aria-label="Open Attendance Tracker"
               >
-                <span className="absolute inset-x-4 top-0 h-[2.5px] rounded-b-full bg-[#1A64F0] dark:bg-[#60A5FA]" />
-                <div className="w-9 h-9 mx-auto rounded-xl bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mb-2 group-hover:bg-[#1A64F0] group-hover:text-white transition-colors">
+                <div className="w-9 h-9 mx-auto rounded-xl bg-[#1555D4] clay-icon-well text-white flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
                   <CalendarCheck size={17} strokeWidth={2.2} />
                 </div>
                 <p className="text-[17px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
@@ -420,11 +419,10 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
 
               <TapRippleButton
                 onClick={() => onNavigate?.('/recent-activities')}
-                className="ax-card clay-hover rounded-[18px] p-3.5 text-center border border-[#C7DBFD] dark:border-[#1E3A70] bg-gradient-to-b from-[#F7FAFF] to-white dark:from-[#122042] dark:to-[#0E1833] relative overflow-hidden group cursor-pointer"
+                className="ax-card clay-hover rounded-[18px] p-3.5 text-center relative overflow-hidden group cursor-pointer"
                 aria-label="Open Saved AI Notes"
               >
-                <span className="absolute inset-x-4 top-0 h-[2.5px] rounded-b-full bg-[#1A64F0] dark:bg-[#60A5FA]" />
-                <div className="w-9 h-9 mx-auto rounded-xl bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mb-2 group-hover:bg-[#1A64F0] group-hover:text-white transition-colors">
+                <div className="w-9 h-9 mx-auto rounded-xl bg-[#1D4ED8] clay-icon-well text-white flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
                   <BookOpen size={17} strokeWidth={2.2} />
                 </div>
                 <p className="text-[17px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
@@ -450,11 +448,11 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                   Preferences
                 </span>
               </div>
-              <div className="ax-card rounded-[22px] border border-[#CFE0FC] dark:border-[#1E3566] divide-y divide-[#E6EFFD] dark:divide-[#1A2D54] overflow-hidden shadow-[0_8px_22px_-12px_rgba(26,100,240,0.2)]">
+              <div className="ax-card rounded-[22px] divide-y divide-[#E6EFFD] dark:divide-[#1A2D54] overflow-hidden">
                 <SettingsRow
                   onClick={() => setIsEditing(true)}
-                  icon={<Users size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                  iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
+                  icon={<Users size={18} className="text-white" />}
+                  iconBg="bg-[#1A64F0]"
                   title="Academic Profile"
                   subtitle="Edit details, photo and identity"
                 />
@@ -463,8 +461,8 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 <div>
                   <SettingsRow
                     onClick={() => setShowNotificationsDrawer((v) => !v)}
-                    icon={<Bell size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                    iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
+                    icon={<Bell size={18} className="text-white" />}
+                    iconBg="bg-[#1555D4]"
                     title="Notifications"
                     subtitle="Class, CT & assignment alerts"
                     trailing={
@@ -552,11 +550,11 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 {/* Appearance Direct Toggle Row */}
                 <div className="px-4 py-3.5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#1D4ED8] clay-icon-well text-white flex items-center justify-center shrink-0">
                       {theme === 'dark' ? (
-                        <Moon size={18} className="text-[#60A5FA]" />
+                        <Moon size={18} />
                       ) : (
-                        <Sun size={18} className="text-[#1A64F0]" />
+                        <Sun size={18} />
                       )}
                     </div>
                     <div className="min-w-0">
@@ -589,8 +587,8 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 <div>
                   <SettingsRow
                     onClick={() => setShowStorageDrawer((v) => !v)}
-                    icon={<Cloud size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                    iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
+                    icon={<Cloud size={18} className="text-white" />}
+                    iconBg="bg-[#134AC0]"
                     title="Storage & Backup"
                     subtitle="Google Drive sync"
                     trailing={
@@ -637,30 +635,10 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                       setNewPassword('');
                       setConfirmNewPassword('');
                     }}
-                    icon={<Lock size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                    iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
+                    icon={<Lock size={18} className="text-white" />}
+                    iconBg="bg-[#0F47BE]"
                     title="Account Security"
                     subtitle="Change your account password"
-                  />
-                )}
-
-                {!isInstalled && (
-                  <SettingsRow
-                    onClick={promptInstall}
-                    icon={<Smartphone size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                    iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
-                    title="Install Academic X App"
-                    subtitle="Add to your phone home screen"
-                  />
-                )}
-
-                {onNavigate && (
-                  <SettingsRow
-                    onClick={() => onNavigate('/help-support')}
-                    icon={<HelpCircle size={18} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                    iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
-                    title="Help & Support"
-                    subtitle="FAQ, guides and contact"
                   />
                 )}
               </div>
@@ -679,48 +657,50 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                   VU CSE
                 </span>
               </div>
-              <div className="ax-card rounded-[22px] border border-[#CFE0FC] dark:border-[#1E3566] divide-y divide-[#E6EFFD] dark:divide-[#1A2D54] overflow-hidden shadow-[0_8px_22px_-12px_rgba(26,100,240,0.2)]">
+              <div className="ax-card rounded-[22px] divide-y divide-[#E6EFFD] dark:divide-[#1A2D54] overflow-hidden">
+                <SettingsRow
+                  onClick={() => {
+                    if (isInstalled) {
+                      showToast('Academic X is already installed on this device.', 'success');
+                      return;
+                    }
+                    if (isInstallable) {
+                      void promptInstall();
+                    } else {
+                      setShowInstallGuide(true);
+                    }
+                  }}
+                  icon={<Smartphone size={18} className="text-white" />}
+                  iconBg="bg-[#1A64F0]"
+                  title="Install Academic X App"
+                  subtitle={isInstalled ? 'Installed on this device' : 'Add to your phone home screen'}
+                />
                 {onNavigate && (
-                  <>
-                    <SettingsRow
-                      onClick={() => onNavigate('/academic-calendar')}
-                      icon={<Calendar size={17} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                      iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
-                      title="VU Academic Calendar"
-                      subtitle="Semester dates, exams & holidays"
-                    />
-                    <SettingsRow
-                      onClick={() => onNavigate('/syllabus')}
-                      icon={<BookOpen size={17} className="text-[#1555D4] dark:text-[#60A5FA]" />}
-                      iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
-                      title="CSE 8-Semester Syllabus"
-                      subtitle="Complete course curriculum"
-                    />
-                    <SettingsRow
-                      onClick={() => onNavigate('/grading-guide')}
-                      icon={<Award size={17} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                      iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
-                      title="Grading & Retake Policy"
-                      subtitle="GPA scale and improvement rules"
-                    />
-                  </>
+                  <SettingsRow
+                    onClick={() => onNavigate('/help-support')}
+                    icon={<HelpCircle size={18} className="text-white" />}
+                    iconBg="bg-[#1555D4]"
+                    title="Help & Support"
+                    subtitle="FAQ, guides and contact"
+                  />
                 )}
                 <SettingsRow
                   onClick={() => setShowCSEAbout(true)}
-                  icon={<Info size={17} className="text-[#1555D4] dark:text-[#60A5FA]" />}
-                  iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
+                  icon={<Info size={17} className="text-white" />}
+                  iconBg="bg-[#1D4ED8]"
                   title="About Dept. of CSE, VU"
                   subtitle="Department overview & leadership"
                 />
                 <SettingsRow
                   onClick={() => setShowDevAbout(true)}
-                  icon={<Code size={17} className="text-[#1A64F0] dark:text-[#60A5FA]" />}
-                  iconBg="bg-[#EBF3FF] dark:bg-[#172B59] border border-[#D4E4FC] dark:border-[#244282]"
+                  icon={<Code size={17} className="text-white" />}
+                  iconBg="bg-[#134AC0]"
                   title="About Developers"
                   subtitle="Meet the Academic X team"
                 />
               </div>
             </section>
+            <PWAInstallGuideModal isOpen={showInstallGuide} onClose={() => setShowInstallGuide(false)} />
 
             {/* Sign Out Button */}
             <TapRippleButton

@@ -86,7 +86,7 @@ export function PlagiarismCheckerTab({
       </section>
 
       {/* Text Input & Exclusion Settings */}
-      <section className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-3">
+      <section className="ax-card rounded-[20px] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-[13px] font-extrabold text-[#0B1228] dark:text-white">
             Draft to Check
@@ -190,7 +190,7 @@ export function PlagiarismCheckerTab({
                 className="px-3 py-2.5 rounded-[12px] bg-[#F5F8FF] dark:bg-[#0E1B3B] border border-[#DCE8FA] dark:border-[#1E3466] flex items-center justify-between gap-2.5"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#93C5FD] flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
                     <Icon size={15} />
                   </div>
                   <div className="min-w-0">
@@ -212,7 +212,7 @@ export function PlagiarismCheckerTab({
       </section>
 
       {/* Active Tools Shortcut */}
-      <div className="ax-card border-[#CFE0FC] dark:border-[#1E3A70] rounded-[18px] p-3.5 flex items-center justify-between gap-2">
+      <div className="ax-card rounded-[18px] p-3.5 flex items-center justify-between gap-2">
         <span className="text-[11.5px] font-bold text-[#0B1228] dark:text-white truncate">
           Polish drafts while Similarity launches
         </span>

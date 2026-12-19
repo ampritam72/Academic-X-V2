@@ -148,9 +148,9 @@ export function StudioOverviewTab({
           <button
             type="button"
             onClick={onQuickPaste}
-            className="ax-card clay-hover border-[#CFE0FC] dark:border-[#1E3A70] border-t-[3px] border-t-[#1A64F0] rounded-[16px] p-3 flex flex-col items-center gap-1.5 text-center cursor-pointer"
+            className="ax-card clay-hover rounded-[16px] p-3 flex flex-col items-center gap-1.5 text-center cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] text-white shadow-xs flex items-center justify-center">
+            <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] clay-icon-well text-white shadow-xs flex items-center justify-center">
               <ClipboardPaste size={16} />
             </div>
             <span className="text-[11px] font-extrabold text-[#0F172A] dark:text-white leading-tight">
@@ -161,9 +161,9 @@ export function StudioOverviewTab({
           <button
             type="button"
             onClick={onQuickUpload}
-            className="ax-card clay-hover border-[#CFE0FC] dark:border-[#1E3A70] border-t-[3px] border-t-[#1A64F0] rounded-[16px] p-3 flex flex-col items-center gap-1.5 text-center cursor-pointer"
+            className="ax-card clay-hover rounded-[16px] p-3 flex flex-col items-center gap-1.5 text-center cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-[11px] bg-[#1555D4] text-white shadow-xs flex items-center justify-center">
+            <div className="w-9 h-9 rounded-[11px] bg-[#1555D4] clay-icon-well text-white shadow-xs flex items-center justify-center">
               <Upload size={16} />
             </div>
             <span className="text-[11px] font-extrabold text-[#0F172A] dark:text-white leading-tight">
@@ -174,9 +174,9 @@ export function StudioOverviewTab({
           <button
             type="button"
             onClick={() => onQuickStart('grammar')}
-            className="ax-card clay-hover border-[#CFE0FC] dark:border-[#1E3A70] border-t-[3px] border-t-[#1A64F0] rounded-[16px] p-3 flex flex-col items-center gap-1.5 text-center cursor-pointer"
+            className="ax-card clay-hover rounded-[16px] p-3 flex flex-col items-center gap-1.5 text-center cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-[11px] bg-[#1D4ED8] text-white shadow-xs flex items-center justify-center">
+            <div className="w-9 h-9 rounded-[11px] bg-[#1D4ED8] clay-icon-well text-white shadow-xs flex items-center justify-center">
               <PenLine size={16} />
             </div>
             <span className="text-[11px] font-extrabold text-[#0F172A] dark:text-white leading-tight">
@@ -205,17 +205,13 @@ export function StudioOverviewTab({
               <TapRippleButton
                 key={tool.id}
                 onClick={() => onSelectTab(tool.tab)}
-                className={`w-full ax-card clay-hover border-t-[3px] rounded-[20px] p-4 flex items-center gap-3.5 text-left group ${
-                  isComingSoon
-                    ? 'border-t-slate-400 dark:border-t-slate-600 border-[#DCE8FA] dark:border-[#1E2E52]'
-                    : 'border-t-[#1A64F0] border-[#CFE0FC] dark:border-[#1E3A70]'
-                }`}
+                className="w-full ax-card clay-hover rounded-[20px] p-4 flex items-center gap-3.5 text-left group"
               >
                 <div
-                  className={`w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 shadow-xs ${
+                  className={`w-11 h-11 rounded-[14px] clay-icon-well flex items-center justify-center shrink-0 shadow-xs text-white ${
                     isComingSoon
-                      ? 'bg-[#F0F6FF] dark:bg-[#111B33] text-[#1A64F0] dark:text-[#93C5FD] border border-[#CFE0FC] dark:border-[#1E3A70]'
-                      : 'bg-[#1A64F0] text-white'
+                      ? 'bg-[#1555D4]/80'
+                      : 'bg-[#1A64F0]'
                   }`}
                 >
                   <Icon size={20} />
@@ -251,10 +247,10 @@ export function StudioOverviewTab({
       </section>
 
       {/* Auto-Created Google Drive Folder Tree */}
-      <section className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[20px] p-4 space-y-2.5">
+      <section className="ax-card rounded-[20px] p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] text-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-[10px] bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center shrink-0">
               <HardDrive size={15} />
             </div>
             <div className="min-w-0">
@@ -340,7 +336,7 @@ export function StudioOverviewTab({
                 onClick={() => onOpenDocument(doc)}
                 className="w-full ax-card clay-hover rounded-[16px] p-3 flex items-center gap-3 text-left"
               >
-                <div className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#93C5FD] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center shrink-0">
                   <FileText size={16} />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -361,7 +357,7 @@ export function StudioOverviewTab({
 
       {/* Supported Languages & Usage Overview */}
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="ax-card border-[#CFE0FC] dark:border-[#1E3A70] border-t-[3px] border-t-[#1A64F0] rounded-[18px] p-3.5 space-y-2">
+        <div className="ax-card rounded-[18px] p-3.5 space-y-2">
           <div className="flex items-center gap-1.5 text-[#1A64F0] dark:text-[#60A5FA]">
             <Globe size={15} />
             <h4 className="text-[12px] font-extrabold text-[#0F172A] dark:text-white">
@@ -378,7 +374,7 @@ export function StudioOverviewTab({
           </div>
         </div>
 
-        <div className="ax-card border-[#CFE0FC] dark:border-[#1E3A70] border-t-[3px] border-t-[#1A64F0] rounded-[18px] p-3.5 space-y-2">
+        <div className="ax-card rounded-[18px] p-3.5 space-y-2">
           <div className="flex items-center gap-1.5 text-[#1A64F0] dark:text-[#60A5FA]">
             <BarChart3 size={15} />
             <h4 className="text-[12px] font-extrabold text-[#0F172A] dark:text-white">

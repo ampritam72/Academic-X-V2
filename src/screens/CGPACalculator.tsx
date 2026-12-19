@@ -470,7 +470,7 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
         <div className="clay-glass clay-hover p-4 rounded-[20px] space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well text-[#1A64F0] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-[#1A64F0] -[#D4E4FC] dark:-slate-700 clay-icon-well text-white flex items-center justify-center">
                 <Target size={16} />
               </div>
               <h3 className="text-[14px] font-bold text-[#0F172A] dark:text-white">
@@ -541,7 +541,7 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-[#1A64F0] shrink-0">
+                      <div className="w-9 h-9 bg-[#1A64F0] -[#D4E4FC] dark:-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-white shrink-0">
                         <BookOpen size={16} />
                       </div>
                       <div>

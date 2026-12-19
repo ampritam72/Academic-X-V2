@@ -575,7 +575,7 @@ export function AcademicCalendar({ onBack }: AcademicCalendarProps) {
         <div className="space-y-3">
           {allEvents.length === 0 ? (
             <div className="clay-glass rounded-[22px] p-8 text-center space-y-2">
-              <div className="w-12 h-12 mx-auto rounded-[14px] bg-[#EBF3FF] dark:bg-slate-800 clay-icon-well flex items-center justify-center text-[#1A64F0]">
+              <div className="w-12 h-12 mx-auto rounded-[14px] bg-[#1A64F0] clay-icon-well flex items-center justify-center text-white">
                 <BookOpen size={22} />
               </div>
               <p className="text-sm font-extrabold text-[#0F172A] dark:text-white">No events in this filter</p>
@@ -592,7 +592,7 @@ export function AcademicCalendar({ onBack }: AcademicCalendarProps) {
                   transition={{ delay: Math.min(idx * 0.03, 0.25) }}
                   className="clay-glass clay-hover rounded-[20px] p-4 flex items-start gap-3.5"
                 >
-                  <div className="w-10 h-10 rounded-[13px] bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#D4E4FC] dark:border-[#1A64F0]/30 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-10 h-10 rounded-[13px] bg-[#1A64F0] -[#D4E4FC] dark:-[#1A64F0]/30 clay-icon-well text-white flex items-center justify-center shrink-0 mt-0.5">
                     <Clock size={18} />
                   </div>
                   <div className="flex-1 min-w-0">

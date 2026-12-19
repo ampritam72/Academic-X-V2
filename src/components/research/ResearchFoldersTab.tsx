@@ -454,7 +454,7 @@ export function ResearchFoldersTab({
         className="ax-card rounded-[16px] p-3 space-y-2"
       >
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
             {item.storage === 'drive' ? <HardDrive size={16} /> : <Link2 size={16} />}
           </div>
           <div className="flex-1 min-w-0">
@@ -536,7 +536,7 @@ export function ResearchFoldersTab({
                   setSelectedFolderId(null);
                   setShowLinkForm(false);
                 }}
-                className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-9 h-9 rounded-[11px] bg-[#1A64F0] text-white flex items-center justify-center shrink-0 cursor-pointer clay-icon-well"
                 aria-label="Back to folders"
               >
                 <ChevronLeft size={18} />
@@ -661,7 +661,7 @@ export function ResearchFoldersTab({
       ) : (
         <>
           {/* Drive Status + Add Custom Folder */}
-          <div className="ax-card border-t-[3px] border-t-[#1A64F0] rounded-[18px] p-3.5 flex items-center justify-between gap-2.5">
+          <div className="ax-card rounded-[18px] p-3.5 flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] text-white shadow-sm flex items-center justify-center shrink-0">
                 <HardDrive size={17} />
@@ -782,7 +782,7 @@ export function ResearchFoldersTab({
                         onClick={() => !isEditing && setSelectedFolderId(folder.id)}
                         className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
                       >
-                        <div className="w-10 h-10 rounded-[12px] bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-[12px] bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
                           <Folder size={19} />
                         </div>
                         <div className="flex-1 min-w-0">

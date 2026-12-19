@@ -257,7 +257,7 @@ export function RecentActivities({ onBack }: RecentActivitiesProps) {
             <RecentActivitiesSkeleton count={5} />
           ) : liveActivities.length === 0 ? (
             <div className="clay-glass p-8 rounded-[22px] text-center space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-[#EBF3FF] dark:bg-slate-800 clay-icon-well text-[#1A64F0] flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center mx-auto">
                 <History size={22} />
               </div>
               <h3 className="text-sm font-extrabold text-[#0F172A] dark:text-white">No Recorded Activities Yet</h3>
@@ -282,7 +282,7 @@ export function RecentActivities({ onBack }: RecentActivitiesProps) {
                   onClick={() => setSelectedNote(activity)}
                   className="w-full text-left clay-glass clay-hover p-4 rounded-[20px] flex items-center gap-3.5"
                 >
-                  <div className="w-11 h-11 border border-[#D4E4FC] dark:bg-slate-800 dark:border-slate-700 bg-[#EBF3FF] text-[#1A64F0] dark:text-[#60A5FA] clay-icon-well rounded-[14px] flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 -[#D4E4FC] dark:-slate-700 bg-[#1A64F0] text-white clay-icon-well rounded-[14px] flex items-center justify-center shrink-0">
                     <FileText size={16} />
                   </div>
                   <div className="flex-1 min-w-0">

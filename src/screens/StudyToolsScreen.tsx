@@ -188,7 +188,13 @@ export function StudyToolsScreen({ onNavigate }: StudyToolsScreenProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ToolCategory>('all');
 
-  const allToolCards = useMemo(() => [...DASHBOARD_CARDS, ...EXTRA_AI_CARDS], []);
+  const allToolCards = useMemo(
+    () =>
+      [...DASHBOARD_CARDS, ...EXTRA_AI_CARDS].filter(
+        (card) => card.id !== 'code-explainer' && card.id !== 'slide-analyzer'
+      ),
+    []
+  );
   const query = searchQuery.trim().toLowerCase();
 
   const filteredTools = useMemo(() => {
@@ -394,7 +400,7 @@ export function StudyToolsScreen({ onNavigate }: StudyToolsScreenProps) {
                   className="clay-glass clay-hover p-4 rounded-[20px] flex items-center justify-between"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/18 border border-[#D4E4FC] dark:border-[#1A64F0]/30 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] rounded-xl flex items-center justify-center">
+                    <div className="w-10 h-10 bg-[#1A64F0] clay-icon-well text-white rounded-xl flex items-center justify-center">
                       <Users size={18} />
                     </div>
                     <div className="text-left">
@@ -417,7 +423,7 @@ export function StudyToolsScreen({ onNavigate }: StudyToolsScreenProps) {
                   className="clay-glass clay-hover p-4 rounded-[20px] flex items-center justify-between"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/18 border border-[#D4E4FC] dark:border-[#1A64F0]/30 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] rounded-xl flex items-center justify-center">
+                    <div className="w-10 h-10 bg-[#1555D4] clay-icon-well text-white rounded-xl flex items-center justify-center">
                       <PieChart size={18} />
                     </div>
                     <div className="text-left">
@@ -463,7 +469,7 @@ export function StudyToolsScreen({ onNavigate }: StudyToolsScreenProps) {
                       onClick={() => onNavigate(item.route)}
                       className="w-full h-full clay-glass clay-hover rounded-[20px] p-3.5 text-left flex items-center gap-3 min-h-[72px] group"
                     >
-                      <div className="w-10 h-10 rounded-[13px] bg-[#EBF3FF] dark:bg-[#1A64F0]/18 border border-[#D4E4FC] dark:border-[#1A64F0]/30 clay-icon-well text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110">
+                      <div className="w-10 h-10 rounded-[13px] bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110">
                         <Icon size={18} />
                       </div>
                       <div className="min-w-0">

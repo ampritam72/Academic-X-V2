@@ -1402,7 +1402,7 @@ ${taskSummary}`;
                   onClick={() => handleWelcomeCard('schedule')}
                   className="bg-white dark:bg-[#0F1830] border border-[#E5EEFB] dark:border-[#1B2B4B] rounded-[18px] p-3.5 text-left shadow-sm hover:border-[#1A64F0]/45 active:scale-[0.98] transition-all cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-[11px] bg-[#EBF3FF] dark:bg-[#192A52] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center mb-2.5">
+                  <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] dark:bg-[#192A52] text-white flex items-center justify-center mb-2.5 clay-icon-well">
                     <Calendar size={17} />
                   </div>
                   <h3 className="text-[13px] font-bold text-[#0F172A] dark:text-white leading-snug">

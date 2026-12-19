@@ -193,7 +193,7 @@ export function DriveBackupPanel() {
     <div className="clay-glass rounded-[20px] p-4 space-y-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 clay-icon-well rounded-[12px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] shrink-0">
+          <div className="w-10 h-10 bg-[#1A64F0] -[#DCE8FA] dark:-slate-700 clay-icon-well rounded-[12px] flex items-center justify-center text-white shrink-0">
             <Cloud size={18} />
           </div>
           <div className="min-w-0">
@@ -298,7 +298,7 @@ export function DriveBackupPanel() {
                         href={file.webViewLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-8 h-8 rounded-lg bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center"
+                        className="w-8 h-8 rounded-lg bg-[#1A64F0] text-white flex items-center justify-center clay-icon-well"
                         title="View in Google Drive"
                       >
                         <ExternalLink size={14} />

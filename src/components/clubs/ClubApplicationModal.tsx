@@ -142,7 +142,7 @@ export function ClubApplicationModal({
                 {/* Auto-filled Student Profile Strip */}
                 {user && (
                   <div className="p-3 rounded-2xl bg-[#F5F8FF] dark:bg-[#0D162D] border border-[#DCE8FA] dark:border-[#1D3158] flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center font-extrabold text-xs shrink-0 overflow-hidden">
+                    <div className="w-10 h-10 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center font-extrabold text-xs shrink-0 overflow-hidden clay-icon-well">
                       {user.avatarUrl ? (
                         <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
                       ) : (

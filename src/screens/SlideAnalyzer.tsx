@@ -213,7 +213,7 @@ Generate a structured study summary, core concepts, and key learning points with
                     key={idx}
                     className="bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700 p-3.5 rounded-[14px] flex items-center gap-3 group transition-colors"
                   >
-                    <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-slate-800 rounded-[12px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] border border-[#DCE8FA] dark:border-slate-700 shrink-0">
+                    <div className="w-10 h-10 bg-[#1A64F0] rounded-[12px] flex items-center justify-center text-white -[#DCE8FA] dark:-slate-700 shrink-0 clay-icon-well">
                       <File size={18} />
                     </div>
                     <div className="flex-1 min-w-0 text-left">

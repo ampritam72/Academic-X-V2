@@ -250,7 +250,7 @@ export function HelpSupport({ onBack }: HelpSupportProps) {
           className="clay-glass clay-hover rounded-[20px] p-4 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-[12px] bg-[#EBF3FF] dark:bg-slate-800 clay-icon-well flex items-center justify-center text-[#1A64F0] shrink-0">
+            <div className="w-10 h-10 rounded-[12px] bg-[#1A64F0] clay-icon-well flex items-center justify-center text-white shrink-0">
               <Shield size={18} />
             </div>
             <div className="min-w-0">

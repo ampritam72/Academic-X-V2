@@ -867,7 +867,7 @@ export function CampusDirectory({
                   className="clay-glass clay-hover p-4 rounded-[20px] flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-11 h-11 rounded-[14px] bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-[14px] bg-[#1A64F0] -[#DCE8FA] dark:-[#1A64F0]/30 text-white flex items-center justify-center shrink-0 clay-icon-well">
                       <Building2 size={20} />
                     </div>
                     <div className="min-w-0">
