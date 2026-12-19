@@ -28,6 +28,7 @@ import {
 import { calculateAttendanceStats } from '../utils/academicCalc';
 import { db } from '../lib/firebase';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { SaveToDriveButton } from '../components/SaveToDriveButton';
 
 interface AttendanceTrackerProps {
   onBack: () => void;
@@ -214,14 +215,31 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowAdd(!showAdd)}
-          className="w-10 h-10 rounded-[13px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] shadow-sm flex items-center justify-center active:scale-95 transition-all shrink-0 cursor-pointer"
-          aria-label="Add course"
-        >
-          <Plus size={19} strokeWidth={2.5} />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <SaveToDriveButton
+            compact
+            getPayload={() => {
+              if (courses.length === 0) {
+                showToast('Add a course before uploading to Drive.', 'info');
+                return null;
+              }
+              return {
+                subfolder: 'Attendance',
+                fileName: `AcademicX_Attendance_${new Date().toISOString().slice(0, 10)}.json`,
+                mimeType: 'application/json',
+                data: JSON.stringify({ updatedAt: new Date().toISOString(), overallPercent, courses }, null, 2),
+              };
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => setShowAdd(!showAdd)}
+            className="w-10 h-10 rounded-[13px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] shadow-sm flex items-center justify-center active:scale-95 transition-all shrink-0 cursor-pointer"
+            aria-label="Add course"
+          >
+            <Plus size={19} strokeWidth={2.5} />
+          </button>
+        </div>
       </header>
 
       <div className="p-5 space-y-5">
@@ -310,7 +328,7 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
         <div className="space-y-3.5">
           {courses.length === 0 ? (
             <div className="clay-glass p-7 rounded-[22px] text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#1A64F0] -[#D4E4FC] dark:-slate-700 clay-icon-well text-white flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] border border-[#8BB8FE] dark:border-[#2563EB] clay-icon-well text-white flex items-center justify-center mx-auto">
                 <CalendarCheck size={24} />
               </div>
               <h3 className="text-sm font-extrabold text-[#0F172A] dark:text-white">
@@ -416,7 +434,7 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
                     <button
                       type="button"
                       onClick={() => undoLast(course.id)}
-                      className="w-10 h-10 rounded-xl bg-[#F5F8FF] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#64748B] hover:text-[#1A64F0] flex items-center justify-center"
+                      className="w-10 h-10 rounded-xl bg-[#EBF3FF] dark:bg-[#101E42] border border-[#8BB8FE] dark:border-[#2563EB] text-[#1A64F0] dark:text-[#60A5FA] hover:bg-[#DCE8FA] flex items-center justify-center cursor-pointer"
                       title="Undo last"
                     >
                       <RotateCcw size={14} />
@@ -424,7 +442,7 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
                     <button
                       type="button"
                       onClick={() => removeCourse(course.id)}
-                      className="w-10 h-10 rounded-xl bg-[#F5F8FF] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#94A3B8] hover:text-rose-500 flex items-center justify-center"
+                      className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 text-rose-500 hover:bg-rose-100 flex items-center justify-center cursor-pointer"
                       title="Delete course"
                     >
                       <Trash2 size={14} />

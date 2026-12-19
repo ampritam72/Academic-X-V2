@@ -300,21 +300,21 @@ export function AddQuestionPaperSheet({
             role="dialog"
             aria-modal="true"
             aria-label={editingPaper ? 'Edit Question Paper' : 'Add Question Paper'}
-            className="w-full max-w-[440px] max-h-[92dvh] flex flex-col bg-white dark:bg-[#0E172E] border-t md:border border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[28px] md:rounded-[28px] shadow-2xl overflow-hidden"
+            className="w-full max-w-[440px] max-h-[92dvh] flex flex-col ax-modal-card rounded-t-[28px] md:rounded-[28px] overflow-hidden"
           >
             {/* Header */}
-            <div className="px-5 pt-3 pb-3 border-b border-[#E6EEF9] dark:border-[#1E2E52] shrink-0">
-              <div className="w-11 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-3 md:hidden" />
+            <div className="ax-brand-header px-5 pt-3 pb-3.5 text-white shrink-0">
+              <div className="w-11 h-1.5 bg-white/40 rounded-full mx-auto mb-3 md:hidden" />
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
+                  <h2 className="text-[17px] font-extrabold text-white tracking-tight">
                     {editingPaper
                       ? 'Edit Question Paper'
                       : canPublishDirectly
                       ? 'Publish Question Paper'
                       : 'Submit Question Paper'}
                   </h2>
-                  <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
+                  <p className="text-[11.5px] font-medium text-blue-100/90">
                     1st–8th Sem · Spring / Summer · Midterm / Final
                   </p>
                 </div>
@@ -322,7 +322,7 @@ export function AddQuestionPaperSheet({
                   type="button"
                   onClick={() => !isSaving && onClose()}
                   aria-label="Close"
-                  className="w-10 h-10 rounded-full bg-[#F1F5FF] dark:bg-[#172546] text-[#475569] dark:text-slate-300 flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
                 >
                   <X size={17} />
                 </button>

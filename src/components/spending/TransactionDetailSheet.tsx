@@ -84,7 +84,7 @@ export function TransactionDetailSheet({
             role="dialog"
             aria-modal="true"
             aria-label="Transaction Details"
-            className="w-full max-w-[440px] bg-white dark:bg-[#0E172E] border-t md:border border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[28px] md:rounded-[28px] p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-2xl"
+            className="ax-modal-card w-full max-w-[440px] rounded-t-[28px] md:rounded-[28px] overflow-hidden"
           >
             {(() => {
               const cat = CATEGORY_META[transaction.categoryId];
@@ -92,57 +92,51 @@ export function TransactionDetailSheet({
               const isIncome = transaction.type === 'income';
 
               return (
-                <div className="space-y-4">
-                  <div className="w-11 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto md:hidden" />
-
-                  {/* Header */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-12 h-12 rounded-[16px] flex items-center justify-center shrink-0 ${cat.softBgClass}`}
-                      >
-                        <SpendingCategoryIcon categoryId={transaction.categoryId} size={22} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white truncate">
-                            {cat.label}
-                          </h3>
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                              isIncome
-                                ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
-                                : 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
-                            }`}
-                          >
-                            {isIncome ? 'Income' : 'Expense'}
-                          </span>
+                <div>
+                  {/* Brand Header */}
+                  <div className="ax-brand-header px-5 pt-3 pb-4 text-white">
+                    <div className="w-11 h-1.5 bg-white/40 rounded-full mx-auto mb-3 md:hidden" />
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-[14px] bg-white/15 border border-white/25 flex items-center justify-center shrink-0 text-white">
+                          <SpendingCategoryIcon categoryId={transaction.categoryId} size={22} />
                         </div>
-                        <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 inline-flex items-center gap-1">
-                          {transaction.pendingSync ? (
-                            <>
-                              <CloudUpload size={12} className="text-amber-500" />
-                              Pending cloud sync
-                            </>
-                          ) : (
-                            <>
-                              <CloudCheck size={12} className="text-emerald-500" />
-                              Synced to cloud
-                            </>
-                          )}
-                        </p>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-[16px] font-extrabold text-white truncate">
+                              {cat.label}
+                            </h3>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/20 border border-white/25 text-white">
+                              {isIncome ? 'Income' : 'Expense'}
+                            </span>
+                          </div>
+                          <p className="text-[11.5px] font-medium text-blue-100 mt-0.5 inline-flex items-center gap-1">
+                            {transaction.pendingSync ? (
+                              <>
+                                <CloudUpload size={12} className="text-amber-200" />
+                                Pending cloud sync
+                              </>
+                            ) : (
+                              <>
+                                <CloudCheck size={12} className="text-emerald-200" />
+                                Synced to cloud
+                              </>
+                            )}
+                          </p>
+                        </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close details"
+                        className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer shrink-0"
+                      >
+                        <X size={16} />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      aria-label="Close details"
-                      className="w-8 h-8 rounded-full bg-[#F1F5FF] dark:bg-[#172546] text-[#475569] dark:text-slate-300 flex items-center justify-center cursor-pointer"
-                    >
-                      <X size={16} />
-                    </button>
                   </div>
 
+                  <div className="p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-4">
                   {/* Amount Hero Block */}
                   <div className="rounded-[18px] bg-[#F5F8FF] dark:bg-[#131E3A] border border-[#E6EEF9] dark:border-[#1E2E52] p-4 text-center">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
@@ -235,7 +229,7 @@ export function TransactionDetailSheet({
                       <button
                         type="button"
                         onClick={() => onEdit(transaction)}
-                        className="h-11 rounded-[14px] bg-[#1A64F0] hover:bg-[#1557D6] text-white text-[13px] font-bold flex items-center justify-center gap-1.5 shadow-[0_8px_16px_-6px_rgba(26,100,240,0.5)] cursor-pointer"
+                        className="h-11 rounded-[14px] gradient-btn text-white text-[13px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Pencil size={15} />
                         Edit
@@ -250,6 +244,7 @@ export function TransactionDetailSheet({
                       </button>
                     </div>
                   )}
+                  </div>
                 </div>
               );
             })()}

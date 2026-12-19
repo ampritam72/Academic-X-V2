@@ -86,10 +86,10 @@ export function TeacherQuickPopup({
               exit={{ opacity: 0, y: 18, scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 400, damping: 32 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[380px] bg-white dark:bg-[#0F1930] rounded-[24px] shadow-[0_24px_60px_-12px_rgba(11,30,91,0.45)] border border-[#DCE8FA] dark:border-[#20335C] overflow-hidden"
+              className="ax-modal-card w-full max-w-[380px] rounded-[24px] overflow-hidden"
             >
               {/* Brand Blue Header */}
-              <div className="relative bg-gradient-to-br from-[#2B7BFF] via-[#1A64F0] to-[#1142B8] px-5 py-4.5 text-white">
+              <div className="ax-brand-header relative px-5 py-4.5 text-white">
                 <button
                   type="button"
                   onClick={onClose}

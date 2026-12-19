@@ -1473,7 +1473,7 @@ export function ClubDetailView({
                 </div>
 
                 <div className="ax-card p-3.5 rounded-[18px] flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-[14px] bg-[#1A64F0] -[#C8DCFB] dark:-[#1D3158] text-white flex items-center justify-center overflow-hidden shrink-0 clay-icon-well">
+                  <div className="w-12 h-12 rounded-[14px] bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] border border-[#8BB8FE] dark:border-[#2563EB] text-white flex items-center justify-center overflow-hidden shrink-0 clay-icon-well">
                     {club.leader?.imageUrl ? (
                       <img src={club.leader.imageUrl} alt="Club Leader" className="w-full h-full object-cover" />
                     ) : (

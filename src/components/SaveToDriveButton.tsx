@@ -30,7 +30,7 @@ interface SaveToDriveButtonProps {
 
 export function SaveToDriveButton({
   getPayload,
-  label = 'Save to Drive',
+  label = 'Upload to Drive',
   compact = false,
   className = '',
 }: SaveToDriveButtonProps) {

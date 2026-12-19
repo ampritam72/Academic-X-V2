@@ -470,7 +470,7 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
         <div className="clay-glass clay-hover p-4 rounded-[20px] space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[#1A64F0] -[#D4E4FC] dark:-slate-700 clay-icon-well text-white flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] border border-[#8BB8FE] dark:border-[#2563EB] clay-icon-well text-white flex items-center justify-center">
                 <Target size={16} />
               </div>
               <h3 className="text-[14px] font-bold text-[#0F172A] dark:text-white">
@@ -522,7 +522,7 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
             <button
               type="button"
               onClick={addSemester}
-              className="px-3.5 py-2 rounded-full bg-[#EBF3FF] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 text-[#1A64F0] dark:text-[#60A5FA] text-[12px] font-bold flex items-center gap-1 active:scale-95 transition-transform"
+              className="px-3.5 py-2 rounded-full gradient-btn text-[12px] font-bold flex items-center gap-1 active:scale-95 transition-transform cursor-pointer"
             >
               <Plus size={14} /> Add Semester
             </button>
@@ -541,7 +541,7 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 bg-[#1A64F0] -[#D4E4FC] dark:-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-white shrink-0">
+                      <div className="w-9 h-9 bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] border border-[#8BB8FE] dark:border-[#2563EB] clay-icon-well rounded-xl flex items-center justify-center text-white shrink-0">
                         <BookOpen size={16} />
                       </div>
                       <div>
@@ -559,7 +559,7 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
                       <button
                         type="button"
                         onClick={() => addCourse(sem.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg bg-[#EBF3FF] dark:bg-[#101E42] border border-[#8BB8FE] dark:border-[#2563EB] text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-extrabold flex items-center gap-1 cursor-pointer"
                       >
                         <Plus size={12} /> Course
                       </button>

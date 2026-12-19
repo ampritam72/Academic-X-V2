@@ -35,8 +35,7 @@ interface RequestWithContext extends Request {
 
 const PORT = Number(process.env.PORT) || 3000;
 const FIREBASE_WEB_API_KEY = firebaseConfig.apiKey;
-// gemini-3.5-flash-lite responds in ~1s (vs 24-50s heavy thinking delay on gemini-4-hydrogen)
-const GEMINI_SAFETY_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
 
 // Cooldown cache (5 min) keyed by hash(provider:key) so invalid/expired keys don't delay every chat turn
 const INVALID_KEY_COOLDOWN_MS = 5 * 60 * 1000;
@@ -64,15 +63,9 @@ function markProviderKeyInvalid(provider: AiProviderId, apiKey: string): void {
 
 function getAiProviderCredentials(): ProviderCredentials {
   return {
-    cerebrasKey: (process.env.CEREBRAS_API_KEY || '').trim(),
     groqKey: (process.env.GROQ_API_KEY || '').trim(),
-    openrouterKey: (process.env.OPENROUTER_API_KEY || '').trim(),
-    appUrl: (process.env.APP_URL || '').trim(),
+    geminiKey: (process.env.GEMINI_API_KEY || '').trim(),
   };
-}
-
-function getGeminiSafetyKey(): string {
-  return (process.env.GEMINI_API_KEY || '').trim();
 }
 
 function buildGeminiInteractionInput(payload: ValidatedAiPayload): any {
@@ -180,10 +173,8 @@ async function startServer() {
   const startupCreds = getAiProviderCredentials();
   logEvent('info', 'server_config_checked', {
     nodeEnv: process.env.NODE_ENV || 'development',
-    cerebrasConfigured: Boolean(startupCreds.cerebrasKey),
     groqConfigured: Boolean(startupCreds.groqKey),
-    openrouterConfigured: Boolean(startupCreds.openrouterKey),
-    fallbackConfigured: Boolean(getGeminiSafetyKey()),
+    geminiConfigured: Boolean(startupCreds.geminiKey),
     projectId: firebaseConfig.projectId,
   });
 
@@ -244,19 +235,16 @@ async function startServer() {
   // Health Endpoint
   app.get('/api/health', (_req: Request, res: Response) => {
     const creds = getAiProviderCredentials();
-    const fallbackConfigured = Boolean(getGeminiSafetyKey());
+    const groqConfigured = Boolean(creds.groqKey);
+    const geminiConfigured = Boolean(creds.geminiKey);
     res.json({
       status: 'ok',
       uptimeSeconds: Math.round(process.uptime()),
       environment: process.env.NODE_ENV || 'development',
       services: {
-        aiConfigured: Boolean(
-          creds.cerebrasKey || creds.groqKey || creds.openrouterKey || fallbackConfigured
-        ),
-        cerebrasConfigured: Boolean(creds.cerebrasKey),
-        groqConfigured: Boolean(creds.groqKey),
-        openrouterConfigured: Boolean(creds.openrouterKey),
-        fallbackConfigured,
+        aiConfigured: groqConfigured || geminiConfigured,
+        groqConfigured,
+        geminiConfigured,
       },
       timestamp: new Date().toISOString(),
     });
@@ -400,7 +388,7 @@ async function startServer() {
     }
   });
 
-  // Protected AI Endpoint (Firebase ID token + rate limiting + free-cloud accuracy router)
+  // Protected AI Endpoint (Firebase ID token + rate limiting + Groq & Gemini router)
   app.post('/api/ai', async (req: RequestWithContext, res: Response) => {
     const requestId = req.requestId || 'unknown';
     const ip = getClientIp(req);
@@ -438,8 +426,7 @@ async function startServer() {
 
     const payload = validation.data;
     const creds = getAiProviderCredentials();
-    const geminiSafetyKey = getGeminiSafetyKey();
-    if (!creds.cerebrasKey && !creds.groqKey && !creds.openrouterKey && !geminiSafetyKey) {
+    if (!creds.groqKey && !creds.geminiKey) {
       return res.status(503).json({
         code: 'AI_NOT_CONFIGURED',
         error: 'AI service credentials are not configured on the server.',
@@ -448,11 +435,11 @@ async function startServer() {
     }
 
     const plan = buildProviderPlan(payload, creds);
-    if (plan.length === 0 && !geminiSafetyKey) {
+    if (plan.length === 0) {
       return res.status(503).json({
         code: 'AI_VISION_UNAVAILABLE',
         error: payload.image
-          ? 'Image analysis requires Groq or OpenRouter to be configured on the server.'
+          ? 'Image analysis requires Gemini or Groq to be configured on the server.'
           : 'No suitable AI provider is configured for this request.',
         requestId,
       });
@@ -470,12 +457,50 @@ async function startServer() {
 
     try {
       const failedAuthProviders = new Set<AiProviderId>();
+      let geminiClient: GoogleGenAI | null = null;
+      const geminiInput = creds.geminiKey ? buildGeminiInteractionInput(payload) : null;
 
       for (const attempt of plan) {
         if (requestAbortController.signal.aborted) break;
         if (failedAuthProviders.has(attempt.provider)) continue;
         if (isProviderKeyCoolingDown(attempt.provider, attempt.apiKey)) {
           failedAuthProviders.add(attempt.provider);
+          continue;
+        }
+
+        if (attempt.provider === 'gemini') {
+          try {
+            if (!geminiClient) {
+              geminiClient = new GoogleGenAI({
+                apiKey: attempt.apiKey,
+                httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+              });
+            }
+            const interaction = await geminiClient.interactions.create({
+              model: attempt.model || GEMINI_MODELS[0],
+              input: geminiInput,
+              system_instruction: modeConfig.systemInstruction,
+              store: false,
+            });
+            const cleanText = stripThinkBlocks(interaction.output_text || '');
+            if (cleanText) {
+              return res.json({ text: cleanText });
+            }
+          } catch (geminiErr: any) {
+            if (requestAbortController.signal.aborted) {
+              throw geminiErr;
+            }
+            const status = Number(geminiErr?.status || 0);
+            if (status === 401 || status === 403) {
+              failedAuthProviders.add('gemini');
+              markProviderKeyInvalid('gemini', attempt.apiKey);
+            }
+            logEvent('warn', 'ai_gemini_attempt_failed', {
+              requestId,
+              model: attempt.model,
+              reason: geminiErr?.message || 'gemini_failed',
+            });
+          }
           continue;
         }
 
@@ -535,40 +560,9 @@ async function startServer() {
         }
       }
 
-      // Automatic safety-net fallback when free-cloud keys are unconfigured or rejected
-      if (geminiSafetyKey && !requestAbortController.signal.aborted) {
-        const ai = new GoogleGenAI({
-          apiKey: geminiSafetyKey,
-          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-        });
-        const input = buildGeminiInteractionInput(payload);
-
-        for (const fallbackModel of GEMINI_SAFETY_MODELS) {
-          if (requestAbortController.signal.aborted) break;
-          try {
-            const interaction = await ai.interactions.create({
-              model: fallbackModel,
-              input,
-              system_instruction: modeConfig.systemInstruction,
-              store: false,
-            });
-            const cleanText = stripThinkBlocks(interaction.output_text || '');
-            if (cleanText) {
-              return res.json({ text: cleanText });
-            }
-          } catch (fallbackErr: any) {
-            logEvent('warn', 'ai_safety_fallback_failed', {
-              requestId,
-              model: fallbackModel,
-              reason: fallbackErr?.message || 'fallback_failed',
-            });
-          }
-        }
-      }
-
       return res.status(502).json({
         code: 'AI_PROVIDER_ERROR',
-        error: 'Xyra AI is temporarily busy across providers. Please try again in a moment.',
+        error: 'Xyra AI is temporarily busy across Gemini & Groq. Please try again in a moment.',
         requestId,
       });
     } catch (err: any) {
@@ -592,7 +586,7 @@ async function startServer() {
     }
   });
 
-  // Streaming SSE AI Endpoint (Cerebras -> Groq -> OpenRouter with live stages & <think> filtering)
+  // Streaming SSE AI Endpoint (Groq & Gemini with live stages & <think> filtering)
   app.post('/api/ai/stream', async (req: RequestWithContext, res: Response) => {
     const requestId = req.requestId || 'unknown';
     const ip = getClientIp(req);
@@ -630,8 +624,7 @@ async function startServer() {
 
     const payload = validation.data;
     const creds = getAiProviderCredentials();
-    const geminiSafetyKey = getGeminiSafetyKey();
-    if (!creds.cerebrasKey && !creds.groqKey && !creds.openrouterKey && !geminiSafetyKey) {
+    if (!creds.groqKey && !creds.geminiKey) {
       return res.status(503).json({
         code: 'AI_NOT_CONFIGURED',
         error: 'AI service credentials are not configured on the server.',
@@ -640,11 +633,11 @@ async function startServer() {
     }
 
     const plan = buildProviderPlan(payload, creds);
-    if (plan.length === 0 && !geminiSafetyKey) {
+    if (plan.length === 0) {
       return res.status(503).json({
         code: 'AI_VISION_UNAVAILABLE',
         error: payload.image
-          ? 'Image analysis requires Groq or OpenRouter to be configured on the server.'
+          ? 'Image analysis requires Gemini or Groq to be configured on the server.'
           : 'No suitable AI provider is configured for this request.',
         requestId,
       });
@@ -684,6 +677,8 @@ async function startServer() {
       emitStage(payload.image ? 'reading_image' : 'analyzing');
 
       const failedAuthProviders = new Set<AiProviderId>();
+      let geminiClient: GoogleGenAI | null = null;
+      const geminiInput = creds.geminiKey ? buildGeminiInteractionInput(payload) : null;
 
       for (let i = 0; i < plan.length; i += 1) {
         const attempt = plan[i];
@@ -696,6 +691,63 @@ async function startServer() {
 
         if (i > 0) {
           emitStage('reasoning');
+        }
+
+        if (attempt.provider === 'gemini') {
+          try {
+            if (!geminiClient) {
+              geminiClient = new GoogleGenAI({
+                apiKey: attempt.apiKey,
+                httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+              });
+            }
+            const stream = await geminiClient.interactions.create({
+              model: attempt.model || GEMINI_MODELS[0],
+              input: geminiInput,
+              system_instruction: modeConfig.systemInstruction,
+              stream: true,
+              store: false,
+            });
+
+            for await (const event of stream) {
+              if (requestAbortController.signal.aborted) break;
+              if (event.event_type === 'step.delta') {
+                if (
+                  (event.delta?.type === 'thought_summary' ||
+                    event.delta?.type === 'thought_signature') &&
+                  emittedChars === 0
+                ) {
+                  emitStage('reasoning');
+                } else if (event.delta?.type === 'text' && event.delta.text) {
+                  if (emittedChars === 0) emitStage('writing');
+                  emittedChars += event.delta.text.length;
+                  sendEvent({ delta: event.delta.text });
+                }
+              }
+            }
+
+            if (emittedChars > 0) {
+              sendEvent({ done: true });
+              return res.end();
+            }
+          } catch (geminiErr: any) {
+            if (requestAbortController.signal.aborted) break;
+            if (emittedChars > 0) {
+              sendEvent({ done: true });
+              return res.end();
+            }
+            const status = Number(geminiErr?.status || 0);
+            if (status === 401 || status === 403) {
+              failedAuthProviders.add('gemini');
+              markProviderKeyInvalid('gemini', attempt.apiKey);
+            }
+            logEvent('warn', 'ai_stream_gemini_attempt_failed', {
+              requestId,
+              model: attempt.model,
+              reason: geminiErr?.message || 'gemini_stream_failed',
+            });
+          }
+          continue;
         }
 
         try {
@@ -814,62 +866,6 @@ async function startServer() {
             model: attempt.model,
             reason: attemptErr?.message || 'stream_failed',
           });
-        }
-      }
-
-      // Automatic safety-net fallback when free-cloud keys are unconfigured or rejected
-      if (emittedChars === 0 && geminiSafetyKey && !requestAbortController.signal.aborted) {
-        emitStage('reasoning');
-        const ai = new GoogleGenAI({
-          apiKey: geminiSafetyKey,
-          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-        });
-        const input = buildGeminiInteractionInput(payload);
-
-        for (const fallbackModel of GEMINI_SAFETY_MODELS) {
-          if (requestAbortController.signal.aborted) break;
-          try {
-            const stream = await ai.interactions.create({
-              model: fallbackModel,
-              input,
-              system_instruction: modeConfig.systemInstruction,
-              stream: true,
-              store: false,
-            });
-
-            for await (const event of stream) {
-              if (requestAbortController.signal.aborted) break;
-              if (event.event_type === 'step.delta') {
-                if (
-                  (event.delta?.type === 'thought_summary' ||
-                    event.delta?.type === 'thought_signature') &&
-                  emittedChars === 0
-                ) {
-                  emitStage('reasoning');
-                } else if (event.delta?.type === 'text' && event.delta.text) {
-                  if (emittedChars === 0) emitStage('writing');
-                  emittedChars += event.delta.text.length;
-                  sendEvent({ delta: event.delta.text });
-                }
-              }
-            }
-
-            if (emittedChars > 0) {
-              sendEvent({ done: true });
-              return res.end();
-            }
-          } catch (fallbackErr: any) {
-            if (requestAbortController.signal.aborted) break;
-            if (emittedChars > 0) {
-              sendEvent({ done: true });
-              return res.end();
-            }
-            logEvent('warn', 'ai_stream_safety_fallback_failed', {
-              requestId,
-              model: fallbackModel,
-              reason: fallbackErr?.message || 'fallback_stream_failed',
-            });
-          }
         }
       }
 

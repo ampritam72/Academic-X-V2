@@ -205,15 +205,20 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
         >
           <ChevronLeft size={20} />
         </button>
-        <div className="min-w-0">
-          <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
-            {activePanel === 'menu'
-              ? 'System Actions'
-              : actions.find((a) => a.id === activePanel)?.name || 'System Actions'}
-          </h1>
-          <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
-            Core Infrastructure Controls
-          </p>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 bg-white/15 border border-white/25 rounded-[13px] flex items-center justify-center text-white shrink-0">
+            <Database size={19} />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
+              {activePanel === 'menu'
+                ? 'System Actions'
+                : actions.find((a) => a.id === activePanel)?.name || 'System Actions'}
+            </h1>
+            <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
+              Core Infrastructure Controls
+            </p>
+          </div>
         </div>
       </header>
 
@@ -228,6 +233,22 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
               transition={{ duration: 0.22 }}
               className="space-y-3.5"
             >
+              <div className="clay-glass-blue rounded-[22px] p-4.5 text-white flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-blue-100/85">
+                    Admin Operations Console
+                  </p>
+                  <h2 className="text-[16px] font-extrabold tracking-tight mt-0.5">
+                    Infrastructure &amp; RBAC Control
+                  </h2>
+                  <p className="text-[11px] text-blue-100/90 mt-0.5">
+                    Manage section configs, directory backfill, security rules, and audit logs.
+                  </p>
+                </div>
+                <div className="w-11 h-11 rounded-[14px] bg-white/18 border border-white/25 flex items-center justify-center shrink-0">
+                  <Shield size={20} />
+                </div>
+              </div>
               {actions.map((action, idx) => (
                 <motion.button
                   key={action.id}
@@ -241,7 +262,7 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
                   className="w-full text-left flex items-center justify-between p-4.5 clay-glass clay-hover rounded-[20px] cursor-pointer group"
                 >
                   <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 bg-[#1A64F0] -[#DCE8FA] dark:-[#1A64F0]/30 clay-icon-well text-white rounded-[14px] flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] border border-[#8BB8FE] dark:border-[#2563EB] clay-icon-well text-white rounded-[14px] flex items-center justify-center shrink-0">
                       <action.icon size={20} />
                     </div>
                     <div>

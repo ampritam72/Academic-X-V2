@@ -279,15 +279,6 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
             onClick={onClose}
             className="fixed inset-0 z-[140] bg-slate-950/92 backdrop-blur-sm flex flex-col items-center justify-center p-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
           >
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close image viewer"
-              className="absolute top-[calc(1rem+env(safe-area-inset-top,0px))] right-4 z-10 w-10 h-10 rounded-full bg-white/15 border border-white/25 text-white flex items-center justify-center hover:bg-white/25 active:scale-90 transition-all cursor-pointer"
-            >
-              <X size={18} />
-            </button>
-
             <motion.div
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -296,32 +287,39 @@ export function ImageLightboxModal({ image, onClose }: ImageLightboxModalProps) 
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-2xl flex flex-col items-center gap-3"
             >
+              <div className="ax-brand-header w-full max-w-lg rounded-[18px] px-4 py-2.5 flex items-center justify-between gap-3 text-white shadow-[0_12px_28px_-10px_rgba(26,100,240,0.65)]">
+                <div className="flex items-center gap-2 min-w-0">
+                  {image.tag && (
+                    <span className="px-2 py-0.5 rounded-md bg-white/20 border border-white/25 text-white text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                      {image.tag}
+                    </span>
+                  )}
+                  <p className="text-[13px] font-extrabold text-white truncate">
+                    {image.title || 'Highlight Preview'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close image viewer"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center active:scale-90 transition-all cursor-pointer shrink-0"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
               <img
                 src={image.url}
                 alt={image.title || image.caption || 'Preview'}
-                className="max-h-[76dvh] w-auto max-w-full rounded-2xl object-contain border border-white/15 shadow-2xl bg-slate-900"
+                className="max-h-[70dvh] w-auto max-w-full rounded-2xl object-contain border-2 border-[#60A5FA]/75 shadow-[0_0_32px_rgba(26,100,240,0.45)] bg-slate-900"
                 referrerPolicy="no-referrer"
               />
 
-              {(image.title || image.caption || image.tag) && (
-                <div className="w-full max-w-lg rounded-2xl bg-slate-900/90 border border-white/15 px-4 py-3 text-left">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {image.tag && (
-                      <span className="px-2 py-0.5 rounded-md bg-[#1A64F0] text-white text-[10px] font-extrabold uppercase tracking-wider">
-                        {image.tag}
-                      </span>
-                    )}
-                    {image.title && (
-                      <p className="text-[13px] font-extrabold text-white leading-snug">
-                        {image.title}
-                      </p>
-                    )}
-                  </div>
-                  {image.caption && (
-                    <p className="text-[12px] text-slate-300 mt-1 leading-relaxed">
-                      {image.caption}
-                    </p>
-                  )}
+              {image.caption && (
+                <div className="w-full max-w-lg rounded-2xl bg-[#0B1641]/92 border-[1.5px] border-[#60A5FA]/45 px-4 py-3 text-left">
+                  <p className="text-[12px] text-blue-100 leading-relaxed">
+                    {image.caption}
+                  </p>
                 </div>
               )}
             </motion.div>

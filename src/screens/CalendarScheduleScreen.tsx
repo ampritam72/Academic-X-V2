@@ -232,10 +232,10 @@ export function CalendarScheduleScreen({ onBack }: CalendarScheduleScreenProps) 
           <button
             type="button"
             onClick={() => setCategoryFilter('all')}
-            className={`px-3 py-1.5 rounded-full text-[11.5px] font-extrabold whitespace-nowrap border transition-all ${
+            className={`px-3.5 py-1.5 rounded-full text-[11.5px] font-extrabold whitespace-nowrap border transition-all cursor-pointer ${
               categoryFilter === 'all'
-                ? 'bg-[#0F172A] dark:bg-white text-white dark:text-[#0F172A] border-[#0F172A] dark:border-white shadow-sm'
-                : 'bg-white dark:bg-[#111B33] text-[#475569] dark:text-slate-300 border-[#E6EEF9] dark:border-[#1E2E52]'
+                ? 'bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] text-white border-[#1A64F0] shadow-[0_6px_14px_-4px_rgba(26,100,240,0.45)]'
+                : 'bg-white dark:bg-[#111B33] text-[#475569] dark:text-slate-300 border-[#8BB8FE] dark:border-[#2563EB]'
             }`}
           >
             All Events

@@ -124,7 +124,7 @@ service cloud.firestore {
       return data.keys().hasAll(['fullName', 'email', 'studentId'])
         && data.keys().hasOnly([
           'uid', 'studentId', 'fullName', 'displayName', 'email', 'roles',
-          'batch', 'section', 'semester', 'department', 'cgpa',
+          'batch', 'section', 'semester', 'department', 'cgpa', 'phone',
           'avatarUrl', 'photoUrl', 'streakDays', 'points', 'savedNotesCount',
           'lastActiveDate', 'myClubs', 'createdAt', 'updatedAt', 'lastLoginAt'
         ])
@@ -133,6 +133,7 @@ service cloud.firestore {
         && data.get('displayName', '') is string && data.get('displayName', '').size() <= 120
         && data.email is string && data.email.size() <= 200
         && data.get('studentId', '') is string && data.get('studentId', '').size() <= 24
+        && data.get('phone', '') is string && data.get('phone', '').size() <= 24
         && data.get('batch', '') is string && data.get('batch', '').size() <= 20
         && data.get('section', '') is string && data.get('section', '').size() <= 10
         && data.get('semester', '') is string && data.get('semester', '').size() <= 20
@@ -444,7 +445,7 @@ service cloud.firestore {
     function isValidChatMessage(data) {
       return data.keys().hasAll(['senderId', 'text'])
         && data.keys().hasOnly([
-          'chatId', 'senderId', 'senderName', 'senderAvatarUrl', 'text', 'fileUrl', 'fileType', 'replyToText', 'replyToSender', 'createdAt'
+          'chatId', 'senderId', 'senderName', 'senderAvatarUrl', 'text', 'fileUrl', 'fileType', 'replyToText', 'replyToSender', 'deliveredTo', 'readBy', 'createdAt'
         ])
         && data.senderId == request.auth.uid
         && data.get('chatId', '') is string && data.get('chatId', '').size() <= 128
@@ -454,7 +455,9 @@ service cloud.firestore {
         && isSafeChatFileUrl(data.get('fileUrl', ''))
         && data.get('fileType', '') is string && data.get('fileType', '').size() <= 30
         && data.get('replyToText', '') is string && data.get('replyToText', '').size() <= 200
-        && data.get('replyToSender', '') is string && data.get('replyToSender', '').size() <= 120;
+        && data.get('replyToSender', '') is string && data.get('replyToSender', '').size() <= 120
+        && data.get('deliveredTo', []) is list && data.get('deliveredTo', []).size() <= 200
+        && data.get('readBy', []) is list && data.get('readBy', []).size() <= 200;
     }
 
     function isValidSectionConfig(data) {
@@ -489,7 +492,7 @@ service cloud.firestore {
 
     function ownerUserUpdateAllowed() {
       return incoming().diff(existing()).affectedKeys().hasOnly([
-        'fullName', 'avatarUrl', 'photoUrl', 'batch', 'section', 'semester',
+        'fullName', 'avatarUrl', 'photoUrl', 'batch', 'section', 'semester', 'phone',
         'department', 'cgpa', 'myClubs', 'updatedAt', 'lastLoginAt', 'studentId',
         'points', 'streakDays', 'savedNotesCount', 'lastActiveDate'
       ])
@@ -646,6 +649,22 @@ service cloud.firestore {
 
       allow update: if false;
       allow delete: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+    }
+
+    // Profile avatars indexed by Student ID as the shared academic tracking key
+    match /studentAvatars/{studentId} {
+      allow get: if isSignedIn() && isValidStudentId(studentId);
+      allow list: if false;
+      allow create, update: if isSignedIn()
+        && isValidStudentId(studentId)
+        && incoming().keys().hasAll(['uid', 'studentId', 'avatarUrl'])
+        && incoming().keys().hasOnly(['uid', 'studentId', 'avatarUrl', 'updatedAt'])
+        && incoming().uid == request.auth.uid
+        && incoming().studentId == studentId
+        && isSafeImageUrl(incoming().get('avatarUrl', ''))
+        && exists(/databases/$(database)/documents/studentIds/$(studentId))
+        && get(/databases/$(database)/documents/studentIds/$(studentId)).data.uid == request.auth.uid;
+      allow delete: if isAdmin();
     }
 
     // Zero-PII encrypted envelope (PBKDF2-SHA256 + AES-256-GCM) enabling Student ID password login
@@ -1748,18 +1767,21 @@ service cloud.firestore {
           && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.get('participants', [])
           && isValidChatMessage(incoming());
 
-        allow update: if false;
-
-        allow delete: if isSignedIn()
+        allow update: if isSignedIn()
           && isValidId(chatId)
           && isValidId(messageId)
-          && (
-            isAdmin() ||
-            (
-              existing().senderId == request.auth.uid &&
-              request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.get('participants', [])
-            )
-          );
+          && exists(/databases/$(database)/documents/chats/$(chatId))
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.get('participants', [])
+          && incoming().diff(existing()).affectedKeys().hasOnly(['deliveredTo', 'readBy'])
+          && incoming().get('deliveredTo', []) is list
+          && incoming().get('deliveredTo', []).size() <= 200
+          && incoming().get('deliveredTo', []).hasAll(existing().get('deliveredTo', []))
+          && incoming().get('readBy', []) is list
+          && incoming().get('readBy', []).size() <= 200
+          && incoming().get('readBy', []).hasAll(existing().get('readBy', []));
+
+        // Messages are permanent — nobody can delete chat messages
+        allow delete: if false;
       }
     }
 

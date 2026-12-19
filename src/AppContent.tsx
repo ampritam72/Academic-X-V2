@@ -22,6 +22,7 @@ import { CalendarModalsHost } from './components/calendar/CalendarModalsHost';
 import { AskAIModal } from './components/AskAIModal';
 import { useTheme } from './context/ThemeContext';
 import { setupNativeBackButton, syncNativeStatusBar } from './utils/nativeApp';
+import { CompleteProfileGate } from './components/CompleteProfileGate';
 import type { AiModalLaunchAction } from './types/aiChat';
 
 function lazyWithRetry<T extends ComponentType<any>>(
@@ -143,7 +144,7 @@ export default function AppContent() {
   const [aiLaunchAction, setAiLaunchAction] = useState<AiModalLaunchAction | null>(null);
   const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null);
   const [teacherProfileReturnTo, setTeacherProfileReturnTo] = useState<string | null>(null);
-  const [directoryInitialTab, setDirectoryInitialTab] = useState<'faculty' | 'free' | 'officers' | 'labs'>('faculty');
+  const [directoryInitialTab, setDirectoryInitialTab] = useState<'faculty' | 'free' | 'officers'>('faculty');
   const [coverMakerPrefill, setCoverMakerPrefill] = useState<CoverMakerPrefill | null>(null);
   const prevTabRef = useRef('home');
   const subPageScrollRef = useRef<HTMLDivElement>(null);
@@ -259,7 +260,7 @@ export default function AppContent() {
     }
   };
 
-  const openDirectoryWithTab = (tab: 'faculty' | 'free' | 'officers' | 'labs') => {
+  const openDirectoryWithTab = (tab: 'faculty' | 'free' | 'officers') => {
     setDirectoryInitialTab(tab);
     setCurrentSubPage('/smart-navigation');
     if (window.location.pathname !== '/smart-navigation') {
@@ -362,6 +363,21 @@ export default function AppContent() {
       <>
         <ToastContainer />
         <AuthScreen />
+      </>
+    );
+  }
+
+  const isProfileIncomplete =
+    !user.studentId?.trim() ||
+    !user.batch?.trim() ||
+    !user.semester?.trim() ||
+    !user.section?.trim();
+
+  if (isProfileIncomplete) {
+    return (
+      <>
+        <ToastContainer />
+        <CompleteProfileGate />
       </>
     );
   }

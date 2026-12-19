@@ -140,7 +140,7 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
           <h1 className="text-[18px] font-extrabold">Faculty Profile</h1>
         </header>
         <div className="p-6 text-center">
-          <div className="bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] rounded-[22px] p-8">
+          <div className="ax-card rounded-[22px] p-8">
             <p className="text-[14px] font-bold text-[#0F172A] dark:text-white">
               Teacher profile not found
             </p>
@@ -307,7 +307,7 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
               className="space-y-4"
             >
               {/* Contact Card */}
-              <div className="bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] rounded-[20px] p-4 space-y-3">
+              <div className="ax-card rounded-[20px] p-4 space-y-3">
                 <h2 className="text-[13.5px] font-extrabold text-[#0F172A] dark:text-white">
                   Contact
                 </h2>
@@ -388,7 +388,7 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
 
               {/* Research Areas */}
               {fieldEntries.length > 0 && (
-                <div className="bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] rounded-[20px] p-4 space-y-3">
+                <div className="ax-card rounded-[20px] p-4 space-y-3">
                   <h2 className="text-[13.5px] font-extrabold text-[#0F172A] dark:text-white">
                     Research Areas
                   </h2>
@@ -431,7 +431,7 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
 
               {/* Free Today */}
               {liveStatus.freeSlotsToday.length > 0 && (
-                <div className="bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] rounded-[20px] p-4 space-y-2">
+                <div className="ax-card rounded-[20px] p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <h2 className="text-[13.5px] font-extrabold text-[#0F172A] dark:text-white">
                       Free Today
@@ -468,7 +468,7 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
               transition={{ duration: 0.16 }}
               className="space-y-4"
             >
-              <div className="bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] rounded-[20px] p-4 space-y-3">
+              <div className="ax-card rounded-[20px] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-[13.5px] font-extrabold text-[#0F172A] dark:text-white">
                     Weekly Schedule
@@ -600,7 +600,7 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
               className="space-y-3"
             >
               {profile.publications.length === 0 ? (
-                <div className="bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] rounded-[20px] p-8 text-center">
+                <div className="ax-card rounded-[20px] p-8 text-center">
                   <FileText size={28} className="mx-auto text-[#94A3B8] mb-2" />
                   <p className="text-[13px] font-bold text-[#0F172A] dark:text-white">
                     No publications
@@ -619,7 +619,7 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
               ) : (
                 <>
                   {/* Search & Type Filter */}
-                  <div className="bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] rounded-[18px] p-3.5 space-y-2.5">
+                  <div className="ax-card rounded-[18px] p-3.5 space-y-2.5">
                     <div className="relative">
                       <Search
                         size={15}
@@ -667,7 +667,7 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
                     {shownPubs.map((pub, idx) => (
                       <article
                         key={`${pub.title}-${idx}`}
-                        className="bg-white dark:bg-[#111B33] border border-[#E2ECFA] dark:border-[#1E2E52] rounded-[18px] p-4 space-y-2"
+                        className="ax-card clay-hover rounded-[18px] p-4 space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="text-[10.5px] font-extrabold uppercase tracking-wide text-[#1A64F0] dark:text-[#60A5FA]">

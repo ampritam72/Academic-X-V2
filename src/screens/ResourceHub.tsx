@@ -20,6 +20,7 @@ import {
   CloudUpload,
   ChevronRight,
   Pencil,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../lib/firebase';
@@ -794,7 +795,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                       }}
                       className="clay-glass clay-hover p-3.5 rounded-[20px] flex items-center gap-3 cursor-pointer"
                     >
-                      <div className="w-11 h-11 bg-[#1A64F0] dark:bg-blue-950/40 -[#D4E4FC] dark:-slate-700 rounded-xl flex items-center justify-center text-white shrink-0 clay-icon-well">
+                      <div className="w-11 h-11 bg-[#1A64F0] dark:bg-blue-950/40 border border-[#D4E4FC] dark:border-slate-700 rounded-xl flex items-center justify-center text-white shrink-0 clay-icon-well">
                         <FileText size={19} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -854,7 +855,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                       whileHover={{ y: -1.5 }}
                       className="clay-glass clay-hover p-4 rounded-[20px] flex items-center gap-3.5"
                     >
-                      <div className="w-11 h-11 bg-[#1A64F0] -[#D4E4FC] dark:-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-white shrink-0">
+                      <div className="w-11 h-11 bg-[#1A64F0] border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-white shrink-0">
                         <FileText size={20} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -936,7 +937,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                       whileHover={{ y: -1.5 }}
                       className="clay-glass clay-hover p-4 rounded-[20px] flex items-center gap-3.5"
                     >
-                      <div className="w-11 h-11 bg-[#1A64F0] -[#D4E4FC] dark:-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-white shrink-0">
+                      <div className="w-11 h-11 bg-[#1A64F0] border border-[#D4E4FC] dark:border-slate-700 clay-icon-well rounded-xl flex items-center justify-center text-white shrink-0">
                         <FileText size={20} />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -1079,16 +1080,37 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                 initial={{ scale: 0.94, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.94, opacity: 0 }}
-                className="clay-glass w-full max-w-sm rounded-[24px] p-6 shadow-2xl max-h-[88dvh] overflow-y-auto"
+                className="ax-modal-card w-full max-w-sm rounded-[24px] overflow-hidden max-h-[88dvh] flex flex-col"
               >
-              <div className="flex items-center gap-3 mb-5">
-                <div className="w-10 h-10 clay-glass-blue rounded-xl flex items-center justify-center text-white">
-                  <Upload size={18} />
+              <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 bg-white/15 border border-white/25 rounded-xl flex items-center justify-center text-white shrink-0">
+                    <Upload size={17} />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-[16px] font-extrabold text-white truncate">
+                      {editingSlideId ? 'Edit Slide' : 'Upload Slide'}
+                    </h2>
+                    <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                      Resource &amp; Notes Vault
+                    </p>
+                  </div>
                 </div>
-                <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-white">
-                  {editingSlideId ? 'Edit Slide' : 'Upload Slide'}
-                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingSlideId(null);
+                    setSelectedSlideFile(null);
+                    setIsUploadModalOpen(false);
+                  }}
+                  aria-label="Close upload modal"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
               </div>
+
+              <div className="p-5 overflow-y-auto no-scrollbar">
 
               <div className="space-y-3">
                 <input
@@ -1107,7 +1129,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                   <select
                     className="h-[46px] bg-[#F5F8FF] dark:bg-slate-800 px-3 rounded-xl text-[13px] font-medium outline-none border border-[#DCE8FA] dark:border-slate-700 text-[#0F172A] dark:text-white"
                     value={newSlide.semester}
-                    onChange={(e) => setNewSlide({ ...newSlide, semester: e.target.value })}
+                    onChange={(e) => setNewSlide({ ...newSlide, semester: e.target.value as SemesterId })}
                   >
                     {['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'].map((s) => (
                       <option key={s} value={s}>
@@ -1180,6 +1202,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                 >
                   {isUploadingToDrive ? 'Uploading...' : editingSlideId ? 'Update' : 'Publish'}
                 </button>
+              </div>
               </div>
               </motion.div>
             </div>

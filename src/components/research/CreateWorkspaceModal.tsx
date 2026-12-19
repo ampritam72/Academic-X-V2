@@ -90,7 +90,7 @@ export function CreateWorkspaceModal({
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 40, opacity: 0 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-[440px] max-h-[90dvh] bg-white dark:bg-[#0D162E] rounded-t-[26px] sm:rounded-[26px] border border-[#DCE8FA] dark:border-[#1E2E52] shadow-2xl flex flex-col overflow-hidden"
+          className="ax-modal-card w-full max-w-[440px] max-h-[90dvh] rounded-t-[26px] sm:rounded-[26px] flex flex-col overflow-hidden"
         >
           {/* Brand Header */}
           <div className="px-5 py-4 ax-brand-header text-white flex items-center justify-between gap-3 shrink-0">

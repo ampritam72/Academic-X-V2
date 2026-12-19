@@ -12,14 +12,18 @@ import { normalizeSection, normalizeSemester, normalizeStudentId } from '../util
 import { saveEncryptedStudentLogin } from '../utils/studentLoginCrypto';
 import { syncDailyStudyStreak } from '../services/gamificationService';
 import { getApiUrl } from '../utils/apiBase';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import {
   onAuthStateChanged,
   signInWithPopup,
+  signInWithCredential,
   GoogleAuthProvider,
   signOut,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   updateProfile as updateFirebaseAuthProfile,
+  type User as FirebaseUser,
 } from 'firebase/auth';
 import {
   doc,
@@ -65,6 +69,7 @@ const OWNER_EDITABLE_PROFILE_FIELDS = new Set<keyof UserProfile | 'photoUrl'>([
   'cgpa',
   'myClubs',
   'studentId',
+  'phone',
 ]);
 
 function normalizeRoles(raw: unknown): UserRole[] {
@@ -260,9 +265,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithGoogle = async () => {
     setIsLoading(true);
     try {
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      const firebaseUser = result.user;
+      let firebaseUser: FirebaseUser;
+      if (Capacitor.isNativePlatform()) {
+        const nativeResult = await FirebaseAuthentication.signInWithGoogle({
+          skipNativeAuth: true,
+        });
+        const idToken = nativeResult.credential?.idToken;
+        if (!idToken) {
+          throw new Error(
+            'Google Sign-In could not retrieve an ID token. Make sure the Android app (com.academicx.vucse) and its SHA-1 fingerprint are added in Firebase Console.'
+          );
+        }
+        const credential = GoogleAuthProvider.credential(idToken);
+        const result = await signInWithCredential(auth, credential);
+        firebaseUser = result.user;
+      } else {
+        const provider = new GoogleAuthProvider();
+        const result = await signInWithPopup(auth, provider);
+        firebaseUser = result.user;
+      }
 
       const userRef = doc(db, 'users', firebaseUser.uid);
       const docSnap = await getDoc(userRef);
@@ -292,7 +313,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           uid: firebaseUser.uid,
           fullName,
           studentId: '',
-          avatarUrl: firebaseUser.photoURL || '',
+          avatarUrl: '',
           batch: '',
           section: '',
           semester: '',
@@ -386,7 +407,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             uid: firebaseUser.uid,
             fullName,
             studentId: '',
-            avatarUrl: firebaseUser.photoURL || '',
+            avatarUrl: '',
             batch: '',
             section: '',
             semester: '',
@@ -571,6 +592,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     registrationDetailsRef.current = null;
     clearDriveAccessToken();
     await clearPrivateCaches();
+    if (Capacitor.isNativePlatform()) {
+      await FirebaseAuthentication.signOut().catch(() => {});
+    }
     await signOut(auth);
   };
 
@@ -663,6 +687,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       await batch.commit();
+
+      // Mirror profile photo keyed by Student ID so avatars are tracked reliably by Student ID
+      const finalStudentId = String(sanitizedUpdate.studentId ?? currentStudentId).trim();
+      if (sanitizedUpdate.avatarUrl !== undefined && STUDENT_ID_REGEX.test(finalStudentId)) {
+        try {
+          await setDoc(
+            doc(db, 'studentAvatars', finalStudentId),
+            {
+              uid: currentUser.uid,
+              studentId: finalStudentId,
+              avatarUrl: String(sanitizedUpdate.avatarUrl || ''),
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+        } catch (avatarErr) {
+          console.warn('studentAvatars sync skipped:', avatarErr);
+        }
+      }
     } catch (error) {
       console.error('updateProfile error', error);
       throw error;

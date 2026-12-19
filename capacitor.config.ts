@@ -20,6 +20,14 @@ const config: CapacitorConfig = {
       backgroundColor: '#1854E8',
       overlaysWebView: false,
     },
+    FirebaseAuthentication: {
+      skipNativeAuth: true,
+      providers: ['google.com'],
+    },
+    LocalNotifications: {
+      smallIcon: 'ic_launcher',
+      iconColor: '#1A64F0',
+    },
   },
 };
 

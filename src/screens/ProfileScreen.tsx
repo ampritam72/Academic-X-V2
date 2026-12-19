@@ -15,7 +15,6 @@ import {
   Info,
   LogOut,
   Code,
-  Smartphone,
   Calendar,
   BookOpen,
   HelpCircle,
@@ -25,6 +24,10 @@ import {
   CalendarCheck,
   MessageCircle,
   Megaphone,
+  Eye,
+  EyeOff,
+  Calculator,
+  X,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
@@ -37,18 +40,20 @@ import { AboutCSE } from './AboutCSE';
 import { AboutDeveloper } from './AboutDeveloper';
 import {
   getNotificationPermissionStatus,
+  refreshNativeNotificationPermissionStatus,
   requestNotificationPermission,
+  saveNotificationSettings,
   showNotification,
   registerWebPushIfConfigured,
 } from '../services/notificationService';
 import { saveEncryptedStudentLogin } from '../utils/studentLoginCrypto';
 import { calculateCreditWeightedCgpa } from '../utils/academicCalc';
-import { usePWAInstall, PWAInstallGuideModal } from '../components/PWAInstallBanner';
 import { showToast } from '../components/Toast';
 import { DigitalStudentID } from '../components/DigitalStudentID';
 import { TapRippleButton } from '../components/InteractivePrimitives';
 import { DriveBackupPanel } from '../components/DriveBackupPanel';
 import { ModalPortal } from '../components/ModalPortal';
+import { DefaultAvatar } from '../components/DefaultAvatar';
 
 interface ProfileScreenProps {
   onNavigate?: (path: string) => void;
@@ -58,12 +63,10 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
   const { user, logout, updateProfile } = useAuth();
   const prefersReduced = useReducedMotion();
   const { theme, toggleTheme } = useTheme();
-  const { promptInstall, isInstalled, isInstallable } = usePWAInstall();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showCSEAbout, setShowCSEAbout] = useState(false);
   const [showDevAbout, setShowDevAbout] = useState(false);
-  const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [showNotificationsDrawer, setShowNotificationsDrawer] = useState(false);
   const [showStorageDrawer, setShowStorageDrawer] = useState(false);
 
@@ -91,23 +94,55 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
   );
 
   useEffect(() => {
-    try {
-      localStorage.setItem('userSettings', JSON.stringify(settings));
-    } catch {
-      // ignore storage quota/privacy errors
-    }
+    saveNotificationSettings(settings);
   }, [settings]);
+
+  useEffect(() => {
+    void refreshNativeNotificationPermissionStatus().then((status) => {
+      setNotifPerm(status);
+    });
+  }, []);
+
+  const cgpaHiddenKey = user?.id ? `academicx_cgpa_hidden_${user.id}` : 'academicx_cgpa_hidden';
+  const [cgpaHidden, setCgpaHidden] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(cgpaHiddenKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      setCgpaHidden(localStorage.getItem(cgpaHiddenKey) === '1');
+    } catch {
+      setCgpaHidden(false);
+    }
+  }, [cgpaHiddenKey]);
+
+  const toggleCgpaVisibility = () => {
+    setCgpaHidden((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(cgpaHiddenKey, next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  };
 
   const toggleSetting = async (key: 'classReminders' | 'deadlineReminders' | 'noticeAlerts' | 'chatAlerts') => {
     const nextVal = !settings[key];
+    const nextSettings = { ...settings, [key]: nextVal };
+    setSettings(nextSettings);
+    saveNotificationSettings(nextSettings);
     if (nextVal) {
       try {
         await requestNotificationPermission();
-        setNotifPerm(getNotificationPermissionStatus());
+        const refreshed = await refreshNativeNotificationPermissionStatus();
+        setNotifPerm(refreshed);
         if (user?.id) void registerWebPushIfConfigured(user.id);
       } catch {}
     }
-    setSettings((prev) => ({ ...prev, [key]: nextVal }));
   };
 
   const handleEnableOrTestPush = async () => {
@@ -207,6 +242,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
     batch: user?.batch || '',
     section: user?.section || '',
     semester: user?.semester || '',
+    phone: user?.phone || '',
     avatarUrl: user?.avatarUrl || '',
   });
 
@@ -224,6 +260,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
         batch: user?.batch || '',
         section: user?.section || '',
         semester: user?.semester || '',
+        phone: user?.phone || '',
         avatarUrl: user?.avatarUrl || '',
       });
       setImageError(null);
@@ -384,19 +421,32 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
             {/* Clickable Academic Overview Strip (CGPA, Attendance, AI Notes) */}
             <div className="grid grid-cols-3 gap-2.5">
               <TapRippleButton
-                onClick={() => onNavigate?.('/cgpa-calculator')}
+                onClick={toggleCgpaVisibility}
                 className="ax-card clay-hover rounded-[18px] p-3.5 text-center relative overflow-hidden group cursor-pointer"
-                aria-label="Open CGPA Calculator"
+                aria-label={cgpaHidden ? 'Reveal CGPA' : 'Hide CGPA'}
+                title={cgpaHidden ? 'Tap to reveal CGPA' : 'Tap to hide CGPA'}
               >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onNavigate?.('/cgpa-calculator');
+                  }}
+                  aria-label="Open CGPA Calculator"
+                  title="Open CGPA Calculator"
+                  className="absolute top-2 right-2 w-6 h-6 rounded-lg bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
+                >
+                  <Calculator size={12} />
+                </button>
                 <div className="w-9 h-9 mx-auto rounded-xl bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
                   <GraduationCap size={17} strokeWidth={2.2} />
                 </div>
                 <p className="text-[17px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
-                  {cgpaValue.toFixed(2)}
+                  {cgpaHidden ? '•••' : cgpaValue.toFixed(2)}
                 </p>
-                <p className="mt-1.5 inline-flex items-center justify-center gap-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
+                <p className="mt-1.5 inline-flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
                   <span>CGPA</span>
-                  <ChevronRight size={11} className="group-hover:translate-x-0.5 transition-transform" />
+                  {cgpaHidden ? <Eye size={11} /> : <EyeOff size={11} />}
                 </p>
               </TapRippleButton>
 
@@ -405,7 +455,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 className="ax-card clay-hover rounded-[18px] p-3.5 text-center relative overflow-hidden group cursor-pointer"
                 aria-label="Open Attendance Tracker"
               >
-                <div className="w-9 h-9 mx-auto rounded-xl bg-[#1555D4] clay-icon-well text-white flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                <div className="w-9 h-9 mx-auto rounded-xl bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
                   <CalendarCheck size={17} strokeWidth={2.2} />
                 </div>
                 <p className="text-[17px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
@@ -422,7 +472,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 className="ax-card clay-hover rounded-[18px] p-3.5 text-center relative overflow-hidden group cursor-pointer"
                 aria-label="Open Saved AI Notes"
               >
-                <div className="w-9 h-9 mx-auto rounded-xl bg-[#1D4ED8] clay-icon-well text-white flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                <div className="w-9 h-9 mx-auto rounded-xl bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
                   <BookOpen size={17} strokeWidth={2.2} />
                 </div>
                 <p className="text-[17px] font-extrabold text-[#0F172A] dark:text-white font-mono tabular-nums leading-none">
@@ -462,7 +512,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                   <SettingsRow
                     onClick={() => setShowNotificationsDrawer((v) => !v)}
                     icon={<Bell size={18} className="text-white" />}
-                    iconBg="bg-[#1555D4]"
+                    iconBg="bg-[#1A64F0]"
                     title="Notifications"
                     subtitle="Class, CT & assignment alerts"
                     trailing={
@@ -550,7 +600,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 {/* Appearance Direct Toggle Row */}
                 <div className="px-4 py-3.5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-[#1D4ED8] clay-icon-well text-white flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#1A64F0] clay-icon-well text-white flex items-center justify-center shrink-0">
                       {theme === 'dark' ? (
                         <Moon size={18} />
                       ) : (
@@ -588,7 +638,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                   <SettingsRow
                     onClick={() => setShowStorageDrawer((v) => !v)}
                     icon={<Cloud size={18} className="text-white" />}
-                    iconBg="bg-[#134AC0]"
+                    iconBg="bg-[#1A64F0]"
                     title="Storage & Backup"
                     subtitle="Google Drive sync"
                     trailing={
@@ -636,7 +686,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                       setConfirmNewPassword('');
                     }}
                     icon={<Lock size={18} className="text-white" />}
-                    iconBg="bg-[#0F47BE]"
+                    iconBg="bg-[#1A64F0]"
                     title="Account Security"
                     subtitle="Change your account password"
                   />
@@ -658,28 +708,11 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 </span>
               </div>
               <div className="ax-card rounded-[22px] divide-y divide-[#E6EFFD] dark:divide-[#1A2D54] overflow-hidden">
-                <SettingsRow
-                  onClick={() => {
-                    if (isInstalled) {
-                      showToast('Academic X is already installed on this device.', 'success');
-                      return;
-                    }
-                    if (isInstallable) {
-                      void promptInstall();
-                    } else {
-                      setShowInstallGuide(true);
-                    }
-                  }}
-                  icon={<Smartphone size={18} className="text-white" />}
-                  iconBg="bg-[#1A64F0]"
-                  title="Install Academic X App"
-                  subtitle={isInstalled ? 'Installed on this device' : 'Add to your phone home screen'}
-                />
                 {onNavigate && (
                   <SettingsRow
                     onClick={() => onNavigate('/help-support')}
                     icon={<HelpCircle size={18} className="text-white" />}
-                    iconBg="bg-[#1555D4]"
+                    iconBg="bg-[#1A64F0]"
                     title="Help & Support"
                     subtitle="FAQ, guides and contact"
                   />
@@ -687,28 +720,27 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                 <SettingsRow
                   onClick={() => setShowCSEAbout(true)}
                   icon={<Info size={17} className="text-white" />}
-                  iconBg="bg-[#1D4ED8]"
+                  iconBg="bg-[#1A64F0]"
                   title="About Dept. of CSE, VU"
                   subtitle="Department overview & leadership"
                 />
                 <SettingsRow
                   onClick={() => setShowDevAbout(true)}
                   icon={<Code size={17} className="text-white" />}
-                  iconBg="bg-[#134AC0]"
+                  iconBg="bg-[#1A64F0]"
                   title="About Developers"
                   subtitle="Meet the Academic X team"
                 />
               </div>
             </section>
-            <PWAInstallGuideModal isOpen={showInstallGuide} onClose={() => setShowInstallGuide(false)} />
 
-            {/* Sign Out Button */}
+            {/* Sign Out Button — Brand Cobalt Blue */}
             <TapRippleButton
               onClick={() => setShowLogoutConfirm(true)}
-              className="w-full ax-card clay-hover border border-rose-200/90 dark:border-rose-900/45 py-3.5 rounded-[18px] text-rose-500 font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full gradient-btn clay-hover py-3.5 rounded-[18px] text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_24px_-6px_rgba(26,100,240,0.42)]"
             >
               <LogOut size={16} />
-              Sign Out of Academic X
+              Sign Out
             </TapRippleButton>
 
             <div className="flex items-center justify-center gap-2 pb-2">
@@ -739,33 +771,47 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                   animate={{ scale: 1, opacity: 1, y: 0 }}
                   exit={{ scale: 0.94, opacity: 0, y: 12 }}
                   onClick={(e) => e.stopPropagation()}
-                  className="ax-card rounded-[24px] p-6 w-full max-w-sm max-h-[88dvh] overflow-y-auto no-scrollbar"
+                  className="ax-modal-card rounded-[24px] w-full max-w-sm max-h-[88dvh] overflow-hidden flex flex-col"
                 >
-                  <div className="w-14 h-14 bg-rose-50 dark:bg-rose-500/10 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-rose-200 dark:border-rose-500/20">
-                    <LogOut className="text-rose-500" size={24} />
-                  </div>
-                  <h3 className="text-lg font-extrabold text-[#0F172A] dark:text-white text-center mb-1.5">
-                    Sign Out?
-                  </h3>
-                  <p className="text-xs text-[#64748B] dark:text-slate-400 text-center mb-5 leading-relaxed">
-                    Are you sure you want to sign out of your account?
-                  </p>
-                  <div className="flex gap-3">
+                  <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+                        <LogOut size={16} />
+                      </div>
+                      <h3 className="text-[15.5px] font-extrabold text-white">Sign Out?</h3>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setShowLogoutConfirm(false)}
-                      className="flex-1 py-3 bg-[#EDF3FC] dark:bg-[#17264A] text-[#475569] dark:text-slate-200 rounded-xl font-bold text-xs cursor-pointer"
+                      aria-label="Close sign out dialog"
+                      className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
                     >
-                      Cancel
+                      <X size={15} />
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      disabled={isLoggingOut}
-                      className="flex-1 py-3 bg-rose-500 text-white rounded-xl font-bold text-xs shadow-md cursor-pointer"
-                    >
-                      {isLoggingOut ? 'Signing Out...' : 'Sign Out'}
-                    </button>
+                  </div>
+                  <div className="p-6 overflow-y-auto no-scrollbar">
+                    <div className="rounded-2xl bg-[#F0F6FF] dark:bg-[#132248] border border-[#D4E4FC] dark:border-[#1E3A7A] p-4 mb-5 text-center">
+                      <p className="text-xs text-[#1E3A8A] dark:text-[#BFDBFE] leading-relaxed font-semibold">
+                        Are you sure you want to sign out of your Academic X account?
+                      </p>
+                    </div>
+                    <div className="flex gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setShowLogoutConfirm(false)}
+                        className="flex-1 py-3 bg-[#EDF3FC] dark:bg-[#17264A] text-[#1E3A8A] dark:text-slate-200 rounded-xl font-bold text-xs cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        disabled={isLoggingOut}
+                        className="flex-1 py-3 gradient-btn text-white rounded-xl font-bold text-xs cursor-pointer"
+                      >
+                        {isLoggingOut ? 'Signing Out...' : 'Sign Out'}
+                      </button>
+                    </div>
                   </div>
                 </motion.div>
               </motion.div>
@@ -782,30 +828,46 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
               >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="ax-card rounded-[26px] p-6 w-full max-w-md relative my-auto max-h-[88dvh] overflow-y-auto no-scrollbar"
+                className="ax-modal-card rounded-[26px] w-full max-w-md relative my-auto max-h-[88dvh] overflow-hidden flex flex-col"
               >
-                <h3 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white text-center mb-5">
-                  Edit Academic Profile
-                </h3>
+                <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                  <div>
+                    <h3 className="text-[16px] font-extrabold text-white">
+                      Edit Academic Profile
+                    </h3>
+                    <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                      Update student details &amp; profile photo
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => !isSaving && setIsEditing(false)}
+                    aria-label="Close edit profile modal"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div className="p-6 overflow-y-auto no-scrollbar">
 
                 <div className="flex flex-col items-center mb-5">
-                  <img
-                    src={editData.avatarUrl || '/assets/images/profile.png'}
-                    alt="Upload Preview"
-                    className="w-22 h-22 rounded-full border-4 border-[#1A64F0] shadow-xl object-cover"
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      target.onerror = null;
-                      target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                        editData.fullName || 'U'
-                      )}&background=1A64F0&color=fff`;
-                    }}
-                  />
+                  <div className="w-24 h-24 rounded-[22px] border-[3px] border-[#1A64F0] shadow-md overflow-hidden bg-white dark:bg-[#0D162D]">
+                    {editData.avatarUrl ? (
+                      <img
+                        src={editData.avatarUrl}
+                        alt="Upload Preview"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    ) : (
+                      <DefaultAvatar className="w-full h-full" />
+                    )}
+                  </div>
                   <label
                     htmlFor="photo-upload-input"
                     className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] text-[11.5px] font-bold rounded-xl cursor-pointer"
                   >
-                    Choose Photo
+                    {editData.avatarUrl ? 'Change Photo' : 'Choose Photo'}
                   </label>
                   <input
                     type="file"
@@ -899,6 +961,19 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                       </select>
                     </div>
                   </div>
+
+                  <div>
+                    <label className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] block mb-1">
+                      Phone Number (for QR Pass)
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="e.g. 017XXXXXXXX"
+                      className="w-full text-xs font-mono font-bold ax-input p-3.5 rounded-xl"
+                      value={editData.phone}
+                      onChange={(e) => setEditData({ ...editData, phone: e.target.value })}
+                    />
+                  </div>
                 </div>
 
                 <div className="flex gap-3 mt-6">
@@ -918,6 +993,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                   >
                     {isSaving ? 'Saving...' : 'Save Changes'}
                   </button>
+                </div>
                 </div>
               </div>
               </div>
@@ -940,11 +1016,27 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                   animate={{ scale: 1, opacity: 1, y: 0 }}
                   exit={{ scale: 0.94, opacity: 0, y: 12 }}
                   onClick={(e) => e.stopPropagation()}
-                  className="ax-card rounded-[24px] p-6 w-full max-w-sm max-h-[88dvh] overflow-y-auto no-scrollbar"
+                  className="ax-modal-card rounded-[24px] w-full max-w-sm max-h-[88dvh] overflow-hidden flex flex-col"
                 >
-                  <h3 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white text-center mb-5">
-                    Change Password
-                  </h3>
+                  <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                    <div>
+                      <h3 className="text-[15.5px] font-extrabold text-white">
+                        Change Password
+                      </h3>
+                      <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                        Academic X Security
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsChangingPassword(false)}
+                      aria-label="Close password modal"
+                      className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                  <div className="p-6 overflow-y-auto no-scrollbar">
                   <form onSubmit={handleChangePassword} className="space-y-3.5">
                     <input
                       type="password"
@@ -995,6 +1087,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                       </button>
                     </div>
                   </form>
+                  </div>
                 </motion.div>
               </motion.div>
             )}

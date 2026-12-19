@@ -267,9 +267,9 @@ export function HelpSupport({ onBack }: HelpSupportProps) {
             whileHover={prefersReduced ? undefined : { scale: 1.04 }}
             whileTap={prefersReduced ? undefined : { scale: 0.95 }}
             onClick={handleCopyDiagnostic}
-            className="px-3 py-2 bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 rounded-[12px] text-[11px] font-bold text-[#1A64F0] dark:text-[#60A5FA] flex items-center gap-1 shrink-0 cursor-pointer"
+            className="px-3.5 py-2.5 gradient-btn rounded-[12px] text-[11px] font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
-            {copiedInfo ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
+            {copiedInfo ? <Check size={14} className="text-emerald-200" /> : <Copy size={14} />}
             {copiedInfo ? 'Copied' : 'Copy'}
           </motion.button>
         </motion.div>

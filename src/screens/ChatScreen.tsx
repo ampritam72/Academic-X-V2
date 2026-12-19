@@ -18,10 +18,10 @@ import {
   Paperclip,
   Mic,
   Check,
+  CheckCheck,
   Image as ImageIcon,
   FileText,
   X,
-  Trash2,
   Camera,
   Info,
   Reply,
@@ -38,7 +38,7 @@ import {
   getDoc,
   doc,
   updateDoc,
-  deleteDoc,
+  arrayUnion,
   Timestamp,
 } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
@@ -51,6 +51,8 @@ import { ModalPortal } from '../components/ModalPortal';
 import { isSafeChatMediaUrl } from '../utils/academicUtils';
 import { showToast } from '../components/Toast';
 import { ChatListSkeleton } from '../components/SkeletonLoaders';
+import { DefaultAvatar } from '../components/DefaultAvatar';
+import { ImagePreviewModal, type PreviewItem } from '../components/ImagePreviewModal';
 
 interface Message {
   id: string;
@@ -62,6 +64,8 @@ interface Message {
   fileType?: string;
   replyToText?: string;
   replyToSender?: string;
+  deliveredTo?: string[];
+  readBy?: string[];
 }
 
 interface Conversation {
@@ -287,6 +291,26 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
     return () => unsubscribe();
   }, [selectedChat?.id, msgLimit]);
 
+  // Mark incoming personal chat messages as delivered & seen (WhatsApp-style ticks)
+  useEffect(() => {
+    if (!selectedChat || selectedChat.type !== 'personal' || !currentUser?.uid || messages.length === 0) return;
+    const unreadIncoming = messages.filter((m) => {
+      if (!m.id || m.senderId === currentUser.uid) return false;
+      const delivered = Array.isArray(m.deliveredTo) && m.deliveredTo.includes(currentUser.uid);
+      const seen = Array.isArray(m.readBy) && m.readBy.includes(currentUser.uid);
+      return !delivered || !seen;
+    });
+    if (unreadIncoming.length === 0) return;
+    unreadIncoming.slice(-20).forEach((m) => {
+      updateDoc(doc(db, 'chats', selectedChat.id, 'messages', m.id), {
+        deliveredTo: arrayUnion(currentUser.uid),
+        readBy: arrayUnion(currentUser.uid),
+      }).catch(() => {
+        // Non-critical if rules restrict or offline
+      });
+    });
+  }, [messages, selectedChat?.id, selectedChat?.type, currentUser?.uid]);
+
   const [replyTo, setReplyTo] = useState<Message | null>(null);
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -313,6 +337,8 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
               replyToSender: (currentReply.senderName || 'User').slice(0, 120),
             }
           : {}),
+        deliveredTo: [],
+        readBy: [],
         createdAt: serverTimestamp(),
       });
 
@@ -503,9 +529,12 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
                   </motion.div>
                 )}
               </AnimatePresence>
+            </header>
 
-              {/* Personal / Group Segmented Toggle */}
-              <div className="bg-white/15 border border-white/20 p-1 rounded-2xl grid grid-cols-2 gap-1">
+            {/* Main Conversations & Suggested Section */}
+            <main className="flex-1 px-5 pt-4 space-y-4 overflow-y-auto no-scrollbar safe-bottom-scroll">
+              {/* Personal / Group Segmented Toggle — directly below blue header */}
+              <div className="ax-segment p-1 rounded-2xl grid grid-cols-2 gap-1">
                 {(['Personal', 'Group'] as const).map((tab) => {
                   const isActive = activeTab === tab;
                   return (
@@ -513,17 +542,17 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
                       key={tab}
                       type="button"
                       onClick={() => setActiveTab(tab)}
-                      className={`relative py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                      className={`relative py-2 rounded-xl text-[13px] font-extrabold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                         isActive
-                          ? 'text-[#1A64F0] dark:text-[#0F172A]'
-                          : 'text-blue-100 hover:text-white'
+                          ? 'text-white'
+                          : 'text-[#475569] dark:text-slate-300 hover:text-[#1A64F0] dark:hover:text-white'
                       }`}
                     >
                       {isActive && (
                         <motion.span
                           layoutId="chatTabPill"
                           transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                          className="absolute inset-0 rounded-xl bg-white shadow-sm"
+                          className="absolute inset-0 rounded-xl bg-[#1A64F0] shadow-xs"
                         />
                       )}
                       <span className="relative z-10">{tab}</span>
@@ -531,8 +560,8 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
                         <span
                           className={`relative z-10 min-w-[18px] h-[18px] px-1 rounded-full text-[10.5px] font-extrabold inline-flex items-center justify-center tabular-nums ${
                             isActive
-                              ? 'bg-[#1A64F0] text-white'
-                              : 'bg-white/25 text-white'
+                              ? 'bg-white/25 text-white'
+                              : 'bg-[#1A64F0]/15 text-[#1A64F0] dark:text-[#60A5FA]'
                           }`}
                         >
                           {groupCount}
@@ -542,10 +571,6 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
                   );
                 })}
               </div>
-            </header>
-
-            {/* Main Conversations & Suggested Section */}
-            <main className="flex-1 px-5 pt-4 space-y-5 overflow-y-auto no-scrollbar safe-bottom-scroll">
               {loading ? (
                 <ChatListSkeleton count={4} />
               ) : (
@@ -590,11 +615,11 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
                             className="w-full px-4 py-3.5 flex items-center gap-3.5 text-left hover:bg-[#F5F8FF] dark:hover:bg-[#152240] active:bg-[#EBF3FF] dark:active:bg-[#1A2A4D] transition-colors cursor-pointer"
                           >
                             <div className="relative shrink-0">
-                              <div className="w-12 h-12 bg-[#EBF3FF] dark:bg-[#17264A] border border-[#DCE8FA] dark:border-[#243963] rounded-full flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] font-bold overflow-hidden">
+                              <div className="w-12 h-12 bg-[#EBF3FF] dark:bg-[#17264A] border border-[#DCE8FA] dark:border-[#243963] rounded-[15px] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] font-bold overflow-hidden">
                                 {chatAvatar ? (
-                                  <img src={chatAvatar} alt={chatName} className="w-full h-full object-cover" />
+                                  <img src={chatAvatar} alt={chatName} className="w-full h-full object-cover object-top" />
                                 ) : chat.type === 'personal' ? (
-                                  <User size={21} />
+                                  <DefaultAvatar className="w-full h-full" />
                                 ) : (
                                   <Users size={21} />
                                 )}
@@ -647,32 +672,34 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
                     </div>
                   )}
 
-                  {/* Suggested Actions Section */}
-                  <section className="space-y-2.5 pb-2">
-                    <h2 className="text-[14px] font-extrabold text-[#0F172A] dark:text-white px-0.5">
-                      Suggested
-                    </h2>
-                    <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        onClick={openNewChatModal}
-                        className="w-full ax-card clay-hover rounded-[18px] px-4 py-3.5 flex items-center gap-3.5 text-left cursor-pointer"
-                      >
-                        <div className="w-10 h-10 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
-                          <Users size={19} strokeWidth={2.1} />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[14px] font-bold text-[#0F172A] dark:text-white leading-snug truncate">
-                            Message a Classmate
-                          </p>
-                          <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 leading-snug truncate mt-0.5">
-                            Find peers by name or student ID
-                          </p>
-                        </div>
-                        <ChevronRight size={17} className="text-[#94A3B8] shrink-0" />
-                      </button>
-                    </div>
-                  </section>
+                  {/* Suggested Actions Section — shown in Personal tab only */}
+                  {activeTab === 'Personal' && (
+                    <section className="space-y-2.5 pb-2">
+                      <h2 className="text-[14px] font-extrabold text-[#0F172A] dark:text-white px-0.5">
+                        Suggested
+                      </h2>
+                      <div className="space-y-2.5">
+                        <button
+                          type="button"
+                          onClick={openNewChatModal}
+                          className="w-full ax-card clay-hover rounded-[18px] px-4 py-3.5 flex items-center gap-3.5 text-left cursor-pointer"
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
+                            <Users size={19} strokeWidth={2.1} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[14px] font-bold text-[#0F172A] dark:text-white leading-snug truncate">
+                              Message a Classmate
+                            </p>
+                            <p className="text-[12px] font-medium text-[#64748B] dark:text-slate-400 leading-snug truncate mt-0.5">
+                              Find peers by name or student ID
+                            </p>
+                          </div>
+                          <ChevronRight size={17} className="text-[#94A3B8] shrink-0" />
+                        </button>
+                      </div>
+                    </section>
+                  )}
                 </>
               )}
             </main>
@@ -718,19 +745,25 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md ax-card rounded-[24px] p-6 space-y-4 text-[#0F172A] dark:text-slate-100 max-h-[86dvh] flex flex-col"
+              className="w-full max-w-md ax-modal-card rounded-[24px] overflow-hidden text-[#0F172A] dark:text-slate-100 max-h-[86dvh] flex flex-col"
             >
-              <div className="flex items-center justify-between">
-                <h2 className="text-[16px] font-extrabold">Start New Chat</h2>
+              <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                <div>
+                  <h2 className="text-[16px] font-extrabold text-white">Start New Chat</h2>
+                  <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                    Message a classmate or senior
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowUserSearch(false)}
                   aria-label="Close student search"
-                  className="w-8 h-8 rounded-full bg-[#EDF3FC] dark:bg-[#17264A] flex items-center justify-center text-[#64748B] cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white cursor-pointer shrink-0"
                 >
                   <X size={16} />
                 </button>
               </div>
+              <div className="p-5 flex-1 overflow-hidden flex flex-col space-y-4">
               <div className="relative">
                 <input
                   autoFocus
@@ -783,6 +816,7 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
                     </button>
                   ))
                 )}
+              </div>
               </div>
             </div>
           </motion.div>
@@ -841,6 +875,7 @@ function ChatWindow({
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [msgSearch, setMsgSearch] = useState('');
   const [showMsgSearch, setShowMsgSearch] = useState(false);
+  const [previewItem, setPreviewItem] = useState<PreviewItem | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const docInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -987,6 +1022,8 @@ function ChatWindow({
         text: file.name.slice(0, 200),
         fileUrl: resultDataUrl,
         fileType: targetType,
+        deliveredTo: [],
+        readBy: [],
         createdAt: serverTimestamp(),
       });
       await updateDoc(doc(db, 'chats', chat.id), {
@@ -1025,21 +1062,27 @@ function ChatWindow({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 12 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm ax-card rounded-[24px] p-6 space-y-4 text-[#0F172A] dark:text-slate-100"
+              className="w-full max-w-sm ax-modal-card rounded-[24px] overflow-hidden text-[#0F172A] dark:text-slate-100"
             >
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
-                  {chat.type === 'group' ? 'Group Details' : 'Student Profile'}
-                </h3>
+              <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-[14.5px] font-extrabold text-white tracking-tight">
+                    {chat.type === 'group' ? 'Group Details' : 'Student Profile'}
+                  </h3>
+                  <p className="text-[11px] font-semibold text-blue-100 mt-0.5 truncate">
+                    {chatName}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowProfileModal(false)}
-                  className="w-8 h-8 rounded-full bg-[#EDF3FC] dark:bg-[#17264A] flex items-center justify-center text-[#64748B] cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white cursor-pointer shrink-0"
                   aria-label="Close profile dialog"
                 >
                   <X size={16} />
                 </button>
               </div>
+              <div className="p-6 space-y-4">
 
               <div className="flex flex-col items-center text-center gap-2.5 pt-1">
                 <div className="w-18 h-18 rounded-full bg-[#EBF3FF] dark:bg-[#17264A] border-2 border-[#DCE8FA] dark:border-[#243963] flex items-center justify-center text-[#1A64F0] dark:text-[#60A5FA] font-extrabold text-xl overflow-hidden shadow-md">
@@ -1122,6 +1165,7 @@ function ChatWindow({
               >
                 Close
               </button>
+              </div>
             </motion.div>
           </motion.div>
         )}
@@ -1139,11 +1183,11 @@ function ChatWindow({
             <ChevronLeft size={20} />
           </button>
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 bg-white/18 border border-white/30 rounded-full flex items-center justify-center text-white font-extrabold overflow-hidden shrink-0 text-xs">
+            <div className="w-10 h-10 bg-white/18 border border-white/30 rounded-[13px] flex items-center justify-center text-white font-extrabold overflow-hidden shrink-0 text-xs">
               {chatAvatar ? (
-                <img src={chatAvatar} alt={chatName} className="w-full h-full object-cover" />
+                <img src={chatAvatar} alt={chatName} className="w-full h-full object-cover object-top" />
               ) : chat.type === 'personal' ? (
-                chatName?.charAt(0) || 'U'
+                <DefaultAvatar className="w-full h-full" />
               ) : (
                 <Users size={18} />
               )}
@@ -1300,15 +1344,44 @@ function ChatWindow({
                       {msg.fileUrl && isSafeChatMediaUrl(msg.fileUrl, msg.fileType) ? (
                         msg.fileType === 'image' ? (
                           <div className="flex flex-col gap-1.5">
-                            <img
-                              src={msg.fileUrl}
-                              alt="attachment"
-                              className="max-w-[200px] max-h-[200px] rounded-xl object-cover"
-                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewItem({
+                                  url: msg.fileUrl!,
+                                  title: msg.text || 'Photo',
+                                  type: 'image',
+                                  fileName: msg.text || 'photo.png',
+                                })
+                              }
+                              className="block rounded-xl overflow-hidden cursor-zoom-in text-left"
+                            >
+                              <img
+                                src={msg.fileUrl}
+                                alt="attachment"
+                                className="max-w-[200px] max-h-[200px] rounded-xl object-cover"
+                              />
+                            </button>
                             <span className="opacity-85 text-xs break-all">{msg.text}</span>
                           </div>
                         ) : msg.fileType === 'audio' ? (
                           <audio controls src={msg.fileUrl} className="max-w-[200px]" />
+                        ) : (msg.text || '').toLowerCase().endsWith('.pdf') || msg.fileUrl.startsWith('data:application/pdf') ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewItem({
+                                url: msg.fileUrl!,
+                                title: msg.text || 'PDF Document',
+                                type: 'pdf',
+                                fileName: msg.text || 'document.pdf',
+                              })
+                            }
+                            className="flex items-center gap-2.5 bg-white/15 p-2.5 rounded-[10px] hover:bg-white/25 transition-colors text-left cursor-pointer"
+                          >
+                            <FileText size={20} className="shrink-0" />
+                            <span className="break-all text-xs underline">{msg.text || 'PDF Document'}</span>
+                          </button>
                         ) : (
                           <a
                             href={msg.fileUrl}
@@ -1326,7 +1399,7 @@ function ChatWindow({
                         <span>{msg.text}</span>
                       )}
                     </div>
-                    <div className={`flex items-center gap-2 mt-1 ${isMe ? 'justify-end pr-1' : 'justify-start pl-1'}`}>
+                    <div className={`flex items-center gap-1.5 mt-1 ${isMe ? 'justify-end pr-1' : 'justify-start pl-1'}`}>
                       <span className="text-[10px] font-semibold text-[#94A3B8] tabular-nums">
                         {msg.createdAt?.toDate
                           ? msg.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1340,24 +1413,33 @@ function ChatWindow({
                       >
                         <Reply size={12} />
                       </button>
-                      {(isMe || user?.roles.includes('Admin')) && msg.id && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              await deleteDoc(doc(db, 'chats', chat.id, 'messages', msg.id));
-                              showToast('Message deleted', 'info');
-                            } catch (e) {
-                              console.error(e);
-                            }
-                          }}
-                          className="text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
-                          title="Delete message"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      )}
-                      {isMe && <Check size={12} className="text-[#1A64F0]" />}
+                      {isMe && (() => {
+                        const otherSeen =
+                          Array.isArray(msg.readBy) &&
+                          msg.readBy.some((id) => id && id !== currentUser?.uid);
+                        const otherDelivered =
+                          Array.isArray(msg.deliveredTo) &&
+                          msg.deliveredTo.some((id) => id && id !== currentUser?.uid);
+                        if (otherSeen) {
+                          return (
+                            <span title="Seen" className="inline-flex items-center">
+                              <CheckCheck size={13} className="text-[#0EA5E9]" />
+                            </span>
+                          );
+                        }
+                        if (otherDelivered) {
+                          return (
+                            <span title="Delivered" className="inline-flex items-center">
+                              <CheckCheck size={13} className="text-slate-400" />
+                            </span>
+                          );
+                        }
+                        return (
+                          <span title="Sent" className="inline-flex items-center">
+                            <Check size={13} className="text-slate-400" />
+                          </span>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -1366,6 +1448,8 @@ function ChatWindow({
           })}
         <div ref={messageEndRef} />
       </main>
+
+      <ImagePreviewModal item={previewItem} onClose={() => setPreviewItem(null)} />
 
       <footer className="px-3 pt-2.5 pb-[calc(5.85rem+env(safe-area-inset-bottom,0px))] bg-white/95 dark:bg-[#0B1328]/95 backdrop-blur-xl border-t border-[#E6EEF9] dark:border-[#1A2947] relative z-20">
         {replyTo && (

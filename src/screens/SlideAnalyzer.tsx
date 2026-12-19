@@ -157,7 +157,18 @@ Generate a structured study summary, core concepts, and key learning points with
         </div>
       </header>
 
-      <div className="flex-1 flex flex-col p-5 safe-bottom-scroll">
+      <div className="flex-1 flex flex-col gap-4 p-5 safe-bottom-scroll">
+        <div className="clay-glass-blue rounded-[20px] p-4 text-white flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-blue-100/85">Smart Study Extractor</p>
+            <h2 className="text-[15px] font-extrabold tracking-tight mt-0.5">Slides → Exam-Ready Notes</h2>
+            <p className="text-[11px] text-blue-100/90 mt-0.5">Upload lecture PDFs or slide photos to summarize &amp; export.</p>
+          </div>
+          <div className="w-11 h-11 rounded-[14px] bg-white/18 border border-white/25 flex items-center justify-center shrink-0">
+            <BookOpen size={20} />
+          </div>
+        </div>
+
         <motion.div
           onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
           onDragLeave={() => setIsDragging(false)}
@@ -170,8 +181,8 @@ Generate a structured study summary, core concepts, and key learning points with
           }}
           className={`flex-1 clay-glass rounded-[24px] border-2 border-dashed transition-all duration-300 flex flex-col items-center justify-center p-7 text-center relative overflow-hidden ${
             isDragging
-              ? '!border-[#1A64F0] !bg-[#EBF3FF]/80 dark:!bg-[#1A64F0]/15'
-              : '!border-[#B8D5FF] dark:!border-blue-500/25'
+              ? '!border-[#1A64F0] !bg-[#EBF3FF]/85 dark:!bg-[#1A64F0]/20'
+              : '!border-[#60A5FA] dark:!border-[#2563EB]'
           }`}
         >
           <div className="relative mb-5">
@@ -213,7 +224,7 @@ Generate a structured study summary, core concepts, and key learning points with
                     key={idx}
                     className="bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700 p-3.5 rounded-[14px] flex items-center gap-3 group transition-colors"
                   >
-                    <div className="w-10 h-10 bg-[#1A64F0] rounded-[12px] flex items-center justify-center text-white -[#DCE8FA] dark:-slate-700 shrink-0 clay-icon-well">
+                    <div className="w-10 h-10 bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] rounded-[12px] flex items-center justify-center text-white border border-[#8BB8FE] dark:border-[#2563EB] shrink-0 clay-icon-well">
                       <File size={18} />
                     </div>
                     <div className="flex-1 min-w-0 text-left">

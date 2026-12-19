@@ -11,7 +11,6 @@ import {
   CalendarDays,
   ChevronRight,
   Search,
-  AlertCircle,
   BookOpen,
 } from 'lucide-react';
 import { FacultyAvatar } from './FacultyAvatar';
@@ -21,7 +20,6 @@ import {
   ROUTINE_TIME_SLOTS,
   findFreeTeachers,
   getAllFaculty,
-  getResearchFilterChips,
 } from '../../services/facultyService';
 import { getCurrentRoutineData } from '../../services/routineService';
 import { getDhakaNowParts } from '../../utils/academicUtils';
@@ -47,14 +45,10 @@ export function FreeTeachersFinder({
   const [useNow, setUseNow] = useState(true);
   const [selectedDay, setSelectedDay] = useState<ActiveRoutineDay>(() => getDefaultDay());
   const [selectedSlot, setSelectedSlot] = useState<number>(0);
-  const [activeOnly, setActiveOnly] = useState(true);
-  const [regularOnly, setRegularOnly] = useState(false);
-  const [selectedField, setSelectedField] = useState('');
   const [localSearch, setLocalSearch] = useState('');
   const [showBusy, setShowBusy] = useState(false);
 
   const effectiveSearch = (externalSearch || localSearch).trim();
-  const chips = useMemo(() => getResearchFilterChips(), []);
 
   const result = useMemo(() => {
     return findFreeTeachers(
@@ -62,16 +56,16 @@ export function FreeTeachersFinder({
         useNow,
         day: selectedDay,
         slotIndex: selectedSlot,
-        researchField: selectedField,
-        activeOnly,
-        regularOnly,
+        researchField: '',
+        activeOnly: true,
+        regularOnly: false,
         includeExternal: true,
         search: effectiveSearch,
       },
       getAllFaculty(),
       getCurrentRoutineData()
     );
-  }, [useNow, selectedDay, selectedSlot, selectedField, activeOnly, regularOnly, effectiveSearch]);
+  }, [useNow, selectedDay, selectedSlot, effectiveSearch]);
 
   const dhakaNow = getDhakaNowParts();
   const formattedDhakaTime = `${((dhakaNow.hours + 11) % 12) + 1}:${String(dhakaNow.minutes).padStart(
@@ -82,7 +76,7 @@ export function FreeTeachersFinder({
   return (
     <div className="space-y-4">
       {/* Control Card */}
-      <div className="bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] rounded-[20px] p-4 shadow-[0_8px_24px_-12px_rgba(26,100,240,0.16)] space-y-3.5">
+      <div className="ax-card rounded-[20px] p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-[14.5px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
@@ -163,64 +157,6 @@ export function FreeTeachersFinder({
           </div>
         )}
 
-        {/* Active / Regular Toggles */}
-        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-          <button
-            type="button"
-            onClick={() => setActiveOnly((v) => !v)}
-            className={`px-3 py-1.5 rounded-[10px] text-[11px] font-bold border transition-all cursor-pointer ${
-              activeOnly
-                ? 'bg-[#EBF3FF] dark:bg-[#192B52] border-[#1A64F0]/40 text-[#1A64F0] dark:text-[#60A5FA]'
-                : 'bg-white dark:bg-[#0D162D] border-[#DCE8FA] dark:border-[#1E2E52] text-[#64748B] dark:text-slate-400'
-            }`}
-          >
-            Active Only
-          </button>
-          <button
-            type="button"
-            onClick={() => setRegularOnly((v) => !v)}
-            className={`px-3 py-1.5 rounded-[10px] text-[11px] font-bold border transition-all cursor-pointer ${
-              regularOnly
-                ? 'bg-[#EBF3FF] dark:bg-[#192B52] border-[#1A64F0]/40 text-[#1A64F0] dark:text-[#60A5FA]'
-                : 'bg-white dark:bg-[#0D162D] border-[#DCE8FA] dark:border-[#1E2E52] text-[#64748B] dark:text-slate-400'
-            }`}
-          >
-            Regular Only
-          </button>
-        </div>
-
-        {/* Optional Research Field Filter */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <button
-            type="button"
-            onClick={() => setSelectedField('')}
-            className={`px-2.5 py-1 rounded-[9px] text-[10.5px] font-bold whitespace-nowrap border transition-colors cursor-pointer ${
-              selectedField === ''
-                ? 'bg-[#1A64F0] text-white border-[#1A64F0]'
-                : 'bg-[#F5F8FF] dark:bg-[#0D162D] border-[#E6EEF9] dark:border-[#1E2E52] text-[#475569] dark:text-slate-300'
-            }`}
-          >
-            All Fields
-          </button>
-          {chips.map((c) => {
-            const active = selectedField === c.field;
-            return (
-              <button
-                key={c.field}
-                type="button"
-                onClick={() => setSelectedField(active ? '' : c.field)}
-                className={`px-2.5 py-1 rounded-[9px] text-[10.5px] font-bold whitespace-nowrap border transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#1A64F0] text-white border-[#1A64F0]'
-                    : 'bg-[#F5F8FF] dark:bg-[#0D162D] border-[#E6EEF9] dark:border-[#1E2E52] text-[#475569] dark:text-slate-300'
-                }`}
-              >
-                {c.field}
-              </button>
-            );
-          })}
-        </div>
-
         {!externalSearch && (
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
@@ -255,7 +191,7 @@ export function FreeTeachersFinder({
 
       {/* Selected Slot Header Summary */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-[15px] bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] p-3 text-center">
+        <div className="ax-card rounded-[15px] p-3 text-center">
           <p className="text-[18px] font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums leading-tight">
             {result.free.length}
           </p>
@@ -266,7 +202,7 @@ export function FreeTeachersFinder({
         <button
           type="button"
           onClick={() => setShowBusy((v) => !v)}
-          className="rounded-[15px] bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] p-3 text-center hover:border-[#1A64F0]/50 transition-colors cursor-pointer"
+          className="ax-card clay-hover rounded-[15px] p-3 text-center cursor-pointer"
         >
           <p className="text-[18px] font-extrabold text-[#1A64F0] dark:text-[#60A5FA] tabular-nums leading-tight">
             {result.busy.length}
@@ -275,7 +211,7 @@ export function FreeTeachersFinder({
             In Class
           </p>
         </button>
-        <div className="rounded-[15px] bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] p-3 text-center">
+        <div className="ax-card rounded-[15px] p-3 text-center">
           <p className="text-[18px] font-extrabold text-amber-600 dark:text-amber-400 tabular-nums leading-tight">
             {result.onLeave.length}
           </p>
@@ -303,7 +239,7 @@ export function FreeTeachersFinder({
         </div>
 
         {result.free.length === 0 ? (
-          <div className="bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] rounded-[18px] p-6 text-center text-[12px] font-semibold text-[#64748B] dark:text-slate-400">
+          <div className="ax-card rounded-[18px] p-6 text-center text-[12px] font-semibold text-[#64748B] dark:text-slate-400">
             No free teachers in this slot.
           </div>
         ) : (
@@ -314,7 +250,7 @@ export function FreeTeachersFinder({
                 type="button"
                 whileTap={{ scale: 0.985 }}
                 onClick={() => onSelectTeacher(entry.profile.id)}
-                className="w-full text-left bg-white dark:bg-[#111B33] border border-[#E2ECFA] dark:border-[#1E2E52] hover:border-[#1A64F0]/50 rounded-[18px] p-3.5 flex items-center gap-3 shadow-[0_4px_14px_-8px_rgba(15,23,42,0.12)] transition-all cursor-pointer"
+                className="w-full text-left ax-card clay-hover rounded-[18px] p-3.5 flex items-center gap-3 cursor-pointer"
               >
                 <FacultyAvatar
                   name={entry.profile.name}
@@ -367,7 +303,7 @@ export function FreeTeachersFinder({
                     key={profile.id}
                     type="button"
                     onClick={() => onSelectTeacher(profile.id)}
-                    className="w-full text-left bg-white dark:bg-[#111B33] border border-[#E2ECFA] dark:border-[#1E2E52] rounded-[16px] p-3 flex items-center gap-3 cursor-pointer"
+                    className="w-full text-left ax-card clay-hover rounded-[16px] p-3 flex items-center gap-3 cursor-pointer"
                   >
                     <FacultyAvatar
                       name={profile.name}
@@ -390,41 +326,6 @@ export function FreeTeachersFinder({
             </div>
           )}
         </section>
-      )}
-
-      {/* Study Leave & No Routine Info when Active Only is turned off */}
-      {!activeOnly && result.onLeave.length > 0 && (
-        <section className="space-y-2">
-          <h3 className="text-[12px] font-extrabold text-amber-700 dark:text-amber-300 flex items-center gap-1.5 px-0.5">
-            <AlertCircle size={14} /> Study Leave ({result.onLeave.length})
-          </h3>
-          <div className="space-y-1.5">
-            {result.onLeave.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => onSelectTeacher(f.id)}
-                className="w-full text-left bg-amber-50/60 dark:bg-amber-500/8 border border-amber-200/80 dark:border-amber-500/25 rounded-[14px] px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer"
-              >
-                <span className="text-[12.5px] font-bold text-[#0F172A] dark:text-white truncate">
-                  {f.name}
-                </span>
-                <span className="text-[10.5px] font-semibold text-amber-700 dark:text-amber-300 shrink-0">
-                  Study Leave
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {!activeOnly && result.noRoutine.length > 0 && (
-        <div className="rounded-[15px] bg-[#F5F8FF] dark:bg-[#111B33] border border-[#E2ECFA] dark:border-[#1E2E52] px-4 py-3 flex items-center gap-2">
-          <BookOpen size={14} className="text-[#64748B] shrink-0" />
-          <p className="text-[11px] font-medium text-[#475569] dark:text-slate-300">
-            {result.noRoutine.length} faculty have no classes this term.
-          </p>
-        </div>
       )}
     </div>
   );

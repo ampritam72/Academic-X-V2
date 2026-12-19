@@ -1092,7 +1092,7 @@ export function GrammarAssistantTab({
             onClick={() => setShowLinkModal(false)}
           >
             <div
-              className="w-full max-w-[340px] bg-white dark:bg-[#0D162E] rounded-[20px] border border-[#DCE8FA] dark:border-[#1E2E52] overflow-hidden shadow-2xl"
+              className="ax-modal-card w-full max-w-[340px] rounded-[20px] overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-4 py-3 ax-brand-header text-white flex items-center justify-between">

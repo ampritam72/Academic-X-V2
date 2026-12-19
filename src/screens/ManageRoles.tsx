@@ -209,13 +209,18 @@ export function ManageRoles({ onBack }: ManageRolesProps) {
           >
             <ChevronLeft size={20} />
           </button>
-          <div className="min-w-0">
-            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
-              Users & Roles
-            </h1>
-            <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
-              {users.length} Registered · Multi-Role RBAC
-            </p>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 bg-white/15 border border-white/25 rounded-[13px] flex items-center justify-center text-white shrink-0">
+              <Shield size={19} />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">
+                Users &amp; Roles
+              </h1>
+              <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">
+                {users.length} Registered · Multi-Role RBAC
+              </p>
+            </div>
           </div>
         </div>
         <button
@@ -248,10 +253,10 @@ export function ManageRoles({ onBack }: ManageRolesProps) {
               key={rf}
               type="button"
               onClick={() => setFilter(rf)}
-              className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition-all ${
+              className={`px-3.5 py-1.5 rounded-full text-[11px] font-extrabold shrink-0 border transition-all cursor-pointer ${
                 filter === rf
-                  ? 'bg-[#1A64F0] text-white shadow-sm'
-                  : 'bg-[#EBF3FF] dark:bg-slate-800 text-[#475569] dark:text-slate-300 border border-[#DCE8FA] dark:border-slate-700'
+                  ? 'bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] border-[#1A64F0] text-white shadow-[0_6px_14px_-4px_rgba(26,100,240,0.45)]'
+                  : 'bg-white dark:bg-[#111B33] text-[#1A64F0] dark:text-[#60A5FA] border-[#8BB8FE] dark:border-[#2563EB]'
               }`}
             >
               {rf}
@@ -308,7 +313,7 @@ export function ManageRoles({ onBack }: ManageRolesProps) {
                   <button
                     type="button"
                     onClick={() => openEditor(u)}
-                    className="px-3 py-2 rounded-[11px] bg-[#EBF3FF] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-transform"
+                    className="px-3.5 py-2 rounded-[11px] bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] text-white text-[11px] font-extrabold flex items-center gap-1 shrink-0 shadow-[0_4px_12px_-3px_rgba(26,100,240,0.4)] active:scale-95 transition-transform cursor-pointer"
                   >
                     <UserCheck size={13} /> Roles
                   </button>
@@ -332,25 +337,31 @@ export function ManageRoles({ onBack }: ManageRolesProps) {
                 initial={{ scale: 0.94, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.94, opacity: 0 }}
-                className="clay-glass w-full max-w-sm rounded-[24px] p-5 shadow-2xl space-y-4"
+                className="ax-modal-card w-full max-w-sm rounded-[24px] overflow-hidden"
               >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h2 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white truncate">
-                    Assign Roles
-                  </h2>
-                  <p className="text-xs font-bold text-[#1A64F0] truncate">
-                    {editingUser.fullName} · {editingUser.studentId || 'No ID'}
-                  </p>
+              <div className="ax-brand-header px-5 py-4 flex items-center justify-between gap-2 text-white">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-[11px] bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                    <Shield size={17} />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-[16px] font-extrabold text-white truncate">
+                      Assign Roles
+                    </h2>
+                    <p className="text-[11px] font-medium text-blue-100/90 truncate">
+                      {editingUser.fullName} · {editingUser.studentId || 'No ID'}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setEditingUser(null)}
-                  className="w-8 h-8 rounded-full bg-[#EBF3FF] dark:bg-slate-800 flex items-center justify-center text-[#64748B]"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white shrink-0 cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
+              <div className="p-5 space-y-4">
 
               <div className="space-y-2">
                 <button
@@ -427,6 +438,7 @@ export function ManageRoles({ onBack }: ManageRolesProps) {
                 >
                   {saving ? 'Saving...' : 'Save Roles'}
                 </button>
+              </div>
               </div>
               </motion.div>
             </div>

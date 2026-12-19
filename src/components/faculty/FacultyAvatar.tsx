@@ -6,6 +6,7 @@
 import { useState, useEffect } from 'react';
 import { getFacultyInitials } from '../../services/facultyService';
 import { isValidSafeExternalUrl } from '../../utils/academicUtils';
+import { ImagePreviewModal } from '../ImagePreviewModal';
 
 interface FacultyAvatarProps {
   name: string;
@@ -14,11 +15,12 @@ interface FacultyAvatarProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   variant?: 'surface' | 'brand';
   className?: string;
+  previewable?: boolean;
 }
 
 const SIZE_CLASSES: Record<NonNullable<FacultyAvatarProps['size']>, string> = {
-  sm: 'w-10 h-10 rounded-[13px] text-[12px]',
-  md: 'w-12 h-12 rounded-[15px] text-[14px]',
+  sm: 'w-10 h-10 rounded-[12px] text-[12px]',
+  md: 'w-12 h-12 rounded-[14px] text-[14px]',
   lg: 'w-16 h-16 rounded-[18px] text-[18px]',
   xl: 'w-20 h-20 rounded-[22px] text-[22px]',
 };
@@ -30,8 +32,10 @@ export function FacultyAvatar({
   size = 'md',
   variant = 'surface',
   className = '',
+  previewable = true,
 }: FacultyAvatarProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
@@ -55,22 +59,52 @@ export function FacultyAvatar({
 
   if (canShowImage) {
     return (
-      <div
-        className={`${sizeClass} overflow-hidden shrink-0 ${
-          variant === 'brand'
-            ? 'ring-2 ring-white/40 bg-white/10'
-            : 'ring-1 ring-[#DCE8FA] dark:ring-[#243E73] bg-[#F5F8FF] dark:bg-[#111B33]'
-        } ${className}`}
-      >
-        <img
-          src={cleanUrl}
-          alt={name}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-          className="w-full h-full object-cover object-top"
-        />
-      </div>
+      <>
+        <div
+          role={previewable ? 'button' : undefined}
+          tabIndex={previewable ? 0 : undefined}
+          aria-label={previewable ? `Preview photo of ${name}` : undefined}
+          onClick={
+            previewable
+              ? (e) => {
+                  e.stopPropagation();
+                  setShowPreview(true);
+                }
+              : undefined
+          }
+          onKeyDown={
+            previewable
+              ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setShowPreview(true);
+                  }
+                }
+              : undefined
+          }
+          className={`${sizeClass} overflow-hidden shrink-0 ${previewable ? 'cursor-zoom-in' : ''} ${
+            variant === 'brand'
+              ? 'ring-2 ring-white/40 bg-white/10'
+              : 'ring-1 ring-[#DCE8FA] dark:ring-[#243E73] bg-[#F5F8FF] dark:bg-[#111B33]'
+          } ${className}`}
+        >
+          <img
+            src={cleanUrl}
+            alt={name}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-cover object-top"
+          />
+        </div>
+        {previewable && showPreview && (
+          <ImagePreviewModal
+            item={{ url: cleanUrl, title: name, type: 'image', fileName: `${name}.jpg` }}
+            onClose={() => setShowPreview(false)}
+          />
+        )}
+      </>
     );
   }
 

@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, Code, Github, Globe, Award } from 'lucide-react';
+import { ImagePreviewModal, type PreviewItem } from '../components/ImagePreviewModal';
 
 interface AboutDeveloperProps {
   onBack: () => void;
@@ -45,6 +47,7 @@ const DEVELOPERS = [
 
 export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
   const prefersReduced = useReducedMotion();
+  const [previewItem, setPreviewItem] = useState<PreviewItem | null>(null);
 
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
@@ -82,21 +85,34 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
             transition={{ type: 'spring', stiffness: 360, damping: 28, delay: prefersReduced ? 0 : idx * 0.07 }}
             className="clay-glass clay-hover rounded-[24px] p-6 flex flex-col items-center relative overflow-hidden"
           >
-            <div className="absolute top-0 left-0 w-full h-20 bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] opacity-15" />
+            {/* Solid Rich Brand Top Band */}
+            <div className="absolute top-0 left-0 w-full h-28 bg-gradient-to-br from-[#0B2264] via-[#1A64F0] to-[#2563EB]" />
 
-            <div className="relative mb-4 mt-2">
-              <div className="w-26 h-26 rounded-full border-4 border-white dark:border-[#1E2E52] shadow-lg overflow-hidden relative z-10">
+            <div className="relative mb-4 mt-4">
+              <button
+                type="button"
+                onClick={() =>
+                  setPreviewItem({
+                    url: dev.imageUrl,
+                    title: dev.name,
+                    type: 'image',
+                    fileName: `${dev.studentId}.png`,
+                  })
+                }
+                aria-label={`Preview photo of ${dev.name}`}
+                className="w-32 h-32 rounded-[22px] border-4 border-white dark:border-[#1E2E52] shadow-lg overflow-hidden relative z-10 cursor-zoom-in block bg-[#EBF3FF] dark:bg-[#101E42]"
+              >
                 <img
                   src={dev.imageUrl}
                   alt={dev.name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src =
                       'https://api.dicebear.com/7.x/avataaars/svg?seed=' + encodeURIComponent(dev.name);
                   }}
                 />
-              </div>
-              <div className="absolute -bottom-1 -right-1 w-9 h-9 bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] rounded-[12px] flex items-center justify-center text-white shadow-md border-2 border-white dark:border-slate-900 z-20">
+              </button>
+              <div className="absolute -bottom-1.5 -right-1.5 w-9 h-9 bg-gradient-to-br from-[#0B2264] to-[#1A64F0] rounded-[12px] flex items-center justify-center text-white shadow-md border-2 border-white dark:border-slate-900 z-20 pointer-events-none">
                 <Code size={15} />
               </div>
             </div>
@@ -119,7 +135,7 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
 
             <div className="space-y-3 w-full">
               <div className="bg-[#EBF3FF]/70 dark:bg-slate-800/60 p-3.5 rounded-[14px] border border-[#D4E4FC]/70 dark:border-slate-700 flex items-center gap-3">
-                <div className="w-10 h-10 bg-[#1A64F0] -[#D4E4FC] clay-icon-well rounded-[12px] flex items-center justify-center text-white">
+                <div className="w-10 h-10 bg-[#1A64F0] clay-icon-well rounded-[12px] flex items-center justify-center text-white">
                   <Award size={19} />
                 </div>
                 <div>
@@ -136,10 +152,10 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
                     rel="noopener noreferrer"
                     whileHover={prefersReduced ? undefined : { y: -2, scale: 1.02 }}
                     whileTap={prefersReduced ? undefined : { scale: 0.96 }}
-                    className="clay-glass clay-hover p-3 rounded-[14px] flex items-center justify-center gap-2 text-[#1A64F0] dark:text-[#60A5FA]"
+                    className="gradient-btn p-3 rounded-[14px] flex items-center justify-center gap-2 text-white shadow-xs"
                   >
                     <Globe size={17} />
-                    <span className="text-xs font-bold">Website</span>
+                    <span className="text-xs font-extrabold">Website</span>
                   </motion.a>
                 ) : (
                   <div className="bg-[#EDF3FC]/70 dark:bg-slate-800/50 p-3 rounded-[14px] border border-[#DCE8FA]/60 dark:border-[#1E2E52] flex items-center justify-center gap-2 text-[#64748B] opacity-75">
@@ -154,10 +170,10 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
                     rel="noopener noreferrer"
                     whileHover={prefersReduced ? undefined : { y: -2, scale: 1.02 }}
                     whileTap={prefersReduced ? undefined : { scale: 0.96 }}
-                    className="clay-glass clay-hover p-3 rounded-[14px] flex items-center justify-center gap-2 text-[#0F172A] dark:text-slate-200"
+                    className="bg-gradient-to-br from-[#0B2264] via-[#1A64F0] to-[#2563EB] p-3 rounded-[14px] flex items-center justify-center gap-2 text-white shadow-xs"
                   >
                     <Github size={17} />
-                    <span className="text-xs font-bold">GitHub</span>
+                    <span className="text-xs font-extrabold">GitHub</span>
                   </motion.a>
                 ) : (
                   <div className="bg-[#EDF3FC]/70 dark:bg-slate-800/50 p-3 rounded-[14px] border border-[#DCE8FA]/60 dark:border-[#1E2E52] flex items-center justify-center gap-2 text-[#64748B] opacity-75">
@@ -181,6 +197,8 @@ export function AboutDeveloper({ onBack }: AboutDeveloperProps) {
           </p>
         </motion.div>
       </div>
+
+      <ImagePreviewModal item={previewItem} onClose={() => setPreviewItem(null)} />
     </div>
   );
 }

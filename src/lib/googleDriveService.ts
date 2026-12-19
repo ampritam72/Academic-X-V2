@@ -15,14 +15,34 @@ export const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'] as co
 
 export type DriveSubfolder =
   | 'Study Notes'
+  | 'Personal Notepad'
+  | 'Task Planner'
   | 'Resumes'
   | 'Lab Reports'
   | 'CGPA Reports'
   | 'Class Slides'
   | 'Question Bank'
-  | 'Backups'
   | 'Research Hub'
-  | 'Writing Studio';
+  | 'Writing Studio'
+  | 'Attendance'
+  | 'Spending Tracker'
+  | 'Backups';
+
+export const ALL_DRIVE_SUBFOLDERS: DriveSubfolder[] = [
+  'Study Notes',
+  'Personal Notepad',
+  'Task Planner',
+  'Resumes',
+  'Lab Reports',
+  'CGPA Reports',
+  'Class Slides',
+  'Question Bank',
+  'Research Hub',
+  'Writing Studio',
+  'Attendance',
+  'Spending Tracker',
+  'Backups',
+];
 
 export interface DriveFileMeta {
   id: string;
@@ -248,6 +268,20 @@ export async function ensureDriveSubfolder(
 ): Promise<string> {
   const rootId = await findOrCreateFolder(accessToken, 'Academic X');
   return findOrCreateFolder(accessToken, subfolder, rootId);
+}
+
+/**
+ * Ensures the central "Academic X" root folder and all data-wise subfolders exist in user's Google Drive.
+ */
+export async function initializeDriveWorkspaceFolders(
+  accessToken?: string
+): Promise<{ rootId: string; folderCount: number }> {
+  const token = accessToken || (await ensureDriveAccessToken());
+  const rootId = await findOrCreateFolder(token, 'Academic X');
+  await Promise.all(
+    ALL_DRIVE_SUBFOLDERS.map((sub) => findOrCreateFolder(token, sub, rootId))
+  );
+  return { rootId, folderCount: ALL_DRIVE_SUBFOLDERS.length };
 }
 
 export async function uploadFileToDrive(params: {

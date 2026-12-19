@@ -5,13 +5,11 @@
 
 import type { AiStudyMode, ValidatedAiPayload } from './security.ts';
 
-export type AiProviderId = 'cerebras' | 'groq' | 'openrouter';
+export type AiProviderId = 'groq' | 'gemini';
 
 export interface ProviderCredentials {
-  cerebrasKey: string;
   groqKey: string;
-  openrouterKey: string;
-  appUrl?: string;
+  geminiKey: string;
 }
 
 export interface ProviderAttempt {
@@ -29,12 +27,8 @@ export interface ModeGenerationConfig {
   systemInstruction: string;
 }
 
-export const CEREBRAS_ENDPOINT = 'https://api.cerebras.ai/v1/chat/completions';
 export const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
-export const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
-
-// Free-tier Cerebras caps context around ~8k tokens; keep ~4.5k chars headroom for detailed answers.
-export const CEREBRAS_SAFE_INPUT_CHAR_LIMIT = 14000;
+export const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
 
 export function getModeGenerationConfig(mode: AiStudyMode): ModeGenerationConfig {
   const accuracyRules = [
@@ -118,29 +112,10 @@ export function buildProviderPlan(
 ): ProviderAttempt[] {
   const attempts: ProviderAttempt[] = [];
   const hasImage = Boolean(payload.image);
-  const totalChars = estimatePayloadChars(payload);
   const mode = payload.mode;
 
-  const cerebrasKey = creds.cerebrasKey.trim();
   const groqKey = creds.groqKey.trim();
-  const openrouterKey = creds.openrouterKey.trim();
-
-  const openrouterHeaders: Record<string, string> = {
-    'HTTP-Referer': (creds.appUrl || 'https://academic-x.app').trim(),
-    'X-Title': 'Academic X - Xyra AI',
-  };
-
-  const pushCerebras = (model: string) => {
-    if (!cerebrasKey) return;
-    attempts.push({
-      provider: 'cerebras',
-      endpoint: CEREBRAS_ENDPOINT,
-      apiKey: cerebrasKey,
-      model,
-      headers: {},
-      supportsVision: false,
-    });
-  };
+  const geminiKey = creds.geminiKey.trim();
 
   const pushGroq = (model: string, supportsVision = false) => {
     if (!groqKey) return;
@@ -154,61 +129,42 @@ export function buildProviderPlan(
     });
   };
 
-  const pushOpenRouter = (model: string, supportsVision = false) => {
-    if (!openrouterKey) return;
+  const pushGemini = (model: string, supportsVision = true) => {
+    if (!geminiKey) return;
     attempts.push({
-      provider: 'openrouter',
-      endpoint: OPENROUTER_ENDPOINT,
-      apiKey: openrouterKey,
+      provider: 'gemini',
+      endpoint: 'https://generativelanguage.googleapis.com',
+      apiKey: geminiKey,
       model,
-      headers: openrouterHeaders,
+      headers: {},
       supportsVision,
     });
   };
 
-  // Vision routing: Groq Llama 4 Scout (fast, accurate multimodal) -> OpenRouter Gemma 3 27B / Llama 4 Scout
+  // Vision routing: Groq Llama 4 Scout -> Gemini Interactions API multimodal
   if (hasImage) {
     pushGroq('meta-llama/llama-4-scout-17b-16e-instruct', true);
-    pushOpenRouter('google/gemma-3-27b-it:free', true);
-    pushOpenRouter('meta-llama/llama-4-scout:free', true);
+    for (const model of GEMINI_MODELS) {
+      pushGemini(model, true);
+    }
     return attempts;
   }
 
-  const fitsCerebrasContext = totalChars <= CEREBRAS_SAFE_INPUT_CHAR_LIMIT;
-
-  if (mode === 'exam' || mode === 'code') {
-    // High-accuracy reasoning & code routing
-    if (fitsCerebrasContext) {
-      pushCerebras('qwen-3-32b');
-      pushCerebras('llama-3.3-70b');
-    }
+  if (mode === 'exam' || mode === 'code' || mode === 'bilingual') {
+    // High-accuracy reasoning, coding, and Bangla-English bilingual routing: Groq -> Gemini
     pushGroq('qwen/qwen3-32b');
     pushGroq('llama-3.3-70b-versatile');
-    pushOpenRouter('deepseek/deepseek-chat-v3-0324:free');
-    pushOpenRouter('deepseek/deepseek-r1:free');
-    pushOpenRouter('qwen/qwen-2.5-72b-instruct:free');
-    pushGroq('llama-3.1-8b-instant');
-  } else if (mode === 'bilingual') {
-    // Qwen excels at natural Bangla + English technical explanations
-    if (fitsCerebrasContext) {
-      pushCerebras('qwen-3-32b');
-      pushCerebras('llama-3.3-70b');
+    for (const model of GEMINI_MODELS) {
+      pushGemini(model, true);
     }
-    pushGroq('qwen/qwen3-32b');
-    pushGroq('llama-3.3-70b-versatile');
-    pushOpenRouter('qwen/qwen-2.5-72b-instruct:free');
-    pushOpenRouter('google/gemma-3-27b-it:free');
     pushGroq('llama-3.1-8b-instant');
   } else {
-    // General thorough study routing: high daily quota + crisp 70B/32B quality
-    if (fitsCerebrasContext) {
-      pushCerebras('llama-3.3-70b');
-      pushCerebras('qwen-3-32b');
-    }
+    // General thorough study routing: Groq -> Gemini
     pushGroq('llama-3.3-70b-versatile');
     pushGroq('qwen/qwen3-32b');
-    pushOpenRouter('meta-llama/llama-3.3-70b-instruct:free');
-    pushOpenRouter('qwen/qwen-2.5-72b-instruct:free');
+    for (const model of GEMINI_MODELS) {
+      pushGemini(model, true);
+    }
     pushGroq('llama-3.1-8b-instant');
   }
 
@@ -254,12 +210,11 @@ export function buildOpenAiMessages(
 
 /**
  * Strips `<think>...</think>` scratchpad reasoning blocks from non-streaming answers
- * (common in Qwen3 and DeepSeek-R1 responses) so students only receive the clean final answer.
+ * (common in Qwen3 responses) so students only receive the clean final answer.
  */
 export function stripThinkBlocks(text: string): string {
   if (!text) return '';
   let cleaned = text.replace(/<think>[\s\S]*?<\/think>/gi, '');
-  // If an unclosed <think> appeared because max_tokens ended mid-thought, strip the leading tag block
   const openIdx = cleaned.toLowerCase().indexOf('<think>');
   if (openIdx !== -1) {
     cleaned = cleaned.slice(0, openIdx);
@@ -305,7 +260,6 @@ export function createThinkTagFilter() {
         if (closeIdx !== -1) {
           pending = pending.slice(closeIdx + CLOSE_TAG.length);
           inThink = false;
-          // Trim leading blank newlines directly after </think> before any visible content
           if (!hasEmittedVisible) {
             pending = pending.replace(/^\s+/, '');
           }

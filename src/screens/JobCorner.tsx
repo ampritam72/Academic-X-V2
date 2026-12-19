@@ -933,27 +933,27 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
                 exit={prefersReduced ? { opacity: 0 } : { y: 40, opacity: 0 }}
                 transition={{ duration: 0.22 }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-[440px] max-h-[88dvh] bg-white dark:bg-[#0C1427] border-t sm:border border-[#DCE8FA] dark:border-[#1E2E52] rounded-t-[26px] sm:rounded-[26px] shadow-2xl flex flex-col overflow-hidden"
+                className="ax-modal-card w-full max-w-[440px] max-h-[88dvh] rounded-t-[26px] sm:rounded-[26px] flex flex-col overflow-hidden"
               >
                 {/* Sheet Header */}
-                <div className="px-5 pt-4 pb-3 border-b border-[#E6EEF9] dark:border-[#1E2E52] flex items-start justify-between gap-3">
+                <div className="ax-brand-header px-5 pt-4 pb-3.5 text-white flex items-start justify-between gap-3 shrink-0">
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-[14px] bg-gradient-to-br from-[#1A64F0] to-[#0E3EA8] text-white font-extrabold text-[13px] flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-[14px] bg-white/15 border border-white/25 text-white font-extrabold text-[13px] flex items-center justify-center shrink-0">
                       {getCompanyInitials(selectedJob.company)}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[12.5px] font-bold text-[#1A64F0] dark:text-[#60A5FA] truncate">
+                        <span className="text-[12.5px] font-bold text-blue-100 truncate">
                           {selectedJob.company}
                         </span>
                         {selectedJob.isVerified && (
-                          <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
+                          <CheckCircle2 size={14} className="text-emerald-200 shrink-0" />
                         )}
                       </div>
-                      <h2 className="text-[16.5px] font-extrabold text-[#0F172A] dark:text-white leading-snug">
+                      <h2 className="text-[16.5px] font-extrabold text-white leading-snug">
                         {selectedJob.role}
                       </h2>
-                      <p className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 mt-0.5">
+                      <p className="text-[11px] font-semibold text-blue-100/90 mt-0.5">
                         {selectedJob.jobType} · {selectedJob.workMode} ·{' '}
                         {formatRelativeTime(selectedJob.createdAt)}
                       </p>
@@ -966,7 +966,7 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
                       setConfirmDeleteId(null);
                     }}
                     aria-label="Close job details"
-                    className="w-8 h-8 rounded-full bg-[#EBF3FF] dark:bg-slate-800 text-[#64748B] flex items-center justify-center shrink-0"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shrink-0 cursor-pointer"
                   >
                     <X size={16} />
                   </button>
@@ -1251,14 +1251,14 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
                 animate={{ y: 0, opacity: 1 }}
                 exit={prefersReduced ? { opacity: 0 } : { y: 40, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-[440px] max-h-[90dvh] bg-white dark:bg-[#0C1427] border-t sm:border border-[#DCE8FA] dark:border-[#1E2E52] rounded-t-[26px] sm:rounded-[26px] shadow-2xl flex flex-col overflow-hidden"
+                className="ax-modal-card w-full max-w-[440px] max-h-[90dvh] rounded-t-[26px] sm:rounded-[26px] flex flex-col overflow-hidden"
               >
-                <div className="px-5 pt-4 pb-3 border-b border-[#E6EEF9] dark:border-[#1E2E52] flex items-center justify-between">
+                <div className="ax-brand-header px-5 pt-4 pb-3.5 text-white flex items-center justify-between gap-3 shrink-0">
                   <div>
-                    <h2 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white">
+                    <h2 className="text-[16px] font-extrabold text-white">
                       {editingJobId ? 'Edit Job Listing' : 'Post a Job / Internship'}
                     </h2>
-                    <p className="text-[11px] font-semibold text-[#64748B]">
+                    <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
                       Share verified career opportunities with VU CSE
                     </p>
                   </div>
@@ -1266,7 +1266,7 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
                     type="button"
                     onClick={() => setComposerOpen(false)}
                     aria-label="Close modal"
-                    className="w-8 h-8 rounded-full bg-[#EBF3FF] dark:bg-slate-800 text-[#64748B] flex items-center justify-center"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shrink-0 cursor-pointer"
                   >
                     <X size={16} />
                   </button>
@@ -1567,24 +1567,28 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.94, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="clay-glass w-full max-w-sm rounded-[24px] p-5 shadow-2xl space-y-3"
+                className="ax-modal-card w-full max-w-sm rounded-[24px] overflow-hidden flex flex-col"
               >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white">
-                    Report Job Listing
-                  </h3>
+                <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] font-extrabold text-white">
+                      Report Job Listing
+                    </h3>
+                    <p className="text-[11px] font-semibold text-blue-100 truncate mt-0.5">
+                      {reportTarget.role} — {reportTarget.company}
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setReportTarget(null)}
-                    className="w-8 h-8 rounded-full bg-[#EBF3FF] dark:bg-slate-800 text-[#64748B] flex items-center justify-center"
+                    aria-label="Close report modal"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shrink-0 cursor-pointer"
                   >
                     <X size={15} />
                   </button>
                 </div>
-                <p className="text-[11.5px] font-semibold text-[#64748B] truncate">
-                  {reportTarget.role} — {reportTarget.company}
-                </p>
 
+                <div className="p-5 space-y-3">
                 <div className="space-y-1.5">
                   {REPORT_REASONS.map((r) => (
                     <button
@@ -1627,6 +1631,7 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
                     {submittingReport ? 'Sending...' : 'Send Report'}
                   </button>
                 </div>
+                </div>
               </motion.form>
             </div>
           )}
@@ -1642,22 +1647,28 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setLightboxImage(null)}
-              className="fixed inset-0 z-[110] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 safe-top safe-bottom"
+              className="fixed inset-0 z-[110] bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-4 gap-3 safe-top safe-bottom"
             >
-              <button
-                type="button"
-                onClick={() => setLightboxImage(null)}
-                aria-label="Close image preview"
-                className="fixed top-5 right-5 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center backdrop-blur-md"
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="ax-brand-header w-full max-w-md rounded-[18px] px-4 py-2.5 flex items-center justify-between gap-3 text-white shadow-[0_12px_28px_-10px_rgba(26,100,240,0.65)]"
               >
-                <X size={20} />
-              </button>
+                <span className="text-[13px] font-extrabold truncate">Hiring Circular Preview</span>
+                <button
+                  type="button"
+                  onClick={() => setLightboxImage(null)}
+                  aria-label="Close image preview"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
               <img
                 src={lightboxImage}
                 alt="Hiring circular full preview"
                 referrerPolicy="no-referrer"
                 onClick={(e) => e.stopPropagation()}
-                className="max-w-full max-h-[85dvh] rounded-[18px] object-contain shadow-2xl"
+                className="max-w-full max-h-[78dvh] rounded-[18px] object-contain border-2 border-[#60A5FA]/75 shadow-[0_0_32px_rgba(26,100,240,0.45)]"
               />
             </motion.div>
           )}

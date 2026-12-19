@@ -73,12 +73,73 @@ jobs:
         run: npx vite build
 
       - name: Add & sync Capacitor Android platform
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ ! -d android ]; then
             npx cap add android
           fi
           npx cap sync android
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+
+          # Enable Google Sign-In native deps in @capacitor-firebase/authentication
+          if [ -f android/variables.gradle ] && ! grep -q "rgcfaIncludeGoogle" android/variables.gradle; then
+            node -e "
+              const fs = require('fs');
+              const p = 'android/variables.gradle';
+              let s = fs.readFileSync(p, 'utf8');
+              s = s.replace(/ext\s*\{/, 'ext {\n    rgcfaIncludeGoogle = true');
+              fs.writeFileSync(p, s);
+            "
+          fi
+
+          # Inject default_web_client_id from firebase-applet-config.json for Credential Manager
+          WEB_CLIENT_ID="$(node -p "try{require('./firebase-applet-config.json').oAuthClientId||''}catch{''}")"
+          STRINGS_XML="android/app/src/main/res/values/strings.xml"
+          if [ -n "$WEB_CLIENT_ID" ] && [ -f "$STRINGS_XML" ]; then
+            node -e "
+              const fs = require('fs');
+              const p = '$STRINGS_XML';
+              const id = '$WEB_CLIENT_ID';
+              let s = fs.readFileSync(p, 'utf8');
+              if (s.includes('default_web_client_id')) {
+                s = s.replace(/<string name=\"default_web_client_id\">.*?<\/string>/, '<string name=\"default_web_client_id\" translatable=\"false\">' + id + '</string>');
+              } else {
+                s = s.replace('</resources>', '    <string name=\"default_web_client_id\" translatable=\"false\">' + id + '</string>\n</resources>');
+              }
+              fs.writeFileSync(p, s);
+            "
+          fi
+
+          # Optional: wire google-services.json if provided in repo or GOOGLE_SERVICES_JSON secret
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          elif [ -f google-services.json ]; then
+            cp google-services.json android/app/google-services.json
+          fi
+
+          if [ -f android/app/google-services.json ]; then
+            echo "Detected google-services.json — enabling Google Services Gradle plugin."
+            node -e "
+              const fs = require('fs');
+              const rootBuild = 'android/build.gradle';
+              if (fs.existsSync(rootBuild)) {
+                let s = fs.readFileSync(rootBuild, 'utf8');
+                if (!s.includes('com.google.gms:google-services')) {
+                  s = s.replace(/dependencies\s*\{/, \"dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'\");
+                  fs.writeFileSync(rootBuild, s);
+                }
+              }
+              const appBuild = 'android/app/build.gradle';
+              if (fs.existsSync(appBuild)) {
+                let s = fs.readFileSync(appBuild, 'utf8');
+                if (!s.includes('com.google.gms.google-services')) {
+                  s += \"\napply plugin: 'com.google.gms.google-services'\n\";
+                  fs.writeFileSync(appBuild, s);
+                }
+              }
+            "
+          fi
 
       - name: Apply Academic X app icon to Android mipmaps
         run: |
@@ -106,6 +167,19 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Print APK SHA-1 fingerprint to summary
+        run: |
+          KEYSTORE="$HOME/.android/debug.keystore"
+          if [ -f "$KEYSTORE" ]; then
+            SHA1="$(keytool -list -v -keystore "$KEYSTORE" -alias androiddebugkey -storepass android -keypass android 2>/dev/null | grep -i 'SHA1:' | awk '{print $2}' || true)"
+            if [ -n "$SHA1" ]; then
+              echo "### Academic X APK Signing Info" >> "$GITHUB_STEP_SUMMARY"
+              echo "- **Package Name:** \`com.academicx.vucse\`" >> "$GITHUB_STEP_SUMMARY"
+              echo "- **Debug SHA-1:** \`$SHA1\`" >> "$GITHUB_STEP_SUMMARY"
+              echo "Debug SHA-1: $SHA1"
+            fi
+          fi
 
       - name: Upload Academic X APK artifact
         uses: actions/upload-artifact@v4

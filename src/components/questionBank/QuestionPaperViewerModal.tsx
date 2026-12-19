@@ -132,46 +132,40 @@ export function QuestionPaperViewerModal({
           role="dialog"
           aria-modal="true"
           aria-label={paper.title}
-          className="w-full max-w-[460px] md:max-w-2xl h-[92dvh] md:h-[86dvh] bg-white dark:bg-[#0E172E] border-t md:border border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[28px] md:rounded-[28px] flex flex-col overflow-hidden shadow-2xl"
+          className="w-full max-w-[460px] md:max-w-2xl h-[92dvh] md:h-[86dvh] ax-modal-card rounded-t-[28px] md:rounded-[28px] flex flex-col overflow-hidden"
         >
-          {/* Compact Top Bar */}
-          <div className="px-4 pt-3.5 pb-3 border-b border-[#E6EEF9] dark:border-[#1E2E52] flex items-start justify-between gap-3 shrink-0">
+          {/* Brand Top Bar */}
+          <div className="ax-brand-header px-4 pt-3.5 pb-3 text-white flex items-start justify-between gap-3 shrink-0">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#1A64F0] dark:text-[#60A5FA] font-mono tabular-nums flex-wrap">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#A5F3FC] font-mono tabular-nums flex-wrap">
                 <span>{paper.courseCode}</span>
-                <span aria-hidden="true" className="text-[#CBD5E1] dark:text-slate-600">
+                <span aria-hidden="true" className="text-white/40">
                   ·
                 </span>
                 <span>{paper.semester} Sem</span>
-                <span aria-hidden="true" className="text-[#CBD5E1] dark:text-slate-600">
+                <span aria-hidden="true" className="text-white/40">
                   ·
                 </span>
                 <span>{formatSessionLabel(paper.sessionTerm, paper.sessionYear)}</span>
-                <span aria-hidden="true" className="text-[#CBD5E1] dark:text-slate-600">
+                <span aria-hidden="true" className="text-white/40">
                   ·
                 </span>
-                <span
-                  className={
-                    paper.examType === 'Final'
-                      ? 'text-[#1A64F0] dark:text-[#60A5FA]'
-                      : 'text-amber-600 dark:text-amber-400'
-                  }
-                >
+                <span className="text-white font-extrabold">
                   {paper.examType}
                 </span>
                 {paper.paperLabel && (
                   <>
-                    <span aria-hidden="true" className="text-[#CBD5E1] dark:text-slate-600">
+                    <span aria-hidden="true" className="text-white/40">
                       ·
                     </span>
-                    <span className="text-[#475569] dark:text-slate-300">{paper.paperLabel}</span>
+                    <span className="text-blue-100">{paper.paperLabel}</span>
                   </>
                 )}
               </div>
-              <h2 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-snug mt-0.5 line-clamp-2">
+              <h2 className="text-[16px] font-extrabold text-white tracking-tight leading-snug mt-0.5 line-clamp-2">
                 {paper.title}
               </h2>
-              <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5 truncate">
+              <p className="text-[11.5px] font-medium text-blue-100/90 mt-0.5 truncate">
                 {paper.courseTitle}
                 {paper.teacherName ? ` · ${paper.teacherName}` : ''}
                 {' · '}
@@ -183,7 +177,7 @@ export function QuestionPaperViewerModal({
               type="button"
               onClick={onClose}
               aria-label="Close paper viewer"
-              className="w-11 h-11 rounded-full bg-[#F1F5FF] dark:bg-[#172546] text-[#475569] dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+              className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shrink-0 cursor-pointer"
             >
               <X size={18} />
             </button>
@@ -374,7 +368,7 @@ export function QuestionPaperViewerModal({
                   href={safeDownloadUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-11 px-4 rounded-xl bg-[#1A64F0] hover:bg-[#1557D6] text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 shadow-[0_6px_16px_-4px_rgba(26,100,240,0.48)]"
+                  className="h-11 px-4 rounded-xl gradient-btn text-white text-[12.5px] font-bold inline-flex items-center gap-1.5"
                 >
                   <Download size={15} />
                   <span>Download</span>

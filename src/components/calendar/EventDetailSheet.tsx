@@ -194,53 +194,51 @@ export function EventDetailSheet({
             dragElastic={{ top: 0.04, bottom: 0.28 }}
             onDragEnd={handleDragEnd}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[440px] bg-white dark:bg-[#0F182F] border-t border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[28px] px-5 pt-3 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-18px_48px_-12px_rgba(15,23,42,0.3)] max-h-[88dvh] overflow-y-auto no-scrollbar"
+            className="w-full max-w-[440px] ax-modal-card rounded-t-[28px] overflow-hidden max-h-[88dvh] flex flex-col"
           >
-            {/* Drag Handle */}
-            <div className="w-11 h-1.5 rounded-full bg-[#CBD5E1] dark:bg-slate-700 mx-auto mb-4 cursor-grab active:cursor-grabbing" />
-
-            {/* Top Row: Category Icon + Title + Close */}
-            <div className="flex items-start gap-3.5 mb-4">
-              <div
-                className={`w-12 h-12 rounded-[16px] flex items-center justify-center shrink-0 ${meta.iconWellClass}`}
-              >
-                <EventCategoryIcon type={event.type} size={22} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                  <span
-                    className={`px-2 py-0.5 rounded-[7px] text-[10.5px] font-bold border ${meta.badgeClass}`}
-                  >
-                    {event.examSubtype || event.classType || meta.label}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-[7px] bg-[#F1F5F9] dark:bg-[#192747] text-[#475569] dark:text-slate-300 text-[10.5px] font-bold">
-                    {SOURCE_LABELS[event.source]}
-                  </span>
-                  {event.completed && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[7px] bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 text-[10.5px] font-bold">
-                      <AnimatedCheckmark size={11} className="text-emerald-500" />
-                      Completed
-                    </span>
-                  )}
+            {/* Brand Header */}
+            <div className="ax-brand-header px-5 pt-3 pb-4 text-white shrink-0">
+              <div className="w-11 h-1.5 rounded-full bg-white/40 mx-auto mb-3.5 cursor-grab active:cursor-grabbing" />
+              <div className="flex items-start gap-3.5">
+                <div className="w-12 h-12 rounded-[16px] bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0">
+                  <EventCategoryIcon type={event.type} size={22} />
                 </div>
-                <h2
-                  id="event-detail-title"
-                  className={`text-[18px] font-extrabold text-[#0F172A] dark:text-white leading-snug ${
-                    event.completed ? 'line-through opacity-75' : ''
-                  }`}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                    <span className="px-2 py-0.5 rounded-[7px] text-[10.5px] font-bold bg-white/18 border border-white/25 text-white">
+                      {event.examSubtype || event.classType || meta.label}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-[7px] bg-white/12 text-blue-100 text-[10.5px] font-bold">
+                      {SOURCE_LABELS[event.source]}
+                    </span>
+                    {event.completed && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[7px] bg-emerald-400/25 border border-emerald-300/40 text-emerald-100 text-[10.5px] font-bold">
+                        <AnimatedCheckmark size={11} className="text-emerald-200" />
+                        Completed
+                      </span>
+                    )}
+                  </div>
+                  <h2
+                    id="event-detail-title"
+                    className={`text-[18px] font-extrabold text-white leading-snug ${
+                      event.completed ? 'line-through opacity-80' : ''
+                    }`}
+                  >
+                    {event.title}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close event details"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shrink-0 cursor-pointer"
                 >
-                  {event.title}
-                </h2>
+                  <X size={16} />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close event details"
-                className="w-8 h-8 rounded-full bg-[#F1F5F9] dark:bg-[#192747] text-[#475569] dark:text-slate-300 flex items-center justify-center shrink-0"
-              >
-                <X size={16} />
-              </button>
             </div>
+
+            <div className="px-5 pt-4 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] overflow-y-auto no-scrollbar">
 
             {/* Structured Event Metadata Card */}
             <div className="rounded-[18px] bg-[#F8FAFF] dark:bg-[#14203C] border border-[#E6EEF9] dark:border-[#21335A] p-4 space-y-3 text-[13px]">
@@ -576,6 +574,7 @@ export function EventDetailSheet({
                   </span>
                 </div>
               )}
+            </div>
             </div>
           </motion.div>
         </motion.div>

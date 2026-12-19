@@ -84,40 +84,40 @@ export function AddEventTypeSheet({
             dragElastic={{ top: 0.04, bottom: 0.28 }}
             onDragEnd={handleDragEnd}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[440px] bg-white dark:bg-[#0F182F] border-t border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[28px] px-5 pt-3 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-18px_48px_-12px_rgba(15,23,42,0.28)] max-h-[88dvh] overflow-y-auto no-scrollbar"
+            className="w-full max-w-[440px] ax-modal-card rounded-t-[28px] overflow-hidden max-h-[88dvh] flex flex-col"
           >
-            {/* Drag Handle */}
-            <div className="w-11 h-1.5 rounded-full bg-[#CBD5E1] dark:bg-slate-700 mx-auto mb-4 cursor-grab active:cursor-grabbing" />
-
-            {/* Sheet Header */}
-            <div className="flex items-start justify-between gap-3 mb-4">
-              <div>
-                <h2
-                  id="add-schedule-sheet-title"
-                  className="text-[20px] font-extrabold text-[#0F172A] dark:text-white tracking-tight leading-tight"
+            {/* Brand Header */}
+            <div className="ax-brand-header px-5 pt-3 pb-4 text-white shrink-0">
+              <div className="w-11 h-1.5 rounded-full bg-white/40 mx-auto mb-3.5 cursor-grab active:cursor-grabbing" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2
+                    id="add-schedule-sheet-title"
+                    className="text-[20px] font-extrabold text-white tracking-tight leading-tight"
+                  >
+                    Add Schedule
+                  </h2>
+                  <p className="text-[12px] font-medium text-blue-100/90 mt-0.5">
+                    Select the event type ·{' '}
+                    <span className="text-white font-bold">
+                      {formatReadableDate(targetDate)}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  ref={closeBtnRef}
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close Add Schedule sheet"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center active:scale-90 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                 >
-                  Add Schedule
-                </h2>
-                <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 mt-0.5">
-                  Select the event type ·{' '}
-                  <span className="text-[#1A64F0] dark:text-[#60A5FA] font-bold">
-                    {formatReadableDate(targetDate)}
-                  </span>
-                </p>
+                  <X size={18} strokeWidth={2.3} />
+                </button>
               </div>
-              <button
-                ref={closeBtnRef}
-                type="button"
-                onClick={onClose}
-                aria-label="Close Add Schedule sheet"
-                className="w-9 h-9 rounded-full bg-[#F1F5F9] dark:bg-[#192747] text-[#475569] dark:text-slate-300 flex items-center justify-center active:scale-90 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A64F0]"
-              >
-                <X size={18} strokeWidth={2.3} />
-              </button>
             </div>
 
             {/* 5 Semantic Event Category Rows */}
-            <div className="space-y-2.5">
+            <div className="px-5 pt-4 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] overflow-y-auto no-scrollbar space-y-2.5">
               {EVENT_CATEGORY_ORDER.map((type, idx) => {
                 const meta = EVENT_CATEGORY_META[type];
                 return (
@@ -133,7 +133,7 @@ export function AddEventTypeSheet({
                     }}
                     whileTap={prefersReduced ? undefined : { scale: 0.98 }}
                     onClick={() => onSelectType(type)}
-                    className="w-full p-3.5 rounded-[18px] bg-[#F8FAFF] dark:bg-[#152240] hover:bg-[#EFF5FF] dark:hover:bg-[#1B2C52] border border-[#E6EEF9] dark:border-[#22345C] flex items-center gap-3.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A64F0]"
+                    className="w-full p-3.5 rounded-[18px] bg-[#F8FAFF] dark:bg-[#152240] hover:bg-[#EFF5FF] dark:hover:bg-[#1B2C52] border border-[#8BB8FE]/70 dark:border-[#2563EB]/60 flex items-center gap-3.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A64F0] cursor-pointer"
                   >
                     <div
                       className={`w-12 h-12 rounded-[15px] flex items-center justify-center shrink-0 ${meta.iconWellClass}`}
@@ -150,7 +150,7 @@ export function AddEventTypeSheet({
                     </div>
                     <ChevronRight
                       size={18}
-                      className="text-[#94A3B8] dark:text-slate-400 shrink-0"
+                      className="text-[#1A64F0] dark:text-[#60A5FA] shrink-0"
                     />
                   </motion.button>
                 );

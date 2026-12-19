@@ -465,16 +465,20 @@ export function DraggableBottomSheet({
             dragConstraints={{ top: 0, bottom: 260 }}
             dragElastic={{ top: 0.04, bottom: 0.25 }}
             onDragEnd={handleDragEnd}
-            className={`w-full max-w-[440px] bg-white dark:bg-[#111B33] border-t border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[26px] p-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] shadow-2xl touch-none ${className}`}
+            className={`w-full max-w-[440px] ax-modal-card rounded-t-[26px] overflow-hidden touch-none ${className}`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-11 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-5 cursor-grab active:cursor-grabbing" />
-            {title && (
-              <h3 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white mb-4 text-center">
-                {title}
-              </h3>
-            )}
-            {children}
+            <div className="ax-brand-header px-6 pt-3 pb-4 text-white">
+              <div className="w-11 h-1.5 bg-white/40 rounded-full mx-auto mb-3 cursor-grab active:cursor-grabbing" />
+              {title && (
+                <h3 className="text-[16px] font-extrabold text-white text-center">
+                  {title}
+                </h3>
+              )}
+            </div>
+            <div className="p-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))]">
+              {children}
+            </div>
           </motion.div>
           </motion.div>
         )}

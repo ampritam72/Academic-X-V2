@@ -4,7 +4,15 @@
  */
 
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
+import {
+  getAuth,
+  initializeAuth,
+  browserLocalPersistence,
+  indexedDBLocalPersistence,
+  browserPopupRedirectResolver,
+  type Auth,
+} from 'firebase/auth';
 import {
   initializeFirestore,
   doc,
@@ -32,7 +40,25 @@ export const db = firestoreDatabaseId
   ? initializeFirestore(app, firestoreSettings, firestoreDatabaseId)
   : initializeFirestore(app, firestoreSettings);
 
-export const auth = getAuth(app);
+function createFirebaseAuth(): Auth {
+  if (!isBrowserEnv) {
+    return getAuth(app);
+  }
+  try {
+    return initializeAuth(app, {
+      // Android WebView can drop async IndexedDB auth tokens on app kill;
+      // prefer synchronous localStorage persistence first inside Capacitor APK.
+      persistence: Capacitor.isNativePlatform()
+        ? [browserLocalPersistence, indexedDBLocalPersistence]
+        : [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+  } catch {
+    return getAuth(app);
+  }
+}
+
+export const auth = createFirebaseAuth();
 
 // Critical connection test - optimized to be non-blocking and browser-only
 async function testConnection() {

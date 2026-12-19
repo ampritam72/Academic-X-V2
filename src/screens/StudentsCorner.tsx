@@ -1001,19 +1001,24 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
                 role="dialog"
                 aria-modal="true"
                 aria-label={editingPost ? 'Edit campus post' : 'Create campus post'}
-                className="w-full max-w-[440px] max-h-[92dvh] flex flex-col bg-white dark:bg-[#0E172E] border-t md:border border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[28px] md:rounded-[28px] shadow-2xl overflow-hidden"
+                className="ax-modal-card w-full max-w-[440px] max-h-[92dvh] flex flex-col rounded-t-[28px] md:rounded-[28px] overflow-hidden"
               >
-                <div className="px-5 pt-3 pb-3 border-b border-[#E6EEF9] dark:border-[#1E2E52] shrink-0">
-                  <div className="w-11 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-3 md:hidden" />
+                <div className="ax-brand-header px-5 pt-3 pb-3.5 text-white shrink-0">
+                  <div className="w-11 h-1.5 bg-white/40 rounded-full mx-auto mb-3 md:hidden" />
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white">
-                      {editingPost ? 'Edit Campus Post' : 'Create Campus Post'}
-                    </h2>
+                    <div>
+                      <h2 className="text-[16px] font-extrabold text-white">
+                        {editingPost ? 'Edit Campus Post' : 'Create Campus Post'}
+                      </h2>
+                      <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                        Students Corner Community
+                      </p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => !submittingPost && setComposerOpen(false)}
                       aria-label="Close composer"
-                      className="w-9 h-9 rounded-full bg-[#F1F5FF] dark:bg-[#17264A] text-[#475569] dark:text-slate-300 flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
                     >
                       <X size={16} />
                     </button>
@@ -1183,16 +1188,16 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Post comments"
-                className="w-full max-w-[440px] h-[84dvh] md:h-[78dvh] flex flex-col bg-white dark:bg-[#0E172E] border-t md:border border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[28px] md:rounded-[28px] shadow-2xl overflow-hidden"
+                className="ax-modal-card w-full max-w-[440px] h-[84dvh] md:h-[78dvh] flex flex-col rounded-t-[28px] md:rounded-[28px] overflow-hidden"
               >
-                <div className="px-5 pt-3 pb-3 border-b border-[#E6EEF9] dark:border-[#1E2E52] shrink-0">
-                  <div className="w-11 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-2.5 md:hidden" />
+                <div className="ax-brand-header px-5 pt-3 pb-3.5 text-white shrink-0">
+                  <div className="w-11 h-1.5 bg-white/40 rounded-full mx-auto mb-2.5 md:hidden" />
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white truncate">
+                      <h3 className="text-[15px] font-extrabold text-white truncate">
                         Comments ({commentPost.commentCount})
                       </h3>
-                      <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 truncate">
+                      <p className="text-[11px] font-medium text-blue-100 truncate">
                         {commentPost.title}
                       </p>
                     </div>
@@ -1200,7 +1205,7 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
                       type="button"
                       onClick={() => setCommentPost(null)}
                       aria-label="Close comments"
-                      className="w-9 h-9 rounded-full bg-[#F1F5FF] dark:bg-[#17264A] text-[#475569] dark:text-slate-300 flex items-center justify-center shrink-0 cursor-pointer"
+                      className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shrink-0 cursor-pointer"
                     >
                       <X size={16} />
                     </button>
@@ -1356,21 +1361,27 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.94, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="ax-card w-full max-w-sm rounded-[24px] p-5 space-y-3.5"
+                className="ax-modal-card w-full max-w-sm rounded-[24px] overflow-hidden"
               >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white">
-                    Report Post
-                  </h3>
+                <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-[15px] font-extrabold text-white">
+                      Report Post
+                    </h3>
+                    <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                      Moderation Review
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setReportTarget(null)}
                     aria-label="Close report dialog"
-                    className="w-8 h-8 rounded-full bg-[#EDF3FC] dark:bg-[#17264A] text-[#64748B] flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
                   >
                     <X size={15} />
                   </button>
                 </div>
+                <div className="p-5 space-y-3.5">
                 <p className="text-[12px] text-[#64748B] dark:text-slate-400">
                   Flagging &ldquo;{reportTarget.title}&rdquo; for Admin/CR review.
                 </p>
@@ -1401,6 +1412,7 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
                     </button>
                   </div>
                 </form>
+                </div>
               </motion.div>
             </motion.div>
           )}
@@ -1416,22 +1428,28 @@ export function StudentsCorner({ onBack }: StudentsCornerProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setLightboxImage(null)}
-              className="fixed inset-0 z-[110] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4"
+              className="fixed inset-0 z-[110] bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-4 gap-3"
             >
-              <button
-                type="button"
-                onClick={() => setLightboxImage(null)}
-                aria-label="Close photo viewer"
-                className="absolute top-[calc(1rem+env(safe-area-inset-top,0px))] right-4 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center cursor-pointer"
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="ax-brand-header w-full max-w-md rounded-[18px] px-4 py-2.5 flex items-center justify-between gap-3 text-white shadow-[0_12px_28px_-10px_rgba(26,100,240,0.65)]"
               >
-                <X size={20} />
-              </button>
+                <span className="text-[13px] font-extrabold truncate">Photo Preview</span>
+                <button
+                  type="button"
+                  onClick={() => setLightboxImage(null)}
+                  aria-label="Close photo viewer"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
               <img
                 src={lightboxImage}
                 alt="Full view"
                 referrerPolicy="no-referrer"
                 onClick={(e) => e.stopPropagation()}
-                className="max-w-full max-h-[85dvh] rounded-2xl object-contain shadow-2xl"
+                className="max-w-full max-h-[78dvh] rounded-2xl object-contain border-2 border-[#60A5FA]/75 shadow-[0_0_32px_rgba(26,100,240,0.45)]"
               />
             </motion.div>
           )}

@@ -263,10 +263,10 @@ export function ClubEditorModal({
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.94, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="ax-card w-full max-w-lg rounded-[24px] overflow-hidden flex flex-col max-h-[90dvh]"
+              className="ax-modal-card w-full max-w-lg rounded-[24px] overflow-hidden flex flex-col max-h-[90dvh]"
             >
               {/* Brand Cobalt Header */}
-              <div className="px-5 py-4 bg-[#1A64F0] text-white shrink-0">
+              <div className="ax-brand-header px-5 py-4 text-white shrink-0">
                 <div className="flex items-center justify-between gap-3 mb-3">
                   <div className="min-w-0">
                     <h2 className="text-[15.5px] font-extrabold tracking-tight leading-tight">
@@ -277,7 +277,7 @@ export function ClubEditorModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white cursor-pointer"
                     aria-label="Close editor"
                   >
                     <X size={16} />
@@ -407,7 +407,7 @@ export function ClubEditorModal({
                           placeholder="https://... or upload cover photo"
                           className="flex-1 ax-input p-3 rounded-xl text-xs font-medium"
                         />
-                        <label className="shrink-0 w-11 h-11 bg-[#1A64F0] -[#C8DCFB] dark:-[#1D3158] rounded-xl flex items-center justify-center text-white cursor-pointer active:scale-95 clay-icon-well">
+                        <label className="shrink-0 w-11 h-11 bg-[#1A64F0] border border-[#C8DCFB] dark:border-[#1D3158] rounded-xl flex items-center justify-center text-white cursor-pointer active:scale-95 clay-icon-well">
                           <Upload size={16} />
                           <input
                             type="file"
@@ -452,7 +452,7 @@ export function ClubEditorModal({
                           placeholder="https://... or upload square crest"
                           className="flex-1 ax-input p-3 rounded-xl text-xs font-medium"
                         />
-                        <label className="shrink-0 w-11 h-11 bg-[#1A64F0] -[#C8DCFB] dark:-[#1D3158] rounded-xl flex items-center justify-center text-white cursor-pointer active:scale-95 clay-icon-well">
+                        <label className="shrink-0 w-11 h-11 bg-[#1A64F0] border border-[#C8DCFB] dark:border-[#1D3158] rounded-xl flex items-center justify-center text-white cursor-pointer active:scale-95 clay-icon-well">
                           <Upload size={16} />
                           <input
                             type="file"

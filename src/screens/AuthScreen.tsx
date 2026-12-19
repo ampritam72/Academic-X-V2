@@ -33,7 +33,6 @@ const REMEMBERED_EMAIL_KEY = 'academicx_remembered_email';
 export function AuthScreen() {
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [showPassword, setShowPassword] = useState(false);
-  const [lang, setLang] = useState<'EN' | 'BN'>('EN');
   const [logoFailed, setLogoFailed] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const [rememberMe, setRememberMe] = useState<boolean>(() => {
@@ -68,22 +67,12 @@ export function AuthScreen() {
   const handleForgotPassword = async () => {
     const email = formData.identifier.trim();
     if (!email || !email.includes('@')) {
-      showToast(
-        lang === 'EN'
-          ? 'Please enter your registered Email Address in the box above first.'
-          : 'পাসওয়ার্ড রিসেট করতে উপরে আপনার ইমেইল এড্রেসটি লিখুন।',
-        'info'
-      );
+      showToast('Please enter your registered Email Address in the box above first.', 'info');
       return;
     }
     try {
       await sendPasswordResetEmail(auth, email);
-      showToast(
-        lang === 'EN'
-          ? `Password reset link sent to ${email}! Check your inbox.`
-          : `${email}-এ পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে!`,
-        'success'
-      );
+      showToast(`Password reset link sent to ${email}! Check your inbox.`, 'success');
     } catch (err: any) {
       showToast(err.message || 'Could not send reset email.', 'error');
     }
@@ -176,35 +165,8 @@ export function AuthScreen() {
       </svg>
 
       <div className="w-full max-w-[400px] relative z-10 flex flex-col flex-1">
-        {/* Top Bar: EN/BN Language Switcher & Light/Dark Theme Switcher */}
-        <div className="flex items-center justify-between pt-1 mb-5">
-          {/* EN | BN Segmented Pill with Sliding layoutId Pill */}
-          <div className="inline-flex items-center clay-glass p-1 rounded-full">
-            {(['EN', 'BN'] as const).map((code) => {
-              const isSelected = lang === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  className={`relative px-3.5 py-1 rounded-full text-xs font-bold transition-colors min-h-[30px] cursor-pointer ${
-                    isSelected
-                      ? 'text-white'
-                      : 'text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
-                  }`}
-                >
-                  {isSelected && (
-                    <motion.span
-                      layoutId="authLangPill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                      className="absolute inset-0 rounded-full clay-glass-blue"
-                    />
-                  )}
-                  <span className="relative z-10">{code}</span>
-                </button>
-              );
-            })}
-          </div>
+        {/* Top Bar: Light/Dark Theme Switcher */}
+        <div className="flex items-center justify-end pt-1 mb-5">
 
           {/* Sun | Moon Theme Segmented Pill */}
           <button
@@ -257,7 +219,7 @@ export function AuthScreen() {
             Academic <span className="bg-gradient-to-r from-[#06B6D4] via-[#1A64F0] to-[#6D28D9] bg-clip-text text-transparent">X</span>
           </h1>
           <p className="text-[#475569] dark:text-slate-400 text-[13px] font-semibold mt-0.5">
-            {lang === 'EN' ? 'Varendra University – CSE' : 'বরেন্দ্র বিশ্ববিদ্যালয় – সিএসই'}
+            Varendra University – CSE
           </p>
         </div>
 
@@ -276,7 +238,7 @@ export function AuthScreen() {
                 : 'text-[#0F172A] dark:text-slate-300 hover:text-[#1A64F0]'
             }`}
           >
-            {lang === 'EN' ? 'Sign In' : 'সাইন ইন'}
+            Sign In
           </button>
           <button
             type="button"
@@ -291,7 +253,7 @@ export function AuthScreen() {
                 : 'text-[#0F172A] dark:text-slate-300 hover:text-[#1A64F0]'
             }`}
           >
-            {lang === 'EN' ? 'Register' : 'রেজিস্টার'}
+            Register
           </button>
         </div>
 
@@ -299,9 +261,7 @@ export function AuthScreen() {
         <form onSubmit={handleAuth} className="space-y-3.5">
           {authError && (
             <div className="bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 p-3.5 rounded-2xl text-xs font-medium border border-red-200 dark:border-red-900/40 flex flex-col gap-1">
-              <p className="font-bold text-center">
-                {lang === 'EN' ? 'Authentication Issue' : 'অথেন্টিকেশন সমস্যা'}
-              </p>
+              <p className="font-bold text-center">Authentication Issue</p>
               <p className="text-center leading-relaxed">{authError}</p>
               {authErrorCode && (
                 <p className="text-[11px] text-center opacity-80 font-mono">
@@ -330,7 +290,7 @@ export function AuthScreen() {
                     />
                     <input
                       type="text"
-                      placeholder={lang === 'EN' ? 'Full Name' : 'পুরো নাম'}
+                      placeholder="Full Name"
                       className="w-full h-[48px] bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] focus:border-[#1A64F0] rounded-2xl pl-11 pr-4 text-[13px] font-medium text-[#0F172A] dark:text-white placeholder:text-[#64748B] shadow-[0_4px_12px_rgba(15,23,42,0.03)] outline-none transition-all"
                       value={formData.fullName}
                       onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
@@ -346,7 +306,7 @@ export function AuthScreen() {
                     />
                     <input
                       type="text"
-                      placeholder={lang === 'EN' ? 'Student ID (e.g. 231311070)' : 'স্টুডেন্ট আইডি'}
+                      placeholder="Student ID (e.g. 231311070)"
                       className="w-full h-[48px] bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] focus:border-[#1A64F0] rounded-2xl pl-11 pr-4 text-[13px] font-medium text-[#0F172A] dark:text-white placeholder:text-[#64748B] shadow-[0_4px_12px_rgba(15,23,42,0.03)] outline-none transition-all"
                       value={formData.studentId}
                       onChange={(e) => setFormData({ ...formData, studentId: e.target.value })}
@@ -364,7 +324,7 @@ export function AuthScreen() {
                         required
                       >
                         <option value="" disabled>
-                          {lang === 'EN' ? 'Select Batch' : 'ব্যাচ'}
+                          Select Batch
                         </option>
                         <option value="31">31st Batch</option>
                         <option value="32">32nd Batch</option>
@@ -390,7 +350,7 @@ export function AuthScreen() {
                         required
                       >
                         <option value="" disabled>
-                          {lang === 'EN' ? 'Semester' : 'সেমিস্টার'}
+                          Semester
                         </option>
                         <option value="1st">1st Sem</option>
                         <option value="2nd">2nd Sem</option>
@@ -417,7 +377,7 @@ export function AuthScreen() {
                       required
                     >
                       <option value="" disabled>
-                        {lang === 'EN' ? 'Select Section (A – F)' : 'সেকশন নির্বাচন করুন'}
+                        Select Section (A – F)
                       </option>
                       <option value="A">Section A</option>
                       <option value="B">Section B</option>
@@ -444,12 +404,8 @@ export function AuthScreen() {
                   type={mode === 'signin' ? 'text' : 'email'}
                   placeholder={
                     mode === 'signin'
-                      ? lang === 'EN'
-                        ? 'Email or Student ID (e.g. 231311070)'
-                        : 'ইমেইল বা স্টুডেন্ট আইডি'
-                      : lang === 'EN'
-                      ? 'Email Address'
-                      : 'ইমেইল এড্রেস'
+                      ? 'Email or Student ID (e.g. 231311070)'
+                      : 'Email Address'
                   }
                   className="w-full h-[48px] bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] focus:border-[#1A64F0] rounded-2xl pl-11 pr-4 text-[13px] font-medium text-[#0F172A] dark:text-white placeholder:text-[#64748B] shadow-[0_4px_12px_rgba(15,23,42,0.03)] outline-none transition-all"
                   value={formData.identifier}
@@ -466,7 +422,7 @@ export function AuthScreen() {
                 />
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder={lang === 'EN' ? 'Password' : 'পাসওয়ার্ড'}
+                  placeholder="Password"
                   className="w-full h-[48px] bg-white dark:bg-[#111B33] border border-[#DCE8FA] dark:border-[#1E2E52] focus:border-[#1A64F0] rounded-2xl pl-11 pr-11 text-[13px] font-medium text-[#0F172A] dark:text-white placeholder:text-[#64748B] shadow-[0_4px_12px_rgba(15,23,42,0.03)] outline-none transition-all"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -501,14 +457,14 @@ export function AuthScreen() {
                 }}
                 className="w-4 h-4 rounded border-[#CBD5E1] text-[#1A64F0] focus:ring-[#1A64F0]"
               />
-              {lang === 'EN' ? 'Remember Me' : 'মনে রাখুন'}
+              Remember Me
             </label>
             <button
               type="button"
               onClick={handleForgotPassword}
               className="text-[#1A64F0] dark:text-[#60A5FA] font-semibold hover:underline"
             >
-              {lang === 'EN' ? 'Forgot Password?' : 'পাসওয়ার্ড ভুলে গেছেন?'}
+              Forgot Password?
             </button>
           </div>
 
@@ -522,15 +478,7 @@ export function AuthScreen() {
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
               <>
-                <span>
-                  {mode === 'signin'
-                    ? lang === 'EN'
-                      ? 'Sign In'
-                      : 'সাইন ইন'
-                    : lang === 'EN'
-                    ? 'Create Account'
-                    : 'রেজিস্টার করুন'}
-                </span>
+                <span>{mode === 'signin' ? 'Sign In' : 'Create Account'}</span>
                 <ArrowRight size={17} />
               </>
             )}
@@ -541,7 +489,7 @@ export function AuthScreen() {
         <div className="flex items-center gap-3 my-4">
           <div className="h-px flex-1 bg-[#DCE8FA] dark:bg-slate-800" />
           <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-            {lang === 'EN' ? 'OR' : 'অথবা'}
+            OR
           </span>
           <div className="h-px flex-1 bg-[#DCE8FA] dark:bg-slate-800" />
         </div>
@@ -586,7 +534,7 @@ export function AuthScreen() {
             />
           </svg>
           <span className="text-[13px] font-bold text-[#0F172A] dark:text-slate-100">
-            {lang === 'EN' ? 'Continue with Google' : 'Google দিয়ে লগইন করুন'}
+            Continue with Google
           </span>
         </button>
 

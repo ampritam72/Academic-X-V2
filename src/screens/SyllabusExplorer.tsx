@@ -133,10 +133,10 @@ export function SyllabusExplorer({ onBack }: SyllabusExplorerProps) {
               <button
                 key={cat}
                 onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border transition-all ${
+                className={`px-3.5 py-1.5 rounded-full text-[11px] font-extrabold whitespace-nowrap border transition-all cursor-pointer ${
                   categoryFilter === cat
-                    ? 'bg-[#1A64F0]/12 border-[#1A64F0] text-[#1A64F0] dark:text-[#60A5FA]'
-                    : 'bg-white/60 dark:bg-[#111B33]/60 border-[#DCE8FA] dark:border-[#1E2E52] text-[#64748B]'
+                    ? 'bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] border-[#1A64F0] text-white shadow-[0_6px_14px_-4px_rgba(26,100,240,0.45)]'
+                    : 'bg-white dark:bg-[#111B33] border-[#8BB8FE] dark:border-[#2563EB] text-[#1A64F0] dark:text-[#60A5FA]'
                 }`}
               >
                 {cat}

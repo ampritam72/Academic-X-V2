@@ -15,6 +15,7 @@ import {
   Clock,
   Link as LinkIcon,
   AlertCircle,
+  X,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -784,12 +785,27 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                 initial={{ opacity: 0, scale: 0.94, y: 16 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.94, y: 16 }}
-                className="clay-glass w-full max-w-sm rounded-[24px] p-6 shadow-2xl relative z-10 max-h-[88dvh] overflow-y-auto"
+                className="ax-modal-card w-full max-w-sm rounded-[24px] relative z-10 max-h-[88dvh] overflow-hidden flex flex-col"
               >
-                <h3 className="text-[18px] font-bold text-[#0F172A] dark:text-white mb-5">
-                  Add New Deadline
-                </h3>
-                <div className="space-y-3.5">
+                <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                  <div>
+                    <h3 className="text-[16px] font-extrabold text-white">
+                      Add New Deadline
+                    </h3>
+                    <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                      Assignment &amp; Class Test Schedule
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddModal(false)}
+                    aria-label="Close deadline modal"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <div className="p-5 overflow-y-auto no-scrollbar space-y-3.5">
                   <div>
                     <label className="text-[12px] font-semibold text-[#475569] dark:text-slate-400 mb-1.5 block">
                       Type
@@ -867,7 +883,7 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                     <button
                       type="button"
                       onClick={handleAddAssignment}
-                      className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] text-white text-[13px] font-bold shadow-md"
+                      className="flex-1 py-3 rounded-xl gradient-btn text-white text-[13px] font-bold"
                     >
                       Save Deadline
                     </button>

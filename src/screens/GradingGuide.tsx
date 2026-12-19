@@ -165,7 +165,7 @@ export function GradingGuide({ onBack }: GradingGuideProps) {
           </div>
 
           <div className="clay-glass clay-hover rounded-[20px] p-4 flex items-start gap-3">
-            <div className="w-10 h-10 rounded-[12px] bg-emerald-50 dark:bg-emerald-950/30 clay-icon-well flex items-center justify-center text-emerald-600 shrink-0">
+            <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#0EA5E9] to-[#1A64F0] clay-icon-well flex items-center justify-center text-white shrink-0">
               <ShieldCheck size={18} />
             </div>
             <div>

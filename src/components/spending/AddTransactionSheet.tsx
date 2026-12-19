@@ -244,24 +244,29 @@ export function AddTransactionSheet({
             role="dialog"
             aria-modal="true"
             aria-label={isEditing ? 'Edit Transaction' : 'Add New Entry'}
-            className="w-full max-w-[440px] max-h-[92dvh] flex flex-col bg-white dark:bg-[#0E172E] border-t md:border border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[28px] md:rounded-[28px] shadow-2xl overflow-hidden"
+            className="ax-modal-card w-full max-w-[440px] max-h-[92dvh] flex flex-col rounded-t-[28px] md:rounded-[28px] overflow-hidden"
           >
             {/* Drag Handle & Sticky Sheet Header */}
-            <div className="px-5 pt-3 pb-3 border-b border-[#E6EEF9] dark:border-[#1E2E52] shrink-0">
-              <div className="w-11 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-3 md:hidden" />
+            <div className="ax-brand-header px-5 pt-3 pb-3.5 text-white shrink-0">
+              <div className="w-11 h-1.5 bg-white/40 rounded-full mx-auto mb-3 md:hidden" />
               <div className="flex items-center justify-between">
-                <h2 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
-                  {isEditing
-                    ? type === 'income'
-                      ? 'Edit Income'
-                      : 'Edit Expense'
-                    : 'Add New Entry'}
-                </h2>
+                <div>
+                  <h2 className="text-[17px] font-extrabold text-white tracking-tight">
+                    {isEditing
+                      ? type === 'income'
+                        ? 'Edit Income'
+                        : 'Edit Expense'
+                      : 'Add New Entry'}
+                  </h2>
+                  <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                    Spending &amp; Budget Tracker
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={requestClose}
                   aria-label="Close form"
-                  className="w-8 h-8 rounded-full bg-[#F1F5FF] dark:bg-[#172546] text-[#475569] dark:text-slate-300 flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
                 >
                   <X size={16} />
                 </button>

@@ -54,6 +54,7 @@ import { SpendingSearchFilterView } from '../components/spending/SpendingSearchF
 import { MonthlyReportView } from '../components/spending/MonthlyReportView';
 import { SpendingSettingsView } from '../components/spending/SpendingSettingsView';
 import { SpendingCategoryIcon } from '../components/spending/SpendingCategoryIcon';
+import { SaveToDriveButton } from '../components/SaveToDriveButton';
 
 interface SpendingTrackerScreenProps {
   onBack: () => void;
@@ -273,6 +274,21 @@ export function SpendingTrackerScreen({ onBack }: SpendingTrackerScreenProps) {
             >
               <FileText size={16} />
             </button>
+            <SaveToDriveButton
+              compact
+              getPayload={() => {
+                if (transactions.length === 0) {
+                  showToast('No transactions to upload yet.', 'info');
+                  return null;
+                }
+                return {
+                  subfolder: 'Spending Tracker',
+                  fileName: `AcademicX_Spending_${selectedMonthKey}.json`,
+                  mimeType: 'application/json',
+                  data: JSON.stringify({ month: selectedMonthKey, transactions }, null, 2),
+                };
+              }}
+            />
             <button
               type="button"
               onClick={() => setSubView('settings')}

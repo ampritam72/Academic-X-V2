@@ -112,11 +112,13 @@ export function ClubAnnouncementModal({
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.94, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="ax-card w-full max-w-md rounded-[24px] overflow-hidden flex flex-col max-h-[88dvh]"
+              className="ax-modal-card w-full max-w-md rounded-[24px] overflow-hidden flex flex-col max-h-[88dvh]"
             >
-              <div className="px-5 py-4 bg-[#1A64F0] text-white flex items-center justify-between gap-3 shrink-0">
+              <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Megaphone size={18} />
+                  <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                    <Megaphone size={17} />
+                  </div>
                   <div className="min-w-0">
                     <h2 className="text-[15px] font-extrabold tracking-tight leading-tight truncate">
                       {editingPost ? 'Edit Club Update' : 'Post Club Update'}
@@ -127,7 +129,7 @@ export function ClubAnnouncementModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white cursor-pointer"
                   aria-label="Close"
                 >
                   <X size={16} />
@@ -204,7 +206,7 @@ export function ClubAnnouncementModal({
                       placeholder="https://... or upload image"
                       className="flex-1 ax-input p-3 rounded-xl text-xs font-medium"
                     />
-                    <label className="shrink-0 w-11 h-11 bg-[#1A64F0] -[#C8DCFB] dark:-[#1D3158] rounded-xl flex items-center justify-center text-white cursor-pointer clay-icon-well">
+                    <label className="shrink-0 w-11 h-11 bg-[#1A64F0] border border-[#C8DCFB] dark:border-[#1D3158] rounded-xl flex items-center justify-center text-white cursor-pointer clay-icon-well">
                       <Upload size={16} />
                       <input
                         type="file"

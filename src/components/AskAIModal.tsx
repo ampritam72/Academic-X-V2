@@ -1645,7 +1645,7 @@ ${taskSummary}`;
                       className={`w-full rounded-[18px] px-4 py-3.5 border transition-colors ${
                         msg.isError
                           ? 'bg-[#FFF5F5] dark:bg-red-950/25 border-red-200 dark:border-red-900/50'
-                          : 'bg-white dark:bg-[#0E172E] border-[#E4ECFA] dark:border-[#19284A] shadow-[0_4px_20px_rgba(15,23,42,0.04)]'
+                          : 'ax-card'
                       }`}
                     >
                       {msg.text ? (
@@ -1930,7 +1930,7 @@ ${taskSummary}`;
           {/* Composer Input Card */}
           <div
             ref={attachMenuRef}
-            className="relative bg-white dark:bg-[#0E172E] border border-[#DCE6F8] dark:border-[#1F315A] rounded-[22px] p-1.5 flex items-end gap-1.5 shadow-[0_6px_22px_rgba(15,23,42,0.06)] focus-within:border-[#1A64F0] focus-within:ring-4 focus-within:ring-[#1A64F0]/10 transition-all"
+            className="relative bg-white dark:bg-[#0E172E] border-[1.5px] border-[#8BB8FE] dark:border-[#2563EB] rounded-[22px] p-1.5 flex items-end gap-1.5 shadow-[0_8px_22px_-6px_rgba(26,100,240,0.34),0_0_14px_-1px_rgba(26,100,240,0.24),0_0_0_1.5px_rgba(26,100,240,0.28)] focus-within:border-[#1A64F0] focus-within:ring-4 focus-within:ring-[#1A64F0]/15 transition-all"
           >
             {/* + Attachment Popover */}
             <AnimatePresence>
@@ -2098,14 +2098,14 @@ ${taskSummary}`;
                 animate={{ x: 0, opacity: 1 }}
                 exit={prefersReduced ? { opacity: 0 } : { x: '-100%' }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute inset-y-0 left-0 z-50 w-[305px] max-w-[85%] bg-white dark:bg-[#0B1328] border-r border-[#E4ECFA] dark:border-[#1B2A4A] flex flex-col shadow-2xl"
+                className="absolute inset-y-0 left-0 z-50 w-[305px] max-w-[85%] bg-white dark:bg-[#0B1328] border-r-[1.5px] border-[#8BB8FE] dark:border-[#2563EB] flex flex-col shadow-2xl"
               >
-                <div className="px-4 pt-[calc(0.95rem+env(safe-area-inset-top,0px))] pb-3 border-b border-[#E4ECFA] dark:border-[#1B2A4A] flex items-center justify-between gap-2">
+                <div className="ax-brand-header px-4 pt-[calc(0.95rem+env(safe-area-inset-top,0px))] pb-3 text-white flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg overflow-hidden border border-indigo-400/35">
+                    <div className="w-7 h-7 rounded-lg overflow-hidden border border-white/30">
                       <XyraAILogo />
                     </div>
-                    <h3 className="text-[14.5px] font-extrabold text-[#0F172A] dark:text-white">
+                    <h3 className="text-[14.5px] font-extrabold text-white">
                       Chat History
                     </h3>
                   </div>
@@ -2113,7 +2113,7 @@ ${taskSummary}`;
                     type="button"
                     onClick={() => setIsDrawerOpen(false)}
                     aria-label="Close drawer"
-                    className="w-8 h-8 rounded-full bg-[#F1F5FF] dark:bg-[#152242] text-[#475569] dark:text-[#94A3B8] flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
                   >
                     <X size={16} />
                   </button>

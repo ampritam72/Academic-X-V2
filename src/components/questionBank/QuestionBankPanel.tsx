@@ -298,7 +298,7 @@ export function QuestionBankPanel({
         className={`w-full text-left flex items-center gap-3 transition-colors cursor-pointer group ${
           compact
             ? 'px-3.5 py-3 hover:bg-[#F5F8FF] dark:hover:bg-slate-800/60 border-t border-[#EDF3FC] dark:border-slate-800/80'
-            : 'p-3.5 rounded-[18px] bg-white dark:bg-[#0E172E] border border-[#DCE8FA] dark:border-slate-800 hover:border-[#1A64F0]/50 shadow-[0_2px_10px_rgba(15,23,42,0.03)]'
+            : 'p-3.5 rounded-[18px] ax-card clay-hover'
         }`}
       >
         <div
@@ -601,7 +601,7 @@ export function QuestionBankPanel({
                     return (
                       <div
                         key={bucket.code}
-                        className="rounded-[20px] bg-white dark:bg-[#0E172E] border border-[#DCE8FA] dark:border-slate-800 overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+                        className="rounded-[20px] ax-card overflow-hidden"
                       >
                         <div className="flex items-center gap-2 p-3.5">
                           <button

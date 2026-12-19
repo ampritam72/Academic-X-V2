@@ -592,7 +592,7 @@ export function AcademicCalendar({ onBack }: AcademicCalendarProps) {
                   transition={{ delay: Math.min(idx * 0.03, 0.25) }}
                   className="clay-glass clay-hover rounded-[20px] p-4 flex items-start gap-3.5"
                 >
-                  <div className="w-10 h-10 rounded-[13px] bg-[#1A64F0] -[#D4E4FC] dark:-[#1A64F0]/30 clay-icon-well text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-10 h-10 rounded-[13px] bg-[#1A64F0] border border-[#D4E4FC] dark:border-[#1A64F0]/30 clay-icon-well text-white flex items-center justify-center shrink-0 mt-0.5">
                     <Clock size={18} />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -658,25 +658,34 @@ export function AcademicCalendar({ onBack }: AcademicCalendarProps) {
                 animate={{ scale: 1, opacity: 1, y: 0 }}
                 exit={{ scale: 0.94, opacity: 0, y: 12 }}
                 onClick={(e) => e.stopPropagation()}
-                className="clay-glass rounded-[24px] p-6 w-full max-w-sm max-h-[88dvh] overflow-y-auto no-scrollbar space-y-4"
+                className="ax-modal-card rounded-[24px] w-full max-w-sm max-h-[88dvh] overflow-hidden flex flex-col"
               >
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-[#0F172A] dark:text-white">
-                  {editingEvent
-                    ? scope === 'official'
-                      ? 'Edit Official Milestone'
-                      : 'Edit Personal Deadline'
-                    : scope === 'official'
-                    ? 'Add Official VU Milestone'
-                    : 'Add Personal Deadline'}
-                </h2>
+              <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <h2 className="text-[15.5px] font-extrabold text-white leading-tight truncate">
+                    {editingEvent
+                      ? scope === 'official'
+                        ? 'Edit Official Milestone'
+                        : 'Edit Personal Deadline'
+                      : scope === 'official'
+                      ? 'Add Official VU Milestone'
+                      : 'Add Personal Deadline'}
+                  </h2>
+                  <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                    Academic Calendar &amp; Deadlines
+                  </p>
+                </div>
                 <button
+                  type="button"
                   onClick={() => setShowModal(false)}
-                  className="w-8 h-8 rounded-full bg-[#EDF3FC] dark:bg-slate-800 flex items-center justify-center text-slate-500"
+                  aria-label="Close modal"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white shrink-0 cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
+
+              <div className="p-5 overflow-y-auto no-scrollbar space-y-4">
 
               {isAdmin && !editingEvent && (
                 <div className="grid grid-cols-2 gap-2 p-1 rounded-[12px] bg-[#EDF3FC] dark:bg-slate-800">
@@ -794,6 +803,7 @@ export function AcademicCalendar({ onBack }: AcademicCalendarProps) {
                 >
                   {isSaving ? 'Saving...' : 'Save Milestone'}
                 </button>
+              </div>
               </div>
             </motion.div>
           </motion.div>

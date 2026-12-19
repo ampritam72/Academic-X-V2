@@ -460,7 +460,7 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
               whileTap={prefersReduced ? undefined : { scale: 0.96 }}
               onClick={handleAISummary}
               disabled={isGeneratingAI}
-              className="px-3 py-1.5 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-[10px] gradient-btn text-[11px] font-bold flex items-center gap-1 cursor-pointer"
             >
               <PenLine size={12} /> {isGeneratingAI ? 'Writing...' : 'Polish Summary'}
             </motion.button>
@@ -521,7 +521,7 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Code2 size={16} className="text-[#10B981]" />
+              <Code2 size={16} className="text-[#1A64F0] dark:text-[#60A5FA]" />
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F172A] dark:text-slate-200">
                 Projects ({projects.length})
               </h3>
@@ -531,7 +531,7 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
               whileHover={prefersReduced ? undefined : { y: -1.5, scale: 1.03 }}
               whileTap={prefersReduced ? undefined : { scale: 0.96 }}
               onClick={addProject}
-              className="px-3 py-1.5 rounded-[10px] bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-[10px] bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] text-white shadow-sm text-[11px] font-bold flex items-center gap-1 cursor-pointer"
             >
               <Plus size={12} /> Add Project
             </motion.button>

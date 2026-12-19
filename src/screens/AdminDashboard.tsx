@@ -484,20 +484,28 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="clay-glass p-5 rounded-[24px] w-full max-w-sm shadow-2xl max-h-[88dvh] overflow-y-auto space-y-3.5"
+              className="ax-modal-card rounded-[24px] w-full max-w-sm max-h-[88dvh] overflow-hidden flex flex-col"
             >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-extrabold text-[#0F172A] dark:text-white">
-                Quick Assign Role
-              </h2>
+            <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-[15.5px] font-extrabold text-white truncate">
+                  Quick Assign Role
+                </h2>
+                <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                  Admin Access Control
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setIsAddingUser(false)}
-                className="w-8 h-8 rounded-full bg-[#EBF3FF] dark:bg-slate-800 flex items-center justify-center text-[#64748B]"
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white shrink-0 cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
+
+            <div className="p-5 overflow-y-auto no-scrollbar space-y-3.5">
 
             <div className="relative">
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
@@ -571,10 +579,11 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                 type="button"
                 onClick={handleQuickAssignRole}
                 disabled={!selectedUserId || assigning}
-                className="flex-1 py-3 bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] text-white rounded-[12px] font-bold text-xs disabled:opacity-50 shadow-md"
+                className="flex-1 py-3 gradient-btn text-white rounded-[12px] font-bold text-xs disabled:opacity-50"
               >
                 {assigning ? 'Updating...' : 'Save Role'}
               </button>
+            </div>
             </div>
           </div>
         </div>

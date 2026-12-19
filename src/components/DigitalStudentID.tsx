@@ -6,35 +6,37 @@
 import { useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import QRCode from 'qrcode';
-import { Copy, Edit2, QrCode, RotateCw, ShieldCheck } from 'lucide-react';
+import { Download, Edit2, QrCode, RotateCw, Share2, ShieldCheck } from 'lucide-react';
 import { UserProfile } from '../types';
-import { AnimatedCheckmark, AnimatedCounter, TapRippleButton, TiltCard } from './InteractivePrimitives';
+import { TapRippleButton, TiltCard } from './InteractivePrimitives';
 import { showToast } from './Toast';
-import { copyTextToClipboard } from '../utils/clipboard';
+import { DefaultAvatar } from './DefaultAvatar';
+import { ImagePreviewModal } from './ImagePreviewModal';
 
 interface DigitalStudentIDProps {
   user: UserProfile;
-  attendancePct: number;
+  attendancePct?: number;
   onEdit: () => void;
 }
 
-export function DigitalStudentID({ user, attendancePct, onEdit }: DigitalStudentIDProps) {
+export function DigitalStudentID({ user, onEdit }: DigitalStudentIDProps) {
   const prefersReduced = useReducedMotion();
   const [isFlipped, setIsFlipped] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const cgpaValue = user.cgpa && user.cgpa > 0 ? Number(user.cgpa) : 0;
+  const [showPhotoPreview, setShowPhotoPreview] = useState(false);
+  const [busyAction, setBusyAction] = useState<'save' | 'share' | null>(null);
 
   const qrPayload = useMemo(() => {
-    return [
-      'ACADEMICX-STUDENT-PASS',
-      `ID:${user.studentId || 'N/A'}`,
+    const parts = [
+      'ACADEMICX-CONTACT',
       `NAME:${user.fullName}`,
-      `BATCH:${user.batch || 'N/A'}`,
+      `ID:${user.studentId || 'N/A'}`,
+      `PHONE:${user.phone || 'N/A'}`,
       `SEC:${user.section || 'N/A'}`,
       `SEM:${user.semester || 'N/A'}`,
-    ].join('|');
-  }, [user.studentId, user.fullName, user.batch, user.section, user.semester]);
+      `BATCH:${user.batch || 'N/A'}`,
+    ];
+    return parts.join('|');
+  }, [user.fullName, user.studentId, user.phone, user.section, user.semester, user.batch]);
 
   const qrMatrix = useMemo(() => {
     try {
@@ -54,15 +56,136 @@ export function DigitalStudentID({ user, attendancePct, onEdit }: DigitalStudent
     }
   }, [qrPayload]);
 
-  const handleCopyId = async () => {
-    const idText = user.studentId || user.email || user.id;
-    const ok = await copyTextToClipboard(idText);
-    if (ok) {
-      setCopied(true);
-      showToast('Student ID copied to clipboard!', 'success');
-      window.setTimeout(() => setCopied(false), 1800);
-    } else {
-      showToast('Unable to copy ID', 'error');
+  const renderQrCardBlob = async (): Promise<Blob | null> => {
+    try {
+      const width = 720;
+      const height = 900;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      // Brand header backdrop
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, '#0B2264');
+      grad.addColorStop(0.55, '#1A64F0');
+      grad.addColorStop(1, '#2563EB');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // White inner card
+      ctx.fillStyle = '#FFFFFF';
+      const pad = 52;
+      const r = 36;
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, width - pad * 2, height - pad * 2, r);
+      ctx.fill();
+
+      // Title
+      ctx.fillStyle = '#0B2264';
+      ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Academic X Student Pass', width / 2, 130);
+
+      // Draw crisp QR canvas
+      const qrSize = 440;
+      const qrCanvas = document.createElement('canvas');
+      await QRCode.toCanvas(qrCanvas, qrPayload, {
+        width: qrSize,
+        margin: 2,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#0B1228', light: '#FFFFFF' },
+      });
+      ctx.drawImage(qrCanvas, (width - qrSize) / 2, 170);
+
+      // Student info below QR (No CGPA, No Attendance)
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 32px system-ui, -apple-system, sans-serif';
+      ctx.fillText(user.fullName || 'Student', width / 2, 668);
+
+      ctx.fillStyle = '#1A64F0';
+      ctx.font = 'bold 26px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillText(`ID: ${user.studentId || 'N/A'}`, width / 2, 714);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+      const meta = `Batch ${user.batch || '—'} · Sem ${user.semester || '—'} · Sec ${user.section || '—'}`;
+      ctx.fillText(meta, width / 2, 756);
+
+      if (user.phone) {
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 22px ui-monospace, SFMono-Regular, monospace';
+        ctx.fillText(user.phone, width / 2, 796);
+      }
+
+      return await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((blob) => resolve(blob), 'image/png', 1)
+      );
+    } catch {
+      return null;
+    }
+  };
+
+  const handleSaveQr = async () => {
+    setBusyAction('save');
+    try {
+      const blob = await renderQrCardBlob();
+      if (!blob) {
+        showToast('Could not generate QR image', 'error');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `AcademicX-QR-${user.studentId || 'student'}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('QR pass saved to your device!', 'success');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleShareQr = async () => {
+    setBusyAction('share');
+    try {
+      const blob = await renderQrCardBlob();
+      if (!blob) {
+        showToast('Could not generate QR image', 'error');
+        return;
+      }
+      const fileName = `AcademicX-QR-${user.studentId || 'student'}.png`;
+      const file = new File([blob], fileName, { type: 'image/png' });
+      const nav = navigator as Navigator & {
+        canShare?: (data?: ShareData) => boolean;
+      };
+      if (nav.share && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        await nav.share({
+          title: `${user.fullName} — Academic X QR`,
+          text: `Connect with ${user.fullName} (${user.studentId || 'Student'}) on Academic X`,
+          files: [file],
+        });
+        return;
+      }
+      // Graceful fallback if device does not support file sharing
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('QR downloaded — ready to share from Gallery', 'info');
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        showToast('Sharing cancelled or unavailable', 'info');
+      }
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -137,24 +260,31 @@ export function DigitalStudentID({ user, attendancePct, onEdit }: DigitalStudent
                 {/* Horizontal Student Identity Block */}
                 <div className="flex items-center gap-3.5">
                   <div className="relative shrink-0">
-                    <div className="w-[74px] h-[74px] rounded-full p-[2.5px] bg-white/85 shadow-lg">
-                      <img
-                        src={user.avatarUrl || '/assets/images/profile.png'}
-                        alt={user.fullName || 'Student'}
-                        className="w-full h-full rounded-full object-cover bg-slate-900"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement;
-                          target.onerror = null;
-                          target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                            user.fullName || 'U'
-                          )}&background=1A64F0&color=fff`;
-                        }}
-                      />
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (user.avatarUrl) setShowPhotoPreview(true);
+                      }}
+                      aria-label="Preview profile photo"
+                      className={`w-[78px] h-[78px] rounded-[18px] p-[2.5px] bg-white/85 shadow-lg overflow-hidden block ${
+                        user.avatarUrl ? 'cursor-zoom-in' : 'cursor-default'
+                      }`}
+                    >
+                      {user.avatarUrl ? (
+                        <img
+                          src={user.avatarUrl}
+                          alt={user.fullName || 'Student'}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full rounded-[15px] object-cover object-top bg-slate-900"
+                        />
+                      ) : (
+                        <DefaultAvatar className="w-full h-full rounded-[15px]" />
+                      )}
+                    </button>
                     <button
                       type="button"
                       onClick={onEdit}
-                      className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-white text-[#1A64F0] flex items-center justify-center shadow-md active:scale-90 transition-transform border border-blue-100 cursor-pointer"
+                      className="absolute -bottom-1 -right-1 w-6 h-6 rounded-[8px] bg-white text-[#1A64F0] flex items-center justify-center shadow-md active:scale-90 transition-transform border border-blue-100 cursor-pointer"
                       title="Edit Profile"
                       aria-label="Edit Profile"
                     >
@@ -210,49 +340,47 @@ export function DigitalStudentID({ user, attendancePct, onEdit }: DigitalStudent
           </TiltCard>
         </div>
 
-        {/* BACK FACE (3D Flipped QR Pass) */}
+        {/* BACK FACE (Contact-Only QR Pass — Save & Share) */}
         <div
           className={`col-start-1 row-start-1 backface-hidden rotate-y-180 ${
             isFlipped ? 'pointer-events-auto' : 'pointer-events-none'
           }`}
         >
           <div
-            className="rounded-[24px] p-5 text-white relative overflow-hidden h-full flex flex-col justify-between border border-white/18"
+            className="rounded-[24px] p-4 text-white relative overflow-hidden h-full flex flex-col justify-between border border-white/18"
             style={{
               background:
                 'linear-gradient(135deg, #0D2266 0%, #1956EB 52%, #3D38D0 100%)',
-              boxShadow:
-                '0 18px 36px -12px rgba(23, 73, 201, 0.46), inset 0 1px 1px rgba(255, 255, 255, 0.22)',
             }}
           >
             <div className="relative z-10 flex items-center justify-between mb-2">
               <div className="flex items-center gap-1.5">
-                <ShieldCheck size={16} className="text-emerald-300" />
-                <span className="text-[11px] font-bold uppercase tracking-wider text-white/95">
-                  Digital Student Pass
+                <ShieldCheck size={15} className="text-emerald-300" />
+                <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-white/95">
+                  Connect QR Pass
                 </span>
               </div>
               <TapRippleButton
                 type="button"
                 onClick={() => setIsFlipped(false)}
-                className="h-8 px-3 rounded-xl bg-white/18 hover:bg-white/25 border border-white/20 text-[11px] font-bold flex items-center gap-1.5 text-white cursor-pointer"
+                className="h-7 px-2.5 rounded-xl bg-white/18 hover:bg-white/25 border border-white/20 text-[10.5px] font-bold flex items-center gap-1 text-white cursor-pointer"
                 aria-label="Flip back to Student ID front"
               >
-                <RotateCw size={12} />
+                <RotateCw size={11} />
                 Front
               </TapRippleButton>
             </div>
 
-            <div className="relative z-10 flex items-center gap-4 my-1.5">
-              {/* Compact Crisp QR */}
-              <div className="bg-white p-2 rounded-2xl shadow-lg ring-2 ring-white/25 shrink-0">
+            {/* QR Raised Up + Compact Info */}
+            <div className="relative z-10 flex items-center gap-3.5 my-1">
+              <div className="bg-white p-2 rounded-[16px] ring-2 ring-white/30 shrink-0">
                 {qrMatrix.size > 0 ? (
                   <svg
-                    width={92}
-                    height={92}
+                    width={96}
+                    height={96}
                     viewBox={`0 0 ${qrMatrix.size} ${qrMatrix.size}`}
                     shapeRendering="crispEdges"
-                    aria-label="Student Verification QR Code"
+                    aria-label="Student Contact QR Code"
                   >
                     <rect width={qrMatrix.size} height={qrMatrix.size} fill="#ffffff" />
                     {qrMatrix.cells.map((cell, i) => (
@@ -260,45 +388,66 @@ export function DigitalStudentID({ user, attendancePct, onEdit }: DigitalStudent
                     ))}
                   </svg>
                 ) : (
-                  <div className="w-[92px] h-[92px] flex items-center justify-center text-slate-900 text-[10px] font-bold">
+                  <div className="w-[96px] h-[96px] flex items-center justify-center text-slate-900 text-[10px] font-bold">
                     No QR
                   </div>
                 )}
               </div>
 
-              <div className="flex-1 min-w-0 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-white/15 backdrop-blur-md border border-white/15 p-2 rounded-xl text-center">
-                    <p className="text-[9px] text-blue-100/80 font-bold uppercase tracking-wider">CGPA</p>
-                    <p className="text-[14px] font-extrabold text-white mt-0.5 tabular-nums">
-                      {cgpaValue > 0 ? <AnimatedCounter value={cgpaValue} decimals={2} /> : 'N/A'}
-                    </p>
-                  </div>
-                  <div className="bg-white/15 backdrop-blur-md border border-white/15 p-2 rounded-xl text-center">
-                    <p className="text-[9px] text-blue-100/80 font-bold uppercase tracking-wider">Attend</p>
-                    <p className="text-[14px] font-extrabold text-emerald-200 mt-0.5 tabular-nums">
-                      <AnimatedCounter value={attendancePct} suffix="%" />
-                    </p>
-                  </div>
-                </div>
-
-                <TapRippleButton
-                  type="button"
-                  onClick={handleCopyId}
-                  className="w-full py-2 rounded-xl bg-white/18 hover:bg-white/25 border border-white/20 text-[11px] font-bold flex items-center justify-center gap-1.5 text-white cursor-pointer"
-                >
-                  {copied ? (
-                    <AnimatedCheckmark size={14} className="text-emerald-300" />
-                  ) : (
-                    <Copy size={13} />
-                  )}
-                  <span className="truncate">{copied ? 'ID Copied' : `Copy ${user.studentId || 'ID'}`}</span>
-                </TapRippleButton>
+              <div className="flex-1 min-w-0 space-y-1">
+                <p className="text-[13.5px] font-extrabold text-white truncate leading-tight">
+                  {user.fullName}
+                </p>
+                <p className="text-[11.5px] font-mono font-bold text-[#BAE6FD] truncate">
+                  ID: {user.studentId || 'N/A'}
+                </p>
+                <p className="text-[10.5px] font-semibold text-white/85 truncate">
+                  Batch {user.batch || '—'} · Sem {user.semester || '—'} · Sec {user.section || '—'}
+                </p>
+                {user.phone && (
+                  <p className="text-[10.5px] font-mono font-semibold text-emerald-200 truncate">
+                    {user.phone}
+                  </p>
+                )}
               </div>
+            </div>
+
+            {/* 2 Action Buttons Below QR: Save QR & Share QR */}
+            <div className="relative z-10 grid grid-cols-2 gap-2.5 mt-2.5">
+              <TapRippleButton
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void handleSaveQr()}
+                className="py-2 rounded-xl bg-white text-[#1A64F0] hover:bg-blue-50 text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Download size={13} />
+                {busyAction === 'save' ? 'Saving...' : 'Save QR'}
+              </TapRippleButton>
+              <TapRippleButton
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void handleShareQr()}
+                className="py-2 rounded-xl bg-white/18 hover:bg-white/25 border border-white/25 text-white text-[11.5px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Share2 size={13} />
+                {busyAction === 'share' ? 'Opening...' : 'Share QR'}
+              </TapRippleButton>
             </div>
           </div>
         </div>
       </motion.div>
+
+      {showPhotoPreview && user.avatarUrl && (
+        <ImagePreviewModal
+          item={{
+            url: user.avatarUrl,
+            title: user.fullName || 'Profile Photo',
+            type: 'image',
+            fileName: `${user.studentId || 'profile'}.png`,
+          }}
+          onClose={() => setShowPhotoPreview(false)}
+        />
+      )}
     </div>
   );
 }

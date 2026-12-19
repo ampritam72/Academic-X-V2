@@ -170,24 +170,24 @@ ${trimmedCode}
               >
             {activeTab === 'Code' ? (
               <>
-                <div className="flex items-center justify-between px-3 py-2 bg-[#070D1F] rounded-t-[14px] border-b border-slate-800">
+                <div className="flex items-center justify-between px-3.5 py-2.5 bg-gradient-to-r from-[#0B1641] via-[#0F246B] to-[#0B1641] rounded-t-[14px] border-b border-[#1E3B78]">
                   <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-                    <span className="ml-2 text-[10px] font-mono text-slate-400 font-semibold">{activeLang}</span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500/85" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400/85" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/85" />
+                    <span className="ml-2 text-[10.5px] font-mono text-[#A5F3FC] font-bold">{activeLang}</span>
                   </div>
                   <button
                     onClick={handleCopy}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-[10px] font-bold flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1 rounded-lg bg-[#1A64F0]/35 hover:bg-[#1A64F0]/55 border border-[#60A5FA]/40 text-white text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
                   >
-                    {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                    {copied ? <Check size={12} className="text-emerald-300" /> : <Copy size={12} />}
                     {copied ? 'Copied' : 'Copy'}
                   </button>
                 </div>
 
                 <textarea
-                  className="flex-1 min-h-[260px] w-full font-mono text-xs text-slate-100 bg-[#070D1F] p-4 rounded-b-[14px] resize-none focus:outline-none leading-relaxed placeholder:text-slate-500"
+                  className="flex-1 min-h-[260px] w-full font-mono text-xs text-slate-100 bg-[#070E28] border-x border-b border-[#1E3B78]/70 p-4 rounded-b-[14px] resize-none focus:outline-none leading-relaxed placeholder:text-slate-400"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="Paste your source code here..."

@@ -15,9 +15,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
+  ALL_DRIVE_SUBFOLDERS,
   connectGoogleDrive,
   deleteDriveFile,
   DriveFileMeta,
+  initializeDriveWorkspaceFolders,
   isDriveConnected,
   listFilesInDriveFolder,
   readDriveFileJson,
@@ -84,8 +86,12 @@ export function DriveBackupPanel() {
   const handleConnect = async () => {
     setIsConnecting(true);
     try {
-      await connectGoogleDrive();
-      showToast('Google Drive connected for this session!', 'success');
+      const token = await connectGoogleDrive();
+      const { folderCount } = await initializeDriveWorkspaceFolders(token);
+      showToast(
+        `Google Drive synced! Created Academic X with ${folderCount} organized folders.`,
+        'success'
+      );
       await refreshBackups();
     } catch (err: any) {
       showToast(err?.message || 'Google Drive connection cancelled.', 'error');
@@ -193,7 +199,7 @@ export function DriveBackupPanel() {
     <div className="clay-glass rounded-[20px] p-4 space-y-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 bg-[#1A64F0] -[#DCE8FA] dark:-slate-700 clay-icon-well rounded-[12px] flex items-center justify-center text-white shrink-0">
+          <div className="w-10 h-10 bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] border border-[#8BB8FE] dark:border-[#2563EB] clay-icon-well rounded-[12px] flex items-center justify-center text-white shrink-0">
             <Cloud size={18} />
           </div>
           <div className="min-w-0">
@@ -201,7 +207,7 @@ export function DriveBackupPanel() {
               Personal Google Drive Backup
             </p>
             <p className="text-[10px] text-[#64748B] dark:text-slate-400 font-medium leading-snug">
-              Saves CGPA, Attendance, Study Notes &amp; Offline Bookmarks to your own Drive
+              One central sync creates <span className="font-bold text-[#1A64F0] dark:text-[#60A5FA]">Academic X</span> with {ALL_DRIVE_SUBFOLDERS.length} data-wise folders across the whole app
             </p>
           </div>
         </div>

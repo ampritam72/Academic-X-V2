@@ -27,11 +27,40 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') onComplete();
       }}
-      className="fixed inset-0 bg-[#F7F9FF] dark:bg-[#05091B] flex flex-col items-center justify-between text-[#0B1228] dark:text-white overflow-hidden pt-[max(2.25rem,env(safe-area-inset-top,0px))] pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] pl-[max(1.5rem,env(safe-area-inset-left,0px))] pr-[max(1.5rem,env(safe-area-inset-right,0px))] cursor-pointer select-none"
+      className="fixed inset-0 bg-[#EEF4FF] dark:bg-[#04091D] flex flex-col items-center justify-between text-[#0B1228] dark:text-white overflow-hidden pt-[max(2.25rem,env(safe-area-inset-top,0px))] pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] pl-[max(1.5rem,env(safe-area-inset-left,0px))] pr-[max(1.5rem,env(safe-area-inset-right,0px))] cursor-pointer select-none"
     >
-      {/* Top & Bottom Soft Blue Decorative Waves */}
+      {/* Eye-Catching Layered Brand Mesh Background (GPU-friendly, zero blur filter lag) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 12% 14%, rgba(26, 100, 240, 0.34) 0%, transparent 46%), radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.28) 0%, transparent 44%), radial-gradient(circle at 82% 86%, rgba(109, 40, 217, 0.24) 0%, transparent 46%), radial-gradient(circle at 16% 84%, rgba(37, 99, 235, 0.28) 0%, transparent 48%), linear-gradient(160deg, #E8F1FF 0%, #F7FAFF 45%, #E4EEFF 100%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none hidden dark:block absolute inset-0"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 14% 16%, rgba(26, 100, 240, 0.42) 0%, transparent 48%), radial-gradient(circle at 86% 20%, rgba(34, 211, 238, 0.24) 0%, transparent 45%), radial-gradient(circle at 80% 84%, rgba(109, 40, 217, 0.30) 0%, transparent 48%), radial-gradient(circle at 18% 82%, rgba(29, 78, 216, 0.30) 0%, transparent 50%), linear-gradient(160deg, #040B24 0%, #061030 50%, #091744 100%)',
+        }}
+      />
+      {/* Crisp Architectural Grid Lines */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.35] dark:opacity-[0.16]"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, rgba(26, 100, 240, 0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(26, 100, 240, 0.14) 1px, transparent 1px)',
+          backgroundSize: '36px 36px',
+          maskImage: 'radial-gradient(circle at 50% 48%, black 22%, transparent 78%)',
+          WebkitMaskImage: 'radial-gradient(circle at 50% 48%, black 22%, transparent 78%)',
+        }}
+      />
+      {/* Top & Bottom Rich Brand Decorative Waves */}
       <svg
-        className="absolute top-0 left-0 w-full h-72 pointer-events-none opacity-90 dark:opacity-25"
+        className="absolute top-0 left-0 w-full h-72 pointer-events-none opacity-95 dark:opacity-40"
         viewBox="0 0 440 280"
         fill="none"
         preserveAspectRatio="none"
@@ -46,18 +75,18 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         />
         <defs>
           <linearGradient id="splashWaveTop1" x1="220" y1="0" x2="220" y2="240" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#DBECFF" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#EBF3FF" stopOpacity="0.1" />
+            <stop offset="0%" stopColor="#1A64F0" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.06" />
           </linearGradient>
           <linearGradient id="splashWaveTop2" x1="0" y1="0" x2="440" y2="195" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#CBE4FF" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.2" />
+            <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#1A64F0" stopOpacity="0.22" />
           </linearGradient>
         </defs>
       </svg>
 
       <svg
-        className="absolute bottom-0 left-0 w-full h-80 pointer-events-none opacity-90 dark:opacity-25"
+        className="absolute bottom-0 left-0 w-full h-80 pointer-events-none opacity-95 dark:opacity-40"
         viewBox="0 0 440 300"
         fill="none"
         preserveAspectRatio="none"
@@ -72,12 +101,12 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         />
         <defs>
           <linearGradient id="splashWaveBottom1" x1="220" y1="60" x2="220" y2="300" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#EBF3FF" stopOpacity="0.2" />
-            <stop offset="100%" stopColor="#D6E9FF" stopOpacity="0.85" />
+            <stop offset="0%" stopColor="#2563EB" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#1A64F0" stopOpacity="0.34" />
           </linearGradient>
           <linearGradient id="splashWaveBottom2" x1="0" y1="140" x2="440" y2="300" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#CBE4FF" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#93C5FD" stopOpacity="0.35" />
+            <stop offset="0%" stopColor="#6D28D9" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.26" />
           </linearGradient>
         </defs>
       </svg>
@@ -92,10 +121,18 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 flex flex-col items-center text-center max-w-[340px] w-full"
       >
-        {/* Academic X Emblem */}
-        <div className="relative w-28 h-28 mb-4 flex items-center justify-center">
+        {/* Academic X Emblem with Crisp Orbital Rings */}
+        <div className="relative w-32 h-32 mb-4 flex items-center justify-center">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 rounded-[36px] border-2 border-[#1A64F0]/25 dark:border-[#60A5FA]/30 rotate-6"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -inset-2 rounded-[40px] border border-[#06B6D4]/25 -rotate-6"
+          />
           {!imgFailed ? (
-            <div className="w-28 h-28 rounded-[28px] overflow-hidden shadow-[0_14px_34px_rgba(26,100,240,0.34)] ring-2 ring-white/70 dark:ring-white/15 relative z-10">
+            <div className="w-28 h-28 rounded-[28px] overflow-hidden shadow-[0_16px_38px_rgba(26,100,240,0.42)] ring-4 ring-white/85 dark:ring-white/20 relative z-10">
               <img
                 src="/assets/images/logo.png"
                 alt="Academic X Logo"
@@ -110,14 +147,11 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
           )}
         </div>
 
-        {/* Title + v2.0 Badge */}
+        {/* Title (v2.0 badge removed) */}
         <div className="relative inline-flex flex-col items-center mb-4">
-          <h1 className="text-[34px] leading-tight font-extrabold tracking-tight text-[#0B1228] dark:text-white">
+          <h1 className="text-[36px] leading-tight font-extrabold tracking-tight text-[#0B1228] dark:text-white">
             Academic <span className="bg-gradient-to-r from-[#06B6D4] via-[#1A64F0] to-[#6D28D9] bg-clip-text text-transparent">X</span>
           </h1>
-          <div className="self-end -mt-1 mr-1 px-2.5 py-0.5 rounded-full clay-glass-blue text-white text-[11px] font-bold">
-            v2.0
-          </div>
         </div>
 
         {/* VU CSE Companion Badge */}

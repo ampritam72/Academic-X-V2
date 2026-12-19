@@ -15,6 +15,7 @@ export interface UserProfile {
   section?: string;
   semester?: string;
   department?: string;
+  phone?: string;
   cgpa?: number;
   avatarUrl?: string;
   streakDays?: number;

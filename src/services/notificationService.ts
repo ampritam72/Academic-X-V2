@@ -12,16 +12,24 @@ import type { UnifiedCalendarEvent } from '../types/calendar';
 import { EVENT_CATEGORY_META } from '../types/calendar';
 import { formatTime12h, getReminderTriggerEpochMs } from '../utils/calendarDateUtils';
 import { showToast } from '../components/Toast';
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 let classCheckInterval: ReturnType<typeof setInterval> | null = null;
 let lastDeadlineCheck = 0;
+let nativeChannelReady = false;
+let nativeNotifSeq = 1000;
 
-function readSettings(): {
+export const NOTIFICATION_SETTINGS_EVENT = 'academicx-notification-settings-changed';
+
+export type NotificationSettings = {
   classReminders: boolean;
   deadlineReminders: boolean;
   noticeAlerts: boolean;
   chatAlerts: boolean;
-} {
+};
+
+function readSettings(): NotificationSettings {
   try {
     const settingsStr = localStorage.getItem('userSettings');
     if (!settingsStr) {
@@ -49,13 +57,88 @@ function readSettings(): {
   }
 }
 
+export function saveNotificationSettings(next: NotificationSettings): void {
+  try {
+    localStorage.setItem('userSettings', JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent(NOTIFICATION_SETTINGS_EVENT, { detail: next }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function ensureNativeHighPriorityChannel(): Promise<void> {
+  if (!Capacitor.isNativePlatform() || nativeChannelReady) return;
+  try {
+    await LocalNotifications.createChannel({
+      id: 'academicx_alerts',
+      name: 'Academic X Alerts',
+      description: 'Heads-up alerts for classes, deadlines, notices, and chats',
+      importance: 5,
+      visibility: 1,
+      vibration: true,
+      lights: true,
+      lightColor: '#1A64F0',
+    });
+    nativeChannelReady = true;
+  } catch {
+    // Ignore on platforms where channels are unsupported
+  }
+}
+
 export function getNotificationPermissionStatus(): 'granted' | 'denied' | 'default' | 'unsupported' {
-  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+  if (typeof window === 'undefined') return 'unsupported';
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const cached = localStorage.getItem('ax_native_notif_perm');
+      if (cached === 'granted' || cached === 'denied' || cached === 'default') return cached;
+      return 'default';
+    } catch {
+      return 'default';
+    }
+  }
+  if (!('Notification' in window)) return 'unsupported';
   return Notification.permission;
 }
 
+export async function refreshNativeNotificationPermissionStatus(): Promise<
+  'granted' | 'denied' | 'default' | 'unsupported'
+> {
+  if (!Capacitor.isNativePlatform()) return getNotificationPermissionStatus();
+  try {
+    const status = await LocalNotifications.checkPermissions();
+    const mapped: 'granted' | 'denied' | 'default' =
+      status.display === 'granted'
+        ? 'granted'
+        : status.display === 'denied'
+          ? 'denied'
+          : 'default';
+    try {
+      localStorage.setItem('ax_native_notif_perm', mapped);
+    } catch {}
+    return mapped;
+  } catch {
+    return 'default';
+  }
+}
+
 export async function requestNotificationPermission(): Promise<boolean> {
-  if (typeof window === 'undefined' || !('Notification' in window)) return false;
+  if (typeof window === 'undefined') return false;
+
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await ensureNativeHighPriorityChannel();
+      const status = await LocalNotifications.requestPermissions();
+      const granted = status.display === 'granted';
+      try {
+        localStorage.setItem('ax_native_notif_perm', granted ? 'granted' : 'denied');
+      } catch {}
+      return granted;
+    } catch {
+      return false;
+    }
+  }
+
+  if (!('Notification' in window)) return false;
   if (Notification.permission === 'granted') return true;
   if (Notification.permission !== 'denied') {
     const permission = await Notification.requestPermission();
@@ -65,7 +148,39 @@ export async function requestNotificationPermission(): Promise<boolean> {
 }
 
 export function showNotification(title: string, options?: NotificationOptions): void {
-  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (typeof window === 'undefined') return;
+
+  // Native Capacitor APK: real Android/iOS heads-up popup notification (like WhatsApp / Alarm)
+  if (Capacitor.isNativePlatform()) {
+    void (async () => {
+      try {
+        const perm = await LocalNotifications.checkPermissions();
+        if (perm.display !== 'granted') return;
+        await ensureNativeHighPriorityChannel();
+        const id = (nativeNotifSeq = (nativeNotifSeq % 2000000000) + 1);
+        await LocalNotifications.schedule({
+          notifications: [
+            {
+              id,
+              title,
+              body: options?.body || '',
+              channelId: 'academicx_alerts',
+              smallIcon: 'ic_launcher',
+              iconColor: '#1A64F0',
+              schedule: { at: new Date(Date.now() + 150) },
+              extra: { tag: options?.tag || '' },
+            },
+          ],
+        });
+      } catch {
+        // Fallback to in-app toast if native notification scheduling fails
+        showToast(`${title}${options?.body ? `: ${options.body}` : ''}`, 'info');
+      }
+    })();
+    return;
+  }
+
+  if (!('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
 
   const mergedOptions: NotificationOptions = {

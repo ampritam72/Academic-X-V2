@@ -355,7 +355,7 @@ export function SpendingSearchFilterView({
         </section>
 
         {/* Filtered Summary Bar */}
-        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[16px] bg-[#EBF3FF]/80 dark:bg-[#131E3A] border border-[#D4E4FC] dark:border-[#1E2E52]">
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[16px] bg-[#EBF3FF]/90 dark:bg-[#131E3A] border-[1.5px] border-[#8BB8FE] dark:border-[#2563EB] shadow-[0_4px_14px_-4px_rgba(26,100,240,0.2)]">
           <span className="text-[12px] font-extrabold text-[#0F172A] dark:text-white">
             {filtered.length} matching result{filtered.length === 1 ? '' : 's'}
           </span>

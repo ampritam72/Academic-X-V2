@@ -191,7 +191,7 @@ export function SpendingSettingsView({ onOpenReport, onBack }: SpendingSettingsV
                 key={preset}
                 type="button"
                 onClick={() => setMonthBudgetInput(String(preset))}
-                className="h-9 rounded-xl bg-[#EBF3FF] dark:bg-[#172546] hover:bg-[#DBEAFE] text-[11.5px] font-extrabold font-mono text-[#1A64F0] dark:text-[#60A5FA] cursor-pointer"
+                className="h-9 rounded-xl bg-[#EBF3FF] dark:bg-[#172546] border border-[#8BB8FE] dark:border-[#2563EB] hover:bg-[#DBEAFE] text-[11.5px] font-extrabold font-mono text-[#1A64F0] dark:text-[#60A5FA] cursor-pointer"
               >
                 ৳{preset.toLocaleString()}
               </button>
@@ -202,7 +202,7 @@ export function SpendingSettingsView({ onOpenReport, onBack }: SpendingSettingsV
             type="button"
             onClick={handleSaveMonthBudget}
             disabled={isSavingMonth}
-            className="w-full h-11 rounded-[14px] bg-[#1A64F0] hover:bg-[#1557D6] text-white text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="w-full h-11 rounded-[14px] gradient-btn text-[13px] font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {isSavingMonth && <Loader2 size={15} className="animate-spin" />}
             Save {monthLabel} Budget
@@ -260,7 +260,7 @@ export function SpendingSettingsView({ onOpenReport, onBack }: SpendingSettingsV
               type="button"
               onClick={handleSaveDefaultBudget}
               disabled={isSavingDefault}
-              className="px-4 h-11 rounded-[13px] bg-[#EBF3FF] dark:bg-[#172546] text-[#1A64F0] dark:text-[#60A5FA] text-[12.5px] font-extrabold hover:opacity-90 cursor-pointer disabled:opacity-60 shrink-0"
+              className="px-4 h-11 rounded-[13px] bg-gradient-to-r from-[#2B7BFF] to-[#1A64F0] text-white shadow-sm text-[12.5px] font-extrabold hover:opacity-95 cursor-pointer disabled:opacity-60 shrink-0"
             >
               {isSavingDefault ? 'Saving...' : 'Save'}
             </button>

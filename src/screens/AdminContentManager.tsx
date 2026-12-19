@@ -827,20 +827,28 @@ export function AdminContentManager({
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.94, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="clay-glass w-full max-w-sm rounded-[24px] p-5 shadow-2xl space-y-3"
+                className="ax-modal-card w-full max-w-sm rounded-[24px] overflow-hidden flex flex-col max-h-[88dvh]"
               >
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-[#0F172A] dark:text-white">
-                  {editingSlideId ? 'Edit Slide' : 'Publish Slide / PDF'}
-                </h2>
+              <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <h2 className="text-[15.5px] font-extrabold text-white truncate">
+                    {editingSlideId ? 'Edit Slide' : 'Publish Slide / PDF'}
+                  </h2>
+                  <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                    Resource &amp; Lecture Manager
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setSlideModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#EBF3FF] dark:bg-slate-800 flex items-center justify-center text-[#64748B]"
+                  aria-label="Close slide modal"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white shrink-0 cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
+
+              <div className="p-5 overflow-y-auto no-scrollbar space-y-3">
 
               <input
                 placeholder="Slide Title (e.g. Lec 05: Dynamic Programming)"
@@ -924,6 +932,7 @@ export function AdminContentManager({
                   {saving ? 'Saving...' : editingSlideId ? 'Update' : 'Publish'}
                 </button>
               </div>
+              </div>
               </motion.div>
             </div>
           )}
@@ -943,20 +952,28 @@ export function AdminContentManager({
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.94, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="clay-glass w-full max-w-sm rounded-[24px] p-5 shadow-2xl space-y-3"
+                className="ax-modal-card w-full max-w-sm rounded-[24px] overflow-hidden flex flex-col max-h-[88dvh]"
               >
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-[#0F172A] dark:text-white">
-                  Publish Official Notice
-                </h2>
+              <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <h2 className="text-[15.5px] font-extrabold text-white truncate">
+                    Publish Official Notice
+                  </h2>
+                  <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                    Department &amp; University Broadcast
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setNoticeModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#EBF3FF] dark:bg-slate-800 flex items-center justify-center text-[#64748B]"
+                  aria-label="Close notice modal"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white shrink-0 cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
+
+              <div className="p-5 overflow-y-auto no-scrollbar space-y-3">
 
               <input
                 placeholder="Notice Title"
@@ -1008,6 +1025,7 @@ export function AdminContentManager({
                 >
                   {saving ? 'Publishing...' : 'Publish Notice'}
                 </button>
+              </div>
               </div>
               </motion.div>
             </div>

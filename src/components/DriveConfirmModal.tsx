@@ -59,17 +59,18 @@ export function DriveConfirmModal({
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.94, opacity: 0, y: 12 }}
               onClick={(e) => e.stopPropagation()}
-              className="clay-glass rounded-[24px] p-6 w-full max-w-sm shadow-2xl"
+              className="ax-modal-card rounded-[24px] w-full max-w-sm overflow-hidden"
             >
-            <div className={`w-14 h-14 clay-icon-well rounded-[16px] flex items-center justify-center mx-auto mb-4 border ${iconBoxStyle}`}>
-              <Icon size={24} />
-            </div>
-
-            <div className="flex items-center justify-center gap-1.5 mb-1">
-              <Cloud size={13} className="text-[#1A64F0] dark:text-[#60A5FA]" />
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
+            <div className="ax-brand-header px-5 py-3 text-white flex items-center justify-center gap-2">
+              <Cloud size={15} />
+              <span className="text-[11px] font-extrabold uppercase tracking-wider">
                 Google Drive Confirmation
               </span>
+            </div>
+
+            <div className="p-6">
+            <div className={`w-14 h-14 clay-icon-well rounded-[16px] flex items-center justify-center mx-auto mb-4 border ${iconBoxStyle}`}>
+              <Icon size={24} />
             </div>
 
             <h3 className="text-base font-extrabold text-[#0F172A] dark:text-white text-center mb-2">
@@ -84,7 +85,7 @@ export function DriveConfirmModal({
                 type="button"
                 onClick={onCancel}
                 disabled={isBusy}
-                className="flex-1 py-3 bg-[#EDF3FC] dark:bg-slate-800 text-[#475569] dark:text-slate-200 rounded-[12px] font-bold text-xs disabled:opacity-50"
+                className="flex-1 py-3 bg-[#EDF3FC] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 text-[#475569] dark:text-slate-200 rounded-[12px] font-bold text-xs disabled:opacity-50 cursor-pointer"
               >
                 {cancelLabel}
               </button>
@@ -92,7 +93,7 @@ export function DriveConfirmModal({
                 type="button"
                 onClick={onConfirm}
                 disabled={isBusy}
-                className={`flex-1 py-3 rounded-[12px] font-bold text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 ${confirmBtnStyle}`}
+                className={`flex-1 py-3 rounded-[12px] font-bold text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer ${confirmBtnStyle}`}
               >
                 {isBusy ? (
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -100,6 +101,7 @@ export function DriveConfirmModal({
                   confirmLabel
                 )}
               </button>
+            </div>
             </div>
             </motion.div>
           </motion.div>

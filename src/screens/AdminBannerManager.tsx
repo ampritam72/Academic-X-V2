@@ -627,24 +627,32 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.94, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="clay-glass w-full max-w-md rounded-[24px] p-5 shadow-2xl max-h-[90dvh] overflow-y-auto space-y-3.5"
+                className="ax-modal-card w-full max-w-md rounded-[24px] overflow-hidden max-h-[90dvh] flex flex-col"
               >
-              <div className="flex items-center justify-between">
-                <h2 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white">
-                  {editorPlacement === 'page'
-                    ? `Customize ${PAGE_SLOT_LABELS[editorSlotKey as PageBannerKey] || 'Page'} Banner`
-                    : editingDocId
-                    ? 'Edit Carousel Slide'
-                    : 'New Home Carousel Slide'}
-                </h2>
+              <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <h2 className="text-[15.5px] font-extrabold text-white truncate">
+                    {editorPlacement === 'page'
+                      ? `Customize ${PAGE_SLOT_LABELS[editorSlotKey as PageBannerKey] || 'Page'} Banner`
+                      : editingDocId
+                      ? 'Edit Carousel Slide'
+                      : 'New Home Carousel Slide'}
+                  </h2>
+                  <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                    Live Banner Studio
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setEditorOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#EBF3FF] dark:bg-slate-800 flex items-center justify-center text-[#64748B]"
+                  aria-label="Close banner editor"
+                  className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white shrink-0 cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
+
+              <div className="p-5 overflow-y-auto no-scrollbar space-y-3.5">
 
               {/* Live 2:1 Preview */}
               <PageFeatureBanner banner={previewBanner} disableCloudOverride />
@@ -810,6 +818,7 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
                 >
                   {saving ? 'Saving...' : 'Save Live Banner'}
                 </button>
+              </div>
               </div>
             </motion.div>
           </div>

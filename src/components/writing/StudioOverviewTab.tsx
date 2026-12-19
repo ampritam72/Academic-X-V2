@@ -163,7 +163,7 @@ export function StudioOverviewTab({
             onClick={onQuickUpload}
             className="ax-card clay-hover rounded-[16px] p-3 flex flex-col items-center gap-1.5 text-center cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-[11px] bg-[#1555D4] clay-icon-well text-white shadow-xs flex items-center justify-center">
+            <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] clay-icon-well text-white shadow-xs flex items-center justify-center">
               <Upload size={16} />
             </div>
             <span className="text-[11px] font-extrabold text-[#0F172A] dark:text-white leading-tight">
@@ -176,7 +176,7 @@ export function StudioOverviewTab({
             onClick={() => onQuickStart('grammar')}
             className="ax-card clay-hover rounded-[16px] p-3 flex flex-col items-center gap-1.5 text-center cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-[11px] bg-[#1D4ED8] clay-icon-well text-white shadow-xs flex items-center justify-center">
+            <div className="w-9 h-9 rounded-[11px] bg-[#1A64F0] clay-icon-well text-white shadow-xs flex items-center justify-center">
               <PenLine size={16} />
             </div>
             <span className="text-[11px] font-extrabold text-[#0F172A] dark:text-white leading-tight">

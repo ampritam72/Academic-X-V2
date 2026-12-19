@@ -387,7 +387,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
   }) => {
     const newWs = createWorkspaceFromTemplate({
       ...payload,
-      ownerName: user?.name,
+      ownerName: user?.fullName,
     });
     const nextList = [newWs, ...workspaces];
     setWorkspaces(nextList);
@@ -2093,7 +2093,7 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
       {deleteTarget && (
         <ModalPortal>
           <div className="fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="w-full max-w-[360px] bg-white dark:bg-[#0D162E] rounded-[24px] border border-[#DCE8FA] dark:border-[#1E2E52] overflow-hidden shadow-2xl">
+            <div className="ax-modal-card w-full max-w-[360px] rounded-[24px] overflow-hidden">
               <div className="px-4 py-3.5 ax-brand-header text-white flex items-center justify-between">
                 <h3 className="text-[15px] font-extrabold">Remove Workspace?</h3>
                 <button

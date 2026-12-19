@@ -701,7 +701,7 @@ export function LRCoverMaker({ onBack, initialPrefill }: LRCoverMakerProps) {
                   <button
                     type="button"
                     onClick={addExperiment}
-                    className="px-3 py-1.5 rounded-[10px] bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold flex items-center gap-1"
+                    className="px-3.5 py-1.5 rounded-[10px] gradient-btn text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Plus size={12} /> Add Row
                   </button>

@@ -132,37 +132,42 @@ export function SpendingCalendarModal({
             role="dialog"
             aria-modal="true"
             aria-label="Select date calendar"
-            className="w-full max-w-[440px] bg-white dark:bg-[#0E172E] border-t md:border border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[28px] md:rounded-[28px] p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-2xl"
+            className="ax-modal-card w-full max-w-[440px] rounded-t-[28px] md:rounded-[28px] overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
-                  Select Date
-                </h2>
-                <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
-                  Tap any day to view or log transactions
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleJumpToday}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EBF3FF] dark:bg-[#1A64F0]/20 text-[#1A64F0] dark:text-[#60A5FA] text-[11.5px] font-bold hover:opacity-90 cursor-pointer"
-                >
-                  <CalendarCheck2 size={13} />
-                  Today
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close calendar"
-                  className="w-9 h-9 rounded-full flex items-center justify-center bg-[#F1F5FF] dark:bg-[#172546] text-[#475569] dark:text-slate-300 cursor-pointer"
-                >
-                  <X size={17} />
-                </button>
+            <div className="ax-brand-header px-5 pt-3 pb-4 text-white">
+              <div className="w-11 h-1.5 bg-white/40 rounded-full mx-auto mb-3 md:hidden" />
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[17px] font-extrabold text-white tracking-tight">
+                    Select Date
+                  </h2>
+                  <p className="text-[11.5px] font-medium text-blue-100">
+                    Tap any day to view or log transactions
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleJumpToday}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11.5px] font-bold cursor-pointer"
+                  >
+                    <CalendarCheck2 size={13} />
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Close calendar"
+                    className="w-9 h-9 rounded-full flex items-center justify-center bg-white/15 hover:bg-white/25 border border-white/25 text-white cursor-pointer"
+                  >
+                    <X size={17} />
+                  </button>
+                </div>
               </div>
             </div>
+
+            <div className="p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
 
             {/* Month & Year Navigation */}
             <div className="flex items-center justify-between px-1 mb-3">
@@ -288,11 +293,12 @@ export function SpendingCalendarModal({
                 onClose();
                 onQuickAddForDate(draftDate);
               }}
-              className="mt-3.5 w-full h-11 rounded-[14px] bg-[#1A64F0] hover:bg-[#1557D6] text-white font-bold text-[13px] flex items-center justify-center gap-1.5 shadow-[0_8px_18px_-6px_rgba(26,100,240,0.5)] transition-colors cursor-pointer"
+              className="mt-3.5 w-full h-11 rounded-[14px] gradient-btn text-white font-bold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus size={16} />
               Add Entry for {formatReadableDate(draftDate)}
             </button>
+            </div>
           </motion.div>
           </motion.div>
         )}

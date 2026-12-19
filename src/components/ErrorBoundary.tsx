@@ -17,10 +17,6 @@ interface ErrorBoundaryState {
 
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   declare props: Readonly<ErrorBoundaryProps>;
-  declare setState: (
-    state: Partial<ErrorBoundaryState> | ((prevState: Readonly<ErrorBoundaryState>) => Partial<ErrorBoundaryState> | null),
-    callback?: () => void
-  ) => void;
   state: ErrorBoundaryState = { hasError: false, errorMessage: '' };
 
   constructor(props: ErrorBoundaryProps) {

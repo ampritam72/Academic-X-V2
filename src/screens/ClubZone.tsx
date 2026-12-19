@@ -519,7 +519,7 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
   return (
     <div className="min-h-[100dvh] bg-transparent flex flex-col transition-colors">
       {/* Academic X Brand Sticky Header */}
-      <header className="px-5 safe-top-header ax-brand-header text-white space-y-3.5 sticky top-0 z-30">
+      <header className="px-5 safe-top-header ax-brand-header text-white sticky top-0 z-30">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 bg-white/15 border border-white/25 rounded-[14px] flex items-center justify-center text-white shrink-0">
@@ -549,59 +549,6 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
               <MoreVertical size={18} />
             </button>
           )}
-        </div>
-
-        {/* Search Input */}
-        <div className="relative">
-          <Search
-            size={16}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-slate-400 pointer-events-none"
-          />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search clubs, leaders, events..."
-            className="w-full bg-white dark:bg-[#0F1B33] text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 border border-white/20 rounded-2xl py-2.5 pl-10 pr-9 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-white/40"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
-            >
-              <X size={15} />
-            </button>
-          )}
-        </div>
-
-        {/* 3-Tab Segmented Control */}
-        <div className="bg-white/15 border border-white/20 p-1 rounded-2xl grid grid-cols-3 gap-1">
-          {(['My Clubs', 'All Clubs', 'Events'] as const).map((tab) => {
-            const isActive = activeTab === tab;
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                className={`relative py-2 rounded-xl text-[12.5px] font-bold transition-colors cursor-pointer ${
-                  isActive
-                    ? 'text-[#1A64F0] dark:text-[#0F172A]'
-                    : 'text-blue-100 hover:text-white'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="clubZoneTabPill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                    className="absolute inset-0 rounded-xl bg-white shadow-sm"
-                  />
-                )}
-                <span className="relative z-10">{tab}</span>
-              </button>
-            );
-          })}
         </div>
       </header>
 
@@ -651,14 +598,19 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.92, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="ax-card w-full max-w-sm rounded-[24px] overflow-hidden"
+                className="ax-modal-card w-full max-w-sm rounded-[24px] overflow-hidden"
               >
-                <div className="px-5 py-4 bg-[#1A64F0] text-white flex items-center justify-between">
-                  <h2 className="text-[15px] font-extrabold">Create New Club</h2>
+                <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between">
+                  <div>
+                    <h2 className="text-[15.5px] font-extrabold text-white">Create New Club</h2>
+                    <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                      Club Ecosystem Manager
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setShowAddClubModal(false)}
-                    className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white cursor-pointer"
                     aria-label="Close"
                   >
                     <X size={15} />
@@ -759,9 +711,25 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.92, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                className="ax-card w-full max-w-sm p-6 rounded-[24px] max-h-[82dvh] flex flex-col"
+                className="ax-modal-card w-full max-w-sm rounded-[24px] overflow-hidden max-h-[82dvh] flex flex-col"
               >
-                <h2 className="text-base font-extrabold text-[#0F172A] dark:text-white mb-4">Delete Club</h2>
+                <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between shrink-0">
+                  <div>
+                    <h2 className="text-[15.5px] font-extrabold text-white">Delete Club</h2>
+                    <p className="text-[11px] font-semibold text-blue-100 mt-0.5">
+                      Select a Firestore club to remove
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteClubModal(false)}
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white cursor-pointer"
+                    aria-label="Close"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <div className="p-5 flex-1 overflow-y-auto no-scrollbar space-y-4 flex flex-col">
                 <div className="space-y-2 overflow-y-auto no-scrollbar flex-1">
                   {clubs.filter((club) => firestoreClubIds.has(club.id)).length === 0 ? (
                     <p className="text-xs text-[#64748B] font-semibold text-center py-6">
@@ -789,10 +757,11 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
                 <button
                   type="button"
                   onClick={() => setShowDeleteClubModal(false)}
-                  className="w-full py-3 mt-4 bg-[#EDF3FC] dark:bg-[#17264A] text-[#475569] dark:text-slate-300 rounded-xl text-xs font-bold cursor-pointer"
+                  className="w-full py-3 bg-[#EDF3FC] dark:bg-[#17264A] text-[#475569] dark:text-slate-300 rounded-xl text-xs font-bold cursor-pointer"
                 >
                   Close
                 </button>
+                </div>
               </motion.div>
             </div>
           )}
@@ -801,11 +770,40 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
 
       {/* Main Content */}
       <main className="flex-1 px-5 pt-4 space-y-4 overflow-y-auto no-scrollbar safe-bottom-scroll">
+        {/* 1. Banner */}
         {!searchQuery.trim() && selectedCategory === 'All' && (
           <PageFeatureBanner banner={PAGE_BANNERS.clubs} />
         )}
 
-        {/* Quick 3-Column Overview Strip */}
+        {/* 2. 3-Tab Segmented Control: My Clubs, All Clubs, Events */}
+        <div className="ax-segment p-1 rounded-2xl grid grid-cols-3 gap-1">
+          {(['My Clubs', 'All Clubs', 'Events'] as const).map((tab) => {
+            const isActive = activeTab === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className={`relative py-2 rounded-xl text-[12.5px] font-extrabold transition-colors cursor-pointer ${
+                  isActive
+                    ? 'text-white'
+                    : 'text-[#475569] dark:text-slate-300 hover:text-[#1A64F0] dark:hover:text-white'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="clubZoneTabPill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-[#1A64F0] shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">{tab}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 3. Quick 3-Column Overview Strip: Joined, Upcoming, Recruiting */}
         {!normalizedQuery && (
           <div className="grid grid-cols-3 gap-2">
             <button
@@ -929,7 +927,32 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
           </section>
         )}
 
-        {/* Horizontal Category Filter Strip (My Clubs & All Clubs) */}
+        {/* 4. Search Bar */}
+        <div className="relative">
+          <Search
+            size={16}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-slate-400 pointer-events-none"
+          />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search clubs, leaders, events..."
+            className="w-full ax-input rounded-2xl py-2.5 pl-10 pr-9 text-[13px] font-medium"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+
+        {/* 5. Horizontal Category Filter Strip (My Clubs & All Clubs) */}
         {activeTab !== 'Events' && (
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 py-0.5">
             {CLUB_CATEGORIES.map((category) => {

@@ -114,28 +114,31 @@ export function RequestQuestionSheet({
             role="dialog"
             aria-modal="true"
             aria-label="Request Missing Question Paper"
-            className="w-full max-w-[440px] bg-white dark:bg-[#0E172E] border-t md:border border-[#E6EEF9] dark:border-[#1E2E52] rounded-t-[28px] md:rounded-[28px] p-5 pb-[calc(1.4rem+env(safe-area-inset-bottom,0px))] shadow-2xl space-y-4"
+            className="w-full max-w-[440px] ax-modal-card rounded-t-[28px] md:rounded-[28px] overflow-hidden"
           >
-            <div className="w-11 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto md:hidden" />
-
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
-                  Request Missing Paper
-                </h2>
-                <p className="text-[11.5px] font-medium text-[#64748B] dark:text-slate-400">
-                  Notify CRs and seniors which paper you need
-                </p>
+            <div className="ax-brand-header px-5 pt-3 pb-4 text-white">
+              <div className="w-11 h-1.5 bg-white/40 rounded-full mx-auto mb-3 md:hidden" />
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[17px] font-extrabold text-white tracking-tight">
+                    Request Missing Paper
+                  </h2>
+                  <p className="text-[11.5px] font-medium text-blue-100/90">
+                    Notify CRs and seniors which paper you need
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X size={17} />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                className="w-10 h-10 rounded-full bg-[#F1F5FF] dark:bg-[#172546] text-[#475569] dark:text-slate-300 flex items-center justify-center cursor-pointer"
-              >
-                <X size={17} />
-              </button>
             </div>
+
+            <div className="p-5 pb-[calc(1.4rem+env(safe-area-inset-bottom,0px))]">
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-2.5">
@@ -268,12 +271,13 @@ export function RequestQuestionSheet({
               <button
                 type="submit"
                 disabled={isSaving}
-                className="w-full h-12 rounded-[15px] bg-[#1A64F0] hover:bg-[#1557D6] text-white text-[13.5px] font-extrabold flex items-center justify-center gap-2 shadow-[0_8px_18px_-6px_rgba(26,100,240,0.5)] cursor-pointer disabled:opacity-60"
+                className="w-full h-12 rounded-[15px] gradient-btn text-white text-[13.5px] font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
                 <span>Post Request</span>
               </button>
             </form>
+            </div>
           </motion.div>
           </motion.div>
         )}

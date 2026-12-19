@@ -99,7 +99,7 @@ export function EventScheduleList({
             transition={{ duration: 0.18 }}
             className="ax-card rounded-[20px] p-5 text-center space-y-3"
           >
-            <div className="w-11 h-11 mx-auto rounded-[14px] bg-[#1A64F0] -[#D4E4FC] dark:-[#3B82F6]/30 text-white flex items-center justify-center clay-icon-well">
+            <div className="w-11 h-11 mx-auto rounded-[14px] bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] border border-[#8BB8FE] dark:border-[#2563EB] text-white flex items-center justify-center clay-icon-well">
               <CalendarDays size={20} />
             </div>
             <div className="space-y-1">

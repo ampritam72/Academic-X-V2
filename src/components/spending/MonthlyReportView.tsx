@@ -344,7 +344,7 @@ export function MonthlyReportView({
           type="button"
           onClick={handleDownloadPDF}
           disabled={isExporting}
-          className="w-full h-12 rounded-[16px] bg-[#1A64F0] hover:bg-[#1557D6] text-white text-[14px] font-extrabold flex items-center justify-center gap-2 shadow-[0_10px_22px_-6px_rgba(26,100,240,0.55)] transition-all cursor-pointer disabled:opacity-65"
+          className="w-full h-12 rounded-[16px] gradient-btn text-[14px] font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-65"
         >
           {isExporting ? (
             <>

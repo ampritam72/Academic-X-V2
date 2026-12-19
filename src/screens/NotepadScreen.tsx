@@ -25,6 +25,7 @@ import { showToast } from '../components/Toast';
 import { ModalPortal } from '../components/ModalPortal';
 import { SkeletonBone } from '../components/SkeletonLoaders';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { SaveToDriveButton } from '../components/SaveToDriveButton';
 import {
   NOTE_CATEGORIES,
   type NoteCategory,
@@ -303,14 +304,32 @@ export function NotepadScreen({ onBack }: NotepadScreenProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="min-h-[40px] px-3.5 rounded-xl bg-white hover:bg-[#EBF3FF] text-[#1A64F0] font-extrabold text-[12px] flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform shrink-0 cursor-pointer"
-          >
-            <Plus size={16} strokeWidth={2.6} />
-            <span>New Note</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <SaveToDriveButton
+              compact
+              getPayload={() => {
+                if (notes.length === 0) {
+                  showToast('Add a note before uploading to Drive.', 'info');
+                  return null;
+                }
+                const combined = notes.map((n) => formatNoteForExport(n)).join('\n\n====================\n\n');
+                return {
+                  subfolder: 'Personal Notepad',
+                  fileName: `AcademicX_Notepad_${new Date().toISOString().slice(0, 10)}.txt`,
+                  mimeType: 'text/plain',
+                  data: combined,
+                };
+              }}
+            />
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="min-h-[40px] px-3.5 rounded-xl bg-white hover:bg-[#EBF3FF] text-[#1A64F0] font-extrabold text-[12px] flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform shrink-0 cursor-pointer"
+            >
+              <Plus size={16} strokeWidth={2.6} />
+              <span>New Note</span>
+            </button>
+          </div>
         </div>
 
         {/* Search Input */}
@@ -384,7 +403,7 @@ export function NotepadScreen({ onBack }: NotepadScreenProps) {
           </div>
         ) : visibleNotes.length === 0 ? (
           <div className="ax-card rounded-[22px] p-8 text-center">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#1A64F0] -[#D4E4FC] dark:-[#244282] text-white flex items-center justify-center mb-3 clay-icon-well">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] border border-[#8BB8FE] dark:border-[#2563EB] text-white flex items-center justify-center mb-3 clay-icon-well">
               <FileText size={22} />
             </div>
             <h2 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white">
@@ -411,7 +430,7 @@ export function NotepadScreen({ onBack }: NotepadScreenProps) {
             {visibleNotes.map((note) => {
               const checklistDone = note.checklist.filter((c) => c.done).length;
               const checklistTotal = note.checklist.length;
-              const metaParts = [note.category];
+              const metaParts: string[] = [note.category];
               if (note.courseCode) metaParts.push(note.courseCode);
               metaParts.push(formatRelativeDate(note.updatedEpoch));
 
@@ -496,13 +515,23 @@ export function NotepadScreen({ onBack }: NotepadScreenProps) {
                 exit={prefersReduced ? { opacity: 0 } : { y: 24, opacity: 0 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 onClick={(e) => e.stopPropagation()}
-                className="ax-card w-full max-w-md rounded-t-[26px] sm:rounded-[26px] max-h-[90dvh] flex flex-col overflow-hidden"
+                className="ax-modal-card w-full max-w-md rounded-t-[26px] sm:rounded-[26px] max-h-[90dvh] flex flex-col overflow-hidden"
               >
                 {/* Modal Top Bar */}
-                <div className="px-5 py-4 border-b border-[#E6EEF9] dark:border-[#1D3158] flex items-center justify-between gap-2 shrink-0">
-                  <h2 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white">
-                    {editingNoteId ? 'Edit Note' : 'New Note'}
-                  </h2>
+                <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-[11px] bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                      <FileText size={17} />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-[16px] font-extrabold text-white truncate">
+                        {editingNoteId ? 'Edit Note' : 'New Note'}
+                      </h2>
+                      <p className="text-[10.5px] font-medium text-blue-100/90 truncate">
+                        Personal Study Notepad
+                      </p>
+                    </div>
+                  </div>
 
                   <div className="flex items-center gap-1.5">
                     <button
@@ -510,13 +539,13 @@ export function NotepadScreen({ onBack }: NotepadScreenProps) {
                       onClick={() => setForm((prev) => ({ ...prev, pinned: !prev.pinned }))}
                       aria-label={form.pinned ? 'Unpin note' : 'Pin note'}
                       title={form.pinned ? 'Pinned' : 'Pin to top'}
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                      className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
                         form.pinned
-                          ? 'bg-[#EBF3FF] dark:bg-[#172B59] text-[#1A64F0] dark:text-[#60A5FA]'
-                          : 'text-[#64748B] hover:bg-[#F0F6FF] dark:hover:bg-[#152447]'
+                          ? 'bg-white text-[#1A64F0] border-white shadow-xs'
+                          : 'bg-white/15 hover:bg-white/25 border-white/25 text-white'
                       }`}
                     >
-                      {form.pinned ? <PinOff size={17} /> : <Pin size={17} />}
+                      {form.pinned ? <PinOff size={16} /> : <Pin size={16} />}
                     </button>
 
                     <button
@@ -524,9 +553,9 @@ export function NotepadScreen({ onBack }: NotepadScreenProps) {
                       onClick={handleCopyCurrent}
                       aria-label="Copy note text"
                       title="Copy note"
-                      className="w-10 h-10 rounded-xl text-[#64748B] hover:bg-[#F0F6FF] dark:hover:bg-[#152447] flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
                     >
-                      <Copy size={16} />
+                      <Copy size={15} />
                     </button>
 
                     <button
@@ -534,18 +563,18 @@ export function NotepadScreen({ onBack }: NotepadScreenProps) {
                       onClick={handleExportTxt}
                       aria-label="Export note as text"
                       title="Download .txt"
-                      className="w-10 h-10 rounded-xl text-[#64748B] hover:bg-[#F0F6FF] dark:hover:bg-[#152447] flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
                     >
-                      <Download size={16} />
+                      <Download size={15} />
                     </button>
 
                     <button
                       type="button"
                       onClick={closeEditor}
                       aria-label="Close editor"
-                      className="w-10 h-10 rounded-xl text-[#64748B] hover:bg-[#F0F6FF] dark:hover:bg-[#152447] flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
                     >
-                      <X size={18} />
+                      <X size={17} />
                     </button>
                   </div>
                 </div>

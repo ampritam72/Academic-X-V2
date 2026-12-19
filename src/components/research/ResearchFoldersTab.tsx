@@ -886,7 +886,7 @@ export function ResearchFoldersTab({
       {historyFile && (
         <ModalPortal>
           <div className="fixed inset-0 z-[88] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="w-full max-w-[420px] max-h-[85dvh] bg-white dark:bg-[#0D162E] rounded-[24px] border border-[#DCE8FA] dark:border-[#1E2E52] overflow-hidden shadow-2xl flex flex-col">
+            <div className="ax-modal-card w-full max-w-[420px] max-h-[85dvh] rounded-[24px] overflow-hidden flex flex-col">
               <div className="px-4 py-3.5 ax-brand-header text-white flex items-center justify-between gap-2 shrink-0">
                 <div className="min-w-0">
                   <h3 className="text-[15px] font-extrabold truncate">Version History</h3>
@@ -1059,7 +1059,7 @@ export function ResearchFoldersTab({
       {previewItem && (
         <ModalPortal>
           <div className="fixed inset-0 z-[90] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
-            <div className="w-full max-w-[680px] h-[82dvh] bg-white dark:bg-[#0D162E] rounded-[22px] border border-[#DCE8FA] dark:border-[#1E2E52] overflow-hidden shadow-2xl flex flex-col">
+            <div className="ax-modal-card w-full max-w-[680px] h-[82dvh] rounded-[22px] overflow-hidden flex flex-col">
               <div className="px-4 py-3 ax-brand-header text-white flex items-center justify-between gap-2 shrink-0">
                 <div className="min-w-0">
                   <h3 className="text-[14px] font-extrabold truncate">{previewItem.name}</h3>

@@ -21,6 +21,7 @@ import { showToast } from '../components/Toast';
 import { ModalPortal } from '../components/ModalPortal';
 import { SkeletonBone } from '../components/SkeletonLoaders';
 import { addDays } from '../utils/calendarDateUtils';
+import { SaveToDriveButton } from '../components/SaveToDriveButton';
 import {
   TASK_CATEGORIES,
   TASK_PRIORITIES,
@@ -332,14 +333,34 @@ export function TaskPlannerScreen({ onBack }: TaskPlannerScreenProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="min-h-[40px] px-3.5 rounded-xl bg-white hover:bg-[#EBF3FF] text-[#1A64F0] font-extrabold text-[12px] flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform shrink-0 cursor-pointer"
-          >
-            <Plus size={16} strokeWidth={2.6} />
-            <span>New Task</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <SaveToDriveButton
+              compact
+              getPayload={() => {
+                if (tasks.length === 0) {
+                  showToast('Add a task before uploading to Drive.', 'info');
+                  return null;
+                }
+                const lines = tasks.map(
+                  (t) => `[${t.completed ? 'x' : ' '}] ${t.title}${t.dueDate ? ` (Due: ${t.dueDate})` : ''} — ${t.priority.toUpperCase()}`
+                );
+                return {
+                  subfolder: 'Task Planner',
+                  fileName: `AcademicX_Tasks_${new Date().toISOString().slice(0, 10)}.txt`,
+                  mimeType: 'text/plain',
+                  data: lines.join('\n'),
+                };
+              }}
+            />
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="min-h-[40px] px-3.5 rounded-xl bg-white hover:bg-[#EBF3FF] text-[#1A64F0] font-extrabold text-[12px] flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform shrink-0 cursor-pointer"
+            >
+              <Plus size={16} strokeWidth={2.6} />
+              <span>New Task</span>
+            </button>
+          </div>
         </div>
 
         {/* Search Input */}
@@ -556,7 +577,7 @@ export function TaskPlannerScreen({ onBack }: TaskPlannerScreenProps) {
           </div>
         ) : visibleTasks.length === 0 ? (
           <div className="ax-card rounded-[22px] p-8 text-center">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#1A64F0] -[#D4E4FC] dark:-[#244282] text-white flex items-center justify-center mb-3 clay-icon-well">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] border border-[#8BB8FE] dark:border-[#2563EB] text-white flex items-center justify-center mb-3 clay-icon-well">
               {tab === 'completed' ? <CheckCircle2 size={22} /> : <ListTodo size={22} />}
             </div>
             <h2 className="text-[15px] font-extrabold text-[#0F172A] dark:text-white">
@@ -576,7 +597,7 @@ export function TaskPlannerScreen({ onBack }: TaskPlannerScreenProps) {
               const overdue = isTaskOverdue(task, todayStr);
               const subDone = task.subtasks.filter((s) => s.done).length;
               const subTotal = task.subtasks.length;
-              const metaParts = [task.category];
+              const metaParts: string[] = [task.category];
               if (task.courseCode) metaParts.push(task.courseCode);
               metaParts.push(
                 overdue
@@ -679,21 +700,31 @@ export function TaskPlannerScreen({ onBack }: TaskPlannerScreenProps) {
                 exit={prefersReduced ? { opacity: 0 } : { y: 24, opacity: 0 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 onClick={(e) => e.stopPropagation()}
-                className="ax-card w-full max-w-md rounded-t-[26px] sm:rounded-[26px] max-h-[90dvh] flex flex-col overflow-hidden"
+                className="ax-modal-card w-full max-w-md rounded-t-[26px] sm:rounded-[26px] max-h-[90dvh] flex flex-col overflow-hidden"
               >
                 {/* Modal Header */}
-                <div className="px-5 py-4 border-b border-[#E6EEF9] dark:border-[#1D3158] flex items-center justify-between gap-2 shrink-0">
-                  <h2 className="text-[16px] font-extrabold text-[#0F172A] dark:text-white">
-                    {editingTaskId ? 'Edit Task' : 'New Task'}
-                  </h2>
+                <div className="ax-brand-header px-5 py-4 text-white flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-[11px] bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                      <ListTodo size={17} />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-[16px] font-extrabold text-white truncate">
+                        {editingTaskId ? 'Edit Task' : 'New Task'}
+                      </h2>
+                      <p className="text-[10.5px] font-medium text-blue-100/90 truncate">
+                        Personal Academic Planner
+                      </p>
+                    </div>
+                  </div>
 
                   <button
                     type="button"
                     onClick={closeEditor}
                     aria-label="Close modal"
-                    className="w-10 h-10 rounded-xl text-[#64748B] hover:bg-[#F0F6FF] dark:hover:bg-[#152447] flex items-center justify-center cursor-pointer"
+                    className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center cursor-pointer"
                   >
-                    <X size={18} />
+                    <X size={17} />
                   </button>
                 </div>
 

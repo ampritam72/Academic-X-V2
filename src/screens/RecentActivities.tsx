@@ -272,6 +272,22 @@ export function RecentActivities({ onBack }: RecentActivitiesProps) {
               animate={{ opacity: 1 }}
               className="space-y-3"
             >
+              <div className="clay-glass-blue rounded-[22px] p-4 text-white flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-blue-100/85">
+                    Cloud Study Vault
+                  </p>
+                  <h2 className="text-lg font-extrabold tracking-tight mt-0.5">
+                    {liveActivities.length} Saved Study {liveActivities.length === 1 ? 'Note' : 'Notes'}
+                  </h2>
+                  <p className="text-[11px] text-blue-100/90 mt-0.5">
+                    Tap any entry to read Markdown, export PDF, or sync to Drive.
+                  </p>
+                </div>
+                <div className="w-11 h-11 rounded-[14px] bg-white/18 border border-white/25 flex items-center justify-center shrink-0">
+                  <BookOpen size={20} />
+                </div>
+              </div>
               {liveActivities.map((activity, idx) => (
                 <motion.button
                   type="button"
@@ -282,7 +298,7 @@ export function RecentActivities({ onBack }: RecentActivitiesProps) {
                   onClick={() => setSelectedNote(activity)}
                   className="w-full text-left clay-glass clay-hover p-4 rounded-[20px] flex items-center gap-3.5"
                 >
-                  <div className="w-11 h-11 -[#D4E4FC] dark:-slate-700 bg-[#1A64F0] text-white clay-icon-well rounded-[14px] flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 border border-[#8BB8FE] dark:border-[#2563EB] bg-gradient-to-br from-[#2B7BFF] to-[#1A64F0] text-white clay-icon-well rounded-[14px] flex items-center justify-center shrink-0">
                     <FileText size={16} />
                   </div>
                   <div className="flex-1 min-w-0">

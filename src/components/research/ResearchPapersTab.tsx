@@ -1018,7 +1018,7 @@ export function ResearchPapersTab({
       {citePaper && (
         <ModalPortal>
           <div className="fixed inset-0 z-[85] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="w-full max-w-[400px] bg-white dark:bg-[#0D162E] rounded-[24px] border border-[#DCE8FA] dark:border-[#1E2E52] overflow-hidden shadow-2xl">
+            <div className="ax-modal-card w-full max-w-[400px] rounded-[24px] overflow-hidden">
               <div className="px-4 py-3.5 ax-brand-header text-white flex items-center justify-between gap-2">
                 <h3 className="text-[15px] font-extrabold">Citation Formatter</h3>
                 <button
@@ -1076,7 +1076,7 @@ export function ResearchPapersTab({
       {showBulkCite && (
         <ModalPortal>
           <div className="fixed inset-0 z-[86] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="w-full max-w-[440px] max-h-[85dvh] bg-white dark:bg-[#0D162E] rounded-[24px] border border-[#CFE0FC] dark:border-[#1E3A70] overflow-hidden shadow-2xl flex flex-col">
+            <div className="ax-modal-card w-full max-w-[440px] max-h-[85dvh] rounded-[24px] overflow-hidden flex flex-col">
               <div className="px-4 py-3.5 ax-brand-header text-white flex items-center justify-between gap-2 shrink-0">
                 <div>
                   <h3 className="text-[15px] font-extrabold">All References ({workspace.papers.length})</h3>

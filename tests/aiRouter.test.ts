@@ -4,16 +4,13 @@ import {
   createThinkTagFilter,
   getModeGenerationConfig,
   stripThinkBlocks,
-  CEREBRAS_SAFE_INPUT_CHAR_LIMIT,
   type ProviderCredentials,
 } from '../server/aiRouter';
 import type { ValidatedAiPayload } from '../server/security';
 
 const ALL_KEYS: ProviderCredentials = {
-  cerebrasKey: 'csk-test',
   groqKey: 'gsk-test',
-  openrouterKey: 'sk-or-test',
-  appUrl: 'https://academic-x.app',
+  geminiKey: 'AIza-test',
 };
 
 function makePayload(overrides: Partial<ValidatedAiPayload> = {}): ValidatedAiPayload {
@@ -25,26 +22,17 @@ function makePayload(overrides: Partial<ValidatedAiPayload> = {}): ValidatedAiPa
   };
 }
 
-describe('Free-Cloud AI Router (Cerebras -> Groq -> OpenRouter)', () => {
-  it('routes normal study prompts through Cerebras -> Groq -> OpenRouter in accuracy order', () => {
+describe('AI Router (Groq & Gemini Only)', () => {
+  it('routes normal study prompts strictly through Groq and Gemini in accuracy order', () => {
     const plan = buildProviderPlan(makePayload({ mode: 'code' }), ALL_KEYS);
-    expect(plan[0]).toMatchObject({ provider: 'cerebras', model: 'qwen-3-32b' });
-    expect(plan.some((p) => p.provider === 'groq' && p.model === 'qwen/qwen3-32b')).toBe(true);
-    expect(
-      plan.some((p) => p.provider === 'openrouter' && p.model === 'deepseek/deepseek-chat-v3-0324:free')
-    ).toBe(true);
+    expect(plan.every((p) => p.provider === 'groq' || p.provider === 'gemini')).toBe(true);
+    expect(plan[0]).toMatchObject({ provider: 'groq', model: 'qwen/qwen3-32b' });
+    expect(plan.some((p) => p.provider === 'gemini' && p.model === 'gemini-3.5-flash-lite')).toBe(
+      true
+    );
   });
 
-  it('skips Cerebras automatically when long PDF/history exceeds safe free-tier context window', () => {
-    const longHistory = [
-      { role: 'user' as const, parts: [{ text: 'a'.repeat(CEREBRAS_SAFE_INPUT_CHAR_LIMIT + 500) }] },
-    ];
-    const plan = buildProviderPlan(makePayload({ history: longHistory }), ALL_KEYS);
-    expect(plan.every((p) => p.provider !== 'cerebras')).toBe(true);
-    expect(plan[0].provider).toBe('groq');
-  });
-
-  it('routes image/vision prompts exclusively to multimodal models (Groq Llama 4 Scout -> OpenRouter)', () => {
+  it('routes image/vision prompts exclusively to multimodal Groq and Gemini models', () => {
     const plan = buildProviderPlan(
       makePayload({
         image: { mimeType: 'image/png', base64Data: 'iVBORw0KGgo=', byteLength: 8 },
@@ -57,20 +45,25 @@ describe('Free-Cloud AI Router (Cerebras -> Groq -> OpenRouter)', () => {
       model: 'meta-llama/llama-4-scout-17b-16e-instruct',
     });
     expect(plan[1]).toMatchObject({
-      provider: 'openrouter',
-      model: 'google/gemma-3-27b-it:free',
+      provider: 'gemini',
+      model: 'gemini-3.5-flash-lite',
     });
   });
 
-  it('adapts cleanly when only a single provider key is configured', () => {
+  it('adapts cleanly when only Gemini or only Groq is configured', () => {
     const groqOnly = buildProviderPlan(makePayload({ mode: 'bilingual' }), {
-      cerebrasKey: '',
       groqKey: 'gsk-only',
-      openrouterKey: '',
+      geminiKey: '',
     });
     expect(groqOnly.length).toBeGreaterThanOrEqual(2);
     expect(groqOnly.every((p) => p.provider === 'groq')).toBe(true);
-    expect(groqOnly[0].model).toBe('qwen/qwen3-32b');
+
+    const geminiOnly = buildProviderPlan(makePayload({ mode: 'exam' }), {
+      groqKey: '',
+      geminiKey: 'AIza-only',
+    });
+    expect(geminiOnly.length).toBeGreaterThanOrEqual(2);
+    expect(geminiOnly.every((p) => p.provider === 'gemini')).toBe(true);
   });
 
   it('assigns strict lower temperatures and generous token budgets for Exam and Code modes', () => {

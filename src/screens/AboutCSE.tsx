@@ -54,16 +54,35 @@ export function AboutCSE({ onBack }: AboutCSEProps) {
         >
           <ChevronLeft size={20} />
         </button>
-        <div>
-          <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight">Dept. of CSE, VU</h1>
-          <p className="text-[11px] font-medium text-blue-100/90 mt-0.5">Varendra University Official Links</p>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 bg-white/15 border border-white/25 rounded-[13px] flex items-center justify-center text-white shrink-0">
+            <GraduationCap size={19} />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-[18px] font-extrabold text-white tracking-tight leading-tight truncate">Dept. of CSE, VU</h1>
+            <p className="text-[11px] font-medium text-blue-100/90 mt-0.5 truncate">Varendra University Official Links</p>
+          </div>
         </div>
       </header>
 
-      <div className="p-5">
-        <p className="text-xs text-[#475569] dark:text-slate-400 font-medium leading-relaxed mb-5">
-          Computer Science &amp; Engineering at Varendra University — programs, resources, and official student portals.
-        </p>
+      <div className="p-5 space-y-5">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="clay-glass-blue rounded-[22px] p-5 text-white flex items-center justify-between gap-4"
+        >
+          <div>
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/18 border border-white/25 text-[10px] font-extrabold uppercase tracking-wider text-blue-50">
+              Varendra University
+            </span>
+            <h2 className="text-[16px] font-extrabold tracking-tight mt-1.5">
+              B.Sc. in Computer Science &amp; Engineering
+            </h2>
+            <p className="text-[11.5px] text-blue-100/90 font-medium leading-relaxed mt-1">
+              Official curriculum overview, department notices, academic portals, and campus links.
+            </p>
+          </div>
+        </motion.div>
 
         <div className="space-y-3">
           {links.map((link, index) => (
@@ -99,9 +118,9 @@ export function AboutCSE({ onBack }: AboutCSEProps) {
           initial={prefersReduced ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: prefersReduced ? 0 : 0.22 }}
-          className="mt-10 p-4 rounded-[16px] ax-card"
+          className="mt-6 p-4 rounded-[18px] bg-[#EBF3FF] dark:bg-[#101E42] border-[1.5px] border-[#8BB8FE] dark:border-[#2563EB] shadow-[0_6px_16px_-4px_rgba(26,100,240,0.22)]"
         >
-          <p className="text-xs text-[#1A64F0] dark:text-[#60A5FA] font-semibold italic">
+          <p className="text-xs text-[#1A64F0] dark:text-[#60A5FA] font-bold italic">
             — Abir Mahmud Pritam · Batch 32nd · Dept. of CSE, VU
           </p>
         </motion.div>
