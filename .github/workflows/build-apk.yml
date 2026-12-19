@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -16,18 +19,47 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '24'
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure pre-installed Android SDK & accept licenses
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "Using Android SDK at: $SDK_DIR"
+
+          SDKMANAGER="$(command -v sdkmanager || find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found, downloading Android cmdline-tools..."
+            mkdir -p "$SDK_DIR/cmdline-tools"
+            curl -sSL -o /tmp/cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            unzip -q /tmp/cmdline-tools.zip -d "$SDK_DIR/cmdline-tools"
+            rm -rf "$SDK_DIR/cmdline-tools/latest"
+            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            rm -f /tmp/cmdline-tools.zip
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+
+          AVAILABLE="$("$SDKMANAGER" --sdk_root="$SDK_DIR" --list 2>/dev/null || true)"
+          PLATFORM_PKG="$(echo "$AVAILABLE" | awk '{print $1}' | grep -E '^platforms;android-37(\.0)?$' | sort -V | tail -n 1 || true)"
+          BUILD_TOOLS_PKG="$(echo "$AVAILABLE" | awk '{print $1}' | grep -E '^build-tools;37\.' | grep -v 'rc' | sort -V | tail -n 1 || true)"
+
+          PKGS=("platform-tools")
+          [ -n "$PLATFORM_PKG" ] && PKGS+=("$PLATFORM_PKG")
+          [ -n "$BUILD_TOOLS_PKG" ] && PKGS+=("$BUILD_TOOLS_PKG")
+          echo "Installing SDK packages: ${PKGS[*]}"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" "${PKGS[@]}" >/dev/null || true
 
       - name: Install dependencies
         run: |
@@ -46,13 +78,12 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
 
       - name: Apply Academic X app icon to Android mipmaps
         run: |
           SRC="public/pwa-512x512.png"
-          if [ ! -f "$SRC" ]; then
-            SRC="public/assets/images/logo.png"
-          fi
+          [ -f "$SRC" ] || SRC="public/assets/images/logo.png"
           if [ -f "$SRC" ]; then
             TOOL=""
             if command -v magick >/dev/null 2>&1; then TOOL="magick";
@@ -63,9 +94,9 @@ jobs:
                 SZ="${SIZES[$D]}"
                 DIR="android/app/src/main/res/mipmap-$D"
                 mkdir -p "$DIR"
-                $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher.png"
-                $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher_round.png"
-                $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher_foreground.png"
+                $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher.png" || true
+                $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher_round.png" || true
+                $TOOL "$SRC" -resize "${SZ}x${SZ}" -gravity center -background "#05091B" -extent "${SZ}x${SZ}" "$DIR/ic_launcher_foreground.png" || true
               done
             fi
           fi
@@ -74,7 +105,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload Academic X APK artifact
         uses: actions/upload-artifact@v4
