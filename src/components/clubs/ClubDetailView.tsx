@@ -1146,7 +1146,7 @@ export function ClubDetailView({
                               setAnnouncementModalOpen(true);
                             }}
                             title="Edit update"
-                            className="w-7 h-7 rounded-lg bg-[#EDF3FC] dark:bg-[#17264A] text-[#1A64F0] flex items-center justify-center cursor-pointer"
+                            className="w-7 h-7 rounded-lg bg-[#EDF3FC] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] flex items-center justify-center cursor-pointer"
                           >
                             <Edit3 size={12} />
                           </button>
@@ -1621,7 +1621,7 @@ export function ClubDetailView({
                           <p className="text-[13px] font-extrabold text-[#0F172A] dark:text-white truncate">
                             {member.fullName}
                             {member.uid === user?.id && (
-                              <span className="ml-1.5 text-[10px] font-bold text-[#1A64F0]">(You)</span>
+                              <span className="ml-1.5 text-[10px] font-bold text-[#1A64F0] dark:text-[#60A5FA]">(You)</span>
                             )}
                           </p>
                           <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 truncate">

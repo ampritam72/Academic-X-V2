@@ -494,7 +494,7 @@ export function AddTransactionSheet({
                     className="ax-input w-full h-11 rounded-[13px] px-3 text-[12.5px] font-semibold"
                   />
                   {errors.date && (
-                    <p className="text-[11px] font-semibold text-rose-600">{errors.date}</p>
+                    <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">{errors.date}</p>
                   )}
                 </div>
 
@@ -543,7 +543,7 @@ export function AddTransactionSheet({
                   className="ax-input w-full h-11 rounded-[13px] px-3.5 text-[13px] font-medium"
                 />
                 {errors.note && (
-                  <p className="text-[11px] font-semibold text-rose-600">{errors.note}</p>
+                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">{errors.note}</p>
                 )}
               </div>
 

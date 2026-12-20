@@ -15,6 +15,7 @@
 /* Academic X Brand Design Tokens — Crisp White Light & Logo Midnight Indigo Dark */
 :root,
 [data-accent="cyan"] {
+  color-scheme: light;
   --sat: env(safe-area-inset-top, 0px);
   --sar: env(safe-area-inset-right, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
@@ -61,6 +62,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --app-bg: #05091B;
   --secondary-bg: #0A112A;
   --surface: #0C1530;
@@ -93,6 +95,12 @@
 
   .dark body {
     background-color: #05091B;
+  }
+
+  .dark select option,
+  .dark select optgroup {
+    background-color: #0C1530;
+    color: #F8FAFC;
   }
 
   body::-webkit-scrollbar {
@@ -248,7 +256,7 @@
   .glass-card,
   .clay-glass,
   .hybrid-card {
-    @apply bg-white dark:bg-[#0B142E] border border-[#8BB8FE] dark:border-[#2563EB];
+    @apply bg-white dark:bg-[#0B142E] text-[#0B1228] dark:text-[#F8FAFC] border border-[#8BB8FE] dark:border-[#2563EB];
     box-shadow:
       0 8px 22px -6px rgba(26, 100, 240, 0.36),
       0 0 14px -1px rgba(26, 100, 240, 0.26),
@@ -295,7 +303,7 @@
 
   /* Brand-framed Pop-Up Modal & Sheet Surface */
   .ax-modal-card {
-    @apply bg-white dark:bg-[#0B142E] border-[1.5px] border-[#8BB8FE] dark:border-[#2563EB];
+    @apply bg-white dark:bg-[#0B142E] text-[#0B1228] dark:text-[#F8FAFC] border-[1.5px] border-[#8BB8FE] dark:border-[#2563EB];
     box-shadow:
       0 22px 52px -10px rgba(17, 45, 130, 0.46),
       0 0 22px -2px rgba(26, 100, 240, 0.28),
@@ -418,7 +426,7 @@
 
   .glass-card-blue,
   .hybrid-card-blue {
-    @apply bg-[#F5F8FF] dark:bg-[#0F1B3B] border border-[#BBD4FC] dark:border-[#254280];
+    @apply bg-[#F5F8FF] dark:bg-[#0F1B3B] text-[#0B1228] dark:text-[#F8FAFC] border border-[#BBD4FC] dark:border-[#254280];
     box-shadow:
       0 12px 26px -10px rgba(26, 100, 240, 0.26),
       0 5px 14px -4px rgba(34, 211, 238, 0.18);
@@ -436,7 +444,7 @@
   }
 
   .clay-well {
-    @apply bg-[#F2F6FF] dark:bg-[#0E1A38] border border-[#D7E3FC] dark:border-[#1D3160];
+    @apply bg-[#F2F6FF] dark:bg-[#0E1A38] text-[#0B1228] dark:text-[#F8FAFC] border border-[#D7E3FC] dark:border-[#1D3160];
   }
 
   .ax-input {

@@ -121,7 +121,7 @@ export function GradingGuide({ onBack }: GradingGuideProps) {
                     <span
                       className={`w-9 h-8 rounded-[10px] flex items-center justify-center text-xs font-extrabold font-mono ${
                         row.grade === 'F'
-                          ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600'
+                          ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300'
                           : isMatched
                           ? 'bg-[#1A64F0] text-white'
                           : 'bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0] dark:text-[#60A5FA]'

@@ -293,13 +293,13 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                 icon={<Users size={18} />}
                 label="Total Students"
                 value={totalStudents.toString()}
-                color="text-[#1A64F0] bg-[#EBF3FF] border-[#DCE8FA]"
+                color="text-[#1A64F0] dark:text-[#60A5FA] bg-[#EBF3FF] dark:bg-[#16274D] border-[#DCE8FA] dark:border-[#243B6E]"
               />
               <StatCard
                 icon={<Database size={18} />}
                 label="Role Holders"
                 value={elevatedRoleCount.toString()}
-                color="text-[#134AC0] bg-[#EBF3FF] border-[#C8DCFB]"
+                color="text-[#134AC0] dark:text-[#93C5FD] bg-[#EBF3FF] dark:bg-[#16274D] border-[#C8DCFB] dark:border-[#243B6E]"
               />
               <StatCard
                 icon={<FileCheck2 size={18} />}
@@ -307,21 +307,21 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                 value={pendingPapersCount.toString()}
                 color={
                   pendingPapersCount > 0
-                    ? 'text-amber-600 bg-amber-50 border-amber-200'
-                    : 'text-emerald-600 bg-emerald-50 border-emerald-200'
+                    ? 'text-amber-600 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/50'
+                    : 'text-emerald-600 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/50'
                 }
               />
               <StatCard
                 icon={<ImageIcon size={18} />}
                 label="Cloud Slides"
                 value={slidesCount.toString()}
-                color="text-sky-600 bg-sky-50 border-sky-200"
+                color="text-sky-600 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800/50"
               />
             </div>
 
             {/* Content & Dynamic App Controls */}
             <section>
-              <h3 className="text-[11px] font-extrabold text-[#64748B] uppercase tracking-wider px-1 mb-3">
+              <h3 className="text-[11px] font-extrabold text-[#64748B] dark:text-slate-400 uppercase tracking-wider px-1 mb-3">
                 Dynamic Content & Campus Controls
               </h3>
               <div className="grid grid-cols-1 gap-2.5">
@@ -333,7 +333,7 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                   onClick={() => setContentManagerTab(pendingPapersCount > 0 ? 'approvals' : 'slides')}
                 />
                 <ActionItem
-                  icon={<ImageIcon className="text-[#1A64F0]" size={18} />}
+                  icon={<ImageIcon className="text-[#1A64F0] dark:text-[#60A5FA]" size={18} />}
                   label="App Banner Manager"
                   subtitle="Customize Home carousel slides & all 11 page banners live"
                   onClick={() => setShowBannerManager(true)}
@@ -407,16 +407,16 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                       className="flex items-center justify-between p-3.5 hover:bg-[#F5F8FF] dark:hover:bg-slate-800/50 rounded-[14px] transition-colors border-b last:border-0 border-[#E2E8F0]/70 dark:border-[#1E2E52]"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] rounded-full flex items-center justify-center font-extrabold text-[#1A64F0] text-xs shrink-0">
+                        <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#243B6E] rounded-full flex items-center justify-center font-extrabold text-[#1A64F0] dark:text-[#60A5FA] text-xs shrink-0">
                           {u.fullName?.[0] || 'U'}
                         </div>
                         <div className="min-w-0">
                           <p className="text-sm font-extrabold text-[#0F172A] dark:text-slate-100 truncate">
                             {u.fullName}
                           </p>
-                          <p className="text-[11px] text-[#64748B] font-semibold mt-0.5 truncate">
+                          <p className="text-[11px] text-[#64748B] dark:text-slate-400 font-semibold mt-0.5 truncate">
                             ID: {u.studentId || 'N/A'} •{' '}
-                            <span className="text-[#1A64F0]">{(u.roles || ['Student']).join(', ')}</span>
+                            <span className="text-[#1A64F0] dark:text-[#60A5FA]">{(u.roles || ['Student']).join(', ')}</span>
                           </p>
                         </div>
                       </div>
@@ -429,7 +429,7 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
 
         {/* System Actions */}
         <section>
-          <h3 className="text-[11px] font-extrabold text-[#64748B] uppercase tracking-wider px-1 mb-3">
+          <h3 className="text-[11px] font-extrabold text-[#64748B] dark:text-slate-400 uppercase tracking-wider px-1 mb-3">
             System Actions
           </h3>
           <div className="grid grid-cols-1 gap-2.5">
@@ -447,7 +447,7 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                   {chatSuccess ? (
                     <CheckCircle className="text-emerald-500" size={18} />
                   ) : (
-                    <MessageSquare className="text-[#1A64F0]" size={18} />
+                    <MessageSquare className="text-[#1A64F0] dark:text-[#60A5FA]" size={18} />
                   )}
                 </div>
                 <span className="text-xs font-extrabold text-[#0F172A] dark:text-slate-200">
@@ -457,7 +457,7 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
               <ChevronLeft className="text-slate-400 rotate-180 transition-transform duration-200 group-hover:translate-x-0.5" size={16} />
             </motion.button>
             <ActionItem
-              icon={<Settings className="text-[#1A64F0]" size={18} />}
+              icon={<Settings className="text-[#1A64F0] dark:text-[#60A5FA]" size={18} />}
               label="Database Configuration"
               onClick={() => setSystemPanel('database')}
             />
@@ -467,7 +467,7 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
               onClick={() => setSystemPanel('security')}
             />
             <ActionItem
-              icon={<Search className="text-[#1A64F0]" size={18} />}
+              icon={<Search className="text-[#1A64F0] dark:text-[#60A5FA]" size={18} />}
               label="System Audit Logs"
               onClick={() => setSystemPanel('audit')}
             />

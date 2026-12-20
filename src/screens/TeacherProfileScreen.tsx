@@ -569,14 +569,14 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
                     </p>
                     <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-[#475569] dark:text-slate-300 pt-0.5">
                       <span className="flex items-center gap-1">
-                        <MapPin size={12} className="text-[#1A64F0]" /> Room {selectedCell.room || 'TBA'}
+                        <MapPin size={12} className="text-[#1A64F0] dark:text-[#60A5FA]" /> Room {selectedCell.room || 'TBA'}
                       </span>
                       <span>
                         {selectedCell.semester} Sem{selectedCell.section ? ` · Sec ${selectedCell.section}` : ''}
                       </span>
                       {selectedCell.coTeacher && (
                         <span className="flex items-center gap-1">
-                          <Users size={12} className="text-[#1A64F0]" /> Co: {selectedCell.coTeacher}
+                          <Users size={12} className="text-[#1A64F0] dark:text-[#60A5FA]" /> Co: {selectedCell.coTeacher}
                         </span>
                       )}
                     </div>

@@ -188,7 +188,7 @@ export function AuthScreen() {
               className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
                 theme === 'dark'
                   ? 'clay-glass-blue text-white'
-                  : 'text-[#475569]'
+                  : 'text-[#475569] dark:text-slate-300'
               }`}
             >
               <Moon size={14} fill="currentColor" />

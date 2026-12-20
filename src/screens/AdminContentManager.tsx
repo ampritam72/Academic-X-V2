@@ -584,7 +584,7 @@ export function AdminContentManager({
                               href={p.fileUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="p-2 rounded-[10px] bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0] shrink-0"
+                              className="p-2 rounded-[10px] bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0] dark:text-[#60A5FA] shrink-0"
                               title="Inspect Paper"
                             >
                               <ExternalLink size={15} />
@@ -637,7 +637,7 @@ export function AdminContentManager({
                               href={job.applyUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="p-2 rounded-[10px] bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0] shrink-0"
+                              className="p-2 rounded-[10px] bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0] dark:text-[#60A5FA] shrink-0"
                               title="Inspect Apply Link"
                             >
                               <ExternalLink size={15} />
@@ -733,11 +733,11 @@ export function AdminContentManager({
                   className="clay-glass p-4 rounded-[18px] flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[10.5px] font-bold text-[#1A64F0]">
+                    <p className="text-[10.5px] font-bold text-[#1A64F0] dark:text-[#60A5FA]">
                       {s.course || 'Course'} · {s.semester || '-'} Sem
                     </p>
                     <h4 className="text-xs font-extrabold text-[#0F172A] dark:text-white truncate">{s.title}</h4>
-                    <p className="text-[10.5px] text-[#64748B]">
+                    <p className="text-[10.5px] text-[#64748B] dark:text-slate-400">
                       {s.size || ''} {s.uploadedBy ? `· by ${s.uploadedBy}` : ''}
                     </p>
                   </div>
@@ -747,7 +747,7 @@ export function AdminContentManager({
                         href={s.fileUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-2 rounded-[10px] bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0]"
+                        className="p-2 rounded-[10px] bg-[#EBF3FF] dark:bg-slate-800 text-[#1A64F0] dark:text-[#60A5FA]"
                       >
                         <ExternalLink size={14} />
                       </a>
@@ -793,7 +793,7 @@ export function AdminContentManager({
                 <div key={n.id} className="clay-glass p-4 rounded-[18px] space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="text-[10px] font-extrabold uppercase text-[#1A64F0]">
+                      <span className="text-[10px] font-extrabold uppercase text-[#1A64F0] dark:text-[#60A5FA]">
                         {n.type || 'Dept'} {n.batch ? `· Batch ${n.batch}` : ''}
                       </span>
                       <h4 className="text-xs font-extrabold text-[#0F172A] dark:text-white">{n.title}</h4>
@@ -877,11 +877,11 @@ export function AdminContentManager({
               </div>
               <div className="p-3 rounded-xl bg-[#F5F8FF] dark:bg-slate-800/70 border border-dashed border-[#BFD6FA] dark:border-slate-700 space-y-2">
                 <label className="flex items-center justify-between gap-2 cursor-pointer">
-                  <span className="text-[11px] font-bold text-[#1A64F0] flex items-center gap-1.5 truncate">
+                  <span className="text-[11px] font-bold text-[#1A64F0] dark:text-[#60A5FA] flex items-center gap-1.5 truncate">
                     <CloudUpload size={15} className="shrink-0" />
                     {slideFile ? slideFile.name : 'Upload File to Google Drive'}
                   </span>
-                  <span className="px-2 py-1 rounded bg-[#EBF3FF] dark:bg-slate-700 text-[10px] font-bold text-[#1A64F0]">
+                  <span className="px-2 py-1 rounded bg-[#EBF3FF] dark:bg-slate-700 text-[10px] font-bold text-[#1A64F0] dark:text-[#60A5FA]">
                     Choose
                   </span>
                   <input
@@ -902,7 +902,7 @@ export function AdminContentManager({
                     type="button"
                     onClick={handleUploadSlideToDrive}
                     disabled={uploadingDrive}
-                    className="w-full py-2 rounded-lg bg-[#EBF3FF] dark:bg-slate-700 text-[#1A64F0] text-[11px] font-bold"
+                    className="w-full py-2 rounded-lg bg-[#EBF3FF] dark:bg-slate-700 text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-bold"
                   >
                     {uploadingDrive ? 'Uploading...' : 'Upload to Drive Now'}
                   </button>
@@ -919,7 +919,7 @@ export function AdminContentManager({
                 <button
                   type="button"
                   onClick={() => setSlideModalOpen(false)}
-                  className="flex-1 py-3 rounded-xl bg-[#EDF3FC] dark:bg-slate-800 text-xs font-bold text-[#475569]"
+                  className="flex-1 py-3 rounded-xl bg-[#EDF3FC] dark:bg-slate-800 text-xs font-bold text-[#475569] dark:text-slate-200"
                 >
                   Cancel
                 </button>
@@ -1013,7 +1013,7 @@ export function AdminContentManager({
                 <button
                   type="button"
                   onClick={() => setNoticeModalOpen(false)}
-                  className="flex-1 py-3 rounded-xl bg-[#EDF3FC] dark:bg-slate-800 text-xs font-bold text-[#475569]"
+                  className="flex-1 py-3 rounded-xl bg-[#EDF3FC] dark:bg-slate-800 text-xs font-bold text-[#475569] dark:text-slate-200"
                 >
                   Cancel
                 </button>

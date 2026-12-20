@@ -158,7 +158,7 @@ export function ImagePreviewModal({ item, onClose }: ImagePreviewModalProps) {
                   initial={{ scale: 0.95, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.95, opacity: 0 }}
-                  className="w-full max-w-[440px] h-full rounded-[20px] overflow-hidden bg-white shadow-[0_14px_40px_rgba(26,100,240,0.42)] border-2 border-[#60A5FA]/60 flex flex-col"
+                  className="w-full max-w-[440px] h-full rounded-[20px] overflow-hidden bg-white dark:bg-[#0B142E] shadow-[0_14px_40px_rgba(26,100,240,0.42)] border-2 border-[#60A5FA]/60 flex flex-col"
                 >
                   {pdfBlobUrl ? (
                     <iframe
@@ -167,8 +167,8 @@ export function ImagePreviewModal({ item, onClose }: ImagePreviewModalProps) {
                       className="w-full h-full border-0"
                     />
                   ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-3 text-slate-700">
-                      <FileText size={38} className="text-[#1A64F0]" />
+                    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-3 text-slate-700 dark:text-slate-200">
+                      <FileText size={38} className="text-[#1A64F0] dark:text-[#60A5FA]" />
                       <p className="text-sm font-bold">Tap download to open this PDF</p>
                       <button
                         type="button"

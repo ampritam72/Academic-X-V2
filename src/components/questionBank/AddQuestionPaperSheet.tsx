@@ -507,7 +507,7 @@ export function AddQuestionPaperSheet({
                   </div>
                 )}
                 {(errors.courseCode || errors.courseTitle) && (
-                  <p className="text-[11px] font-semibold text-rose-600">
+                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
                     {errors.courseCode || errors.courseTitle}
                   </p>
                 )}
@@ -530,7 +530,7 @@ export function AddQuestionPaperSheet({
                   className="ax-input w-full h-11 rounded-[13px] px-3.5 text-[13px] font-medium"
                 />
                 {errors.title && (
-                  <p className="text-[11px] font-semibold text-rose-600">{errors.title}</p>
+                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">{errors.title}</p>
                 )}
               </div>
 
@@ -592,7 +592,7 @@ export function AddQuestionPaperSheet({
                   className="ax-input w-full h-11 rounded-[13px] px-3.5 text-[12.5px] font-medium"
                 />
                 {errors.fileUrl && (
-                  <p className="text-[11px] font-semibold text-rose-600">{errors.fileUrl}</p>
+                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">{errors.fileUrl}</p>
                 )}
               </div>
 

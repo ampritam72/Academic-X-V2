@@ -1619,7 +1619,7 @@ export function JobCorner({ onBack, onNavigate }: JobCornerProps) {
                   <button
                     type="button"
                     onClick={() => setReportTarget(null)}
-                    className="flex-1 py-2.5 rounded-xl bg-[#EDF3FC] dark:bg-slate-800 text-xs font-bold text-[#475569]"
+                    className="flex-1 py-2.5 rounded-xl bg-[#EDF3FC] dark:bg-slate-800 text-xs font-bold text-[#475569] dark:text-slate-200"
                   >
                     Cancel
                   </button>

@@ -598,7 +598,7 @@ export function ParaphraserTab({
                         <button
                           type="button"
                           onClick={() => setActiveSynonymWord(null)}
-                          className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                         >
                           <X size={13} />
                         </button>

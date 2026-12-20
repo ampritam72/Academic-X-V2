@@ -1233,9 +1233,9 @@ function ChatWindow({
                       className="flex items-center gap-2.5 w-full p-2.5 text-left hover:bg-[#EBF3FF] dark:hover:bg-[#17264A] rounded-xl transition-colors text-[#0F172A] dark:text-slate-200 cursor-pointer"
                     >
                       {chat.type === 'group' ? (
-                        <Users size={15} className="text-[#1A64F0]" />
+                        <Users size={15} className="text-[#1A64F0] dark:text-[#60A5FA]" />
                       ) : (
-                        <User size={15} className="text-[#1A64F0]" />
+                        <User size={15} className="text-[#1A64F0] dark:text-[#60A5FA]" />
                       )}
                       {chat.type === 'group' ? 'Group Info' : 'View Profile'}
                     </button>
@@ -1247,7 +1247,7 @@ function ChatWindow({
                       }}
                       className="flex items-center gap-2.5 w-full p-2.5 text-left hover:bg-[#EBF3FF] dark:hover:bg-[#17264A] rounded-xl transition-colors text-[#0F172A] dark:text-slate-200 cursor-pointer"
                     >
-                      <Search size={15} className="text-[#1A64F0]" /> Search in Conversation
+                      <Search size={15} className="text-[#1A64F0] dark:text-[#60A5FA]" /> Search in Conversation
                     </button>
                   </div>
                 </motion.div>
@@ -1259,7 +1259,7 @@ function ChatWindow({
 
       {showMsgSearch && (
         <div className="px-4 py-2.5 bg-[#EBF3FF] dark:bg-[#0D162D] border-b border-[#DCE8FA] dark:border-[#1E2E52] flex items-center gap-2">
-          <Search size={15} className="text-[#1A64F0]" />
+          <Search size={15} className="text-[#1A64F0] dark:text-[#60A5FA]" />
           <input
             value={msgSearch}
             onChange={(e) => setMsgSearch(e.target.value)}
@@ -1272,7 +1272,7 @@ function ChatWindow({
               setShowMsgSearch(false);
               setMsgSearch('');
             }}
-            className="text-slate-400 hover:text-slate-600 cursor-pointer"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
           >
             <X size={15} />
           </button>
@@ -1463,7 +1463,7 @@ function ChatWindow({
             <button
               type="button"
               onClick={() => setReplyTo(null)}
-              className="text-slate-400 hover:text-slate-600 shrink-0 cursor-pointer"
+              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0 cursor-pointer"
             >
               <X size={14} />
             </button>
@@ -1516,14 +1516,14 @@ function ChatWindow({
                       onClick={() => imageInputRef.current?.click()}
                       className="flex items-center gap-2.5 w-full p-2.5 text-left hover:bg-[#EBF3FF] dark:hover:bg-[#17264A] rounded-xl transition-colors text-xs font-bold text-[#0F172A] dark:text-slate-200 cursor-pointer"
                     >
-                      <ImageIcon size={16} className="text-[#1A64F0]" /> Send Image
+                      <ImageIcon size={16} className="text-[#1A64F0] dark:text-[#60A5FA]" /> Send Image
                     </button>
                     <button
                       type="button"
                       onClick={() => docInputRef.current?.click()}
                       className="flex items-center gap-2.5 w-full p-2.5 text-left hover:bg-[#EBF3FF] dark:hover:bg-[#17264A] rounded-xl transition-colors text-xs font-bold text-[#0F172A] dark:text-slate-200 cursor-pointer"
                     >
-                      <FileText size={16} className="text-[#1A64F0]" /> Send Document
+                      <FileText size={16} className="text-[#1A64F0] dark:text-[#60A5FA]" /> Send Document
                     </button>
                   </motion.div>
                 )}

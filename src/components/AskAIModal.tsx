@@ -1377,7 +1377,7 @@ ${taskSummary}`;
         >
           {loadingThreadId ? (
             <div className="h-full flex flex-col items-center justify-center gap-2.5 text-[#64748B] dark:text-[#94A3B8]">
-              <Loader2 size={24} className="animate-spin text-[#1A64F0]" />
+              <Loader2 size={24} className="animate-spin text-[#1A64F0] dark:text-[#60A5FA]" />
               <p className="text-[13px] font-semibold">Loading conversation...</p>
             </div>
           ) : isWelcomeState ? (
@@ -1489,7 +1489,7 @@ ${taskSummary}`;
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              {t.pinned && <Pin size={11} className="text-[#1A64F0] shrink-0" />}
+                              {t.pinned && <Pin size={11} className="text-[#1A64F0] dark:text-[#60A5FA] shrink-0" />}
                               <p className="text-[13px] font-bold text-[#0F172A] dark:text-white truncate">
                                 {t.title}
                               </p>
@@ -1579,7 +1579,7 @@ ${taskSummary}`;
                                   aria-label="Copy prompt"
                                   className="inline-flex items-center gap-1 hover:text-[#1A64F0] dark:hover:text-[#60A5FA] transition-colors cursor-pointer"
                                 >
-                                  {copiedId === msg.id ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                                  {copiedId === msg.id ? <Check size={11} className="text-emerald-600 dark:text-emerald-400" /> : <Copy size={11} />}
                                   <span>{copiedId === msg.id ? 'Copied' : 'Copy'}</span>
                                 </button>
                                 <button
@@ -1718,8 +1718,8 @@ ${taskSummary}`;
                         >
                           {copiedId === msg.id ? (
                             <>
-                              <Check size={12} className="text-emerald-600" />
-                              <span className="text-emerald-600">Copied</span>
+                              <Check size={12} className="text-emerald-600 dark:text-emerald-400" />
+                              <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
                             </>
                           ) : (
                             <>
@@ -1768,8 +1768,8 @@ ${taskSummary}`;
                         >
                           {savedNoteIds[msg.id] ? (
                             <>
-                              <Check size={12} className="text-emerald-600" />
-                              <span className="text-emerald-600">Saved Note</span>
+                              <Check size={12} className="text-emerald-600 dark:text-emerald-400" />
+                              <span className="text-emerald-600 dark:text-emerald-400">Saved Note</span>
                             </>
                           ) : (
                             <>
@@ -1786,8 +1786,8 @@ ${taskSummary}`;
                         >
                           {savedTaskIds[msg.id] ? (
                             <>
-                              <Check size={12} className="text-emerald-600" />
-                              <span className="text-emerald-600">Added Task</span>
+                              <Check size={12} className="text-emerald-600 dark:text-emerald-400" />
+                              <span className="text-emerald-600 dark:text-emerald-400">Added Task</span>
                             </>
                           ) : (
                             <>
@@ -1880,7 +1880,7 @@ ${taskSummary}`;
 
               {attachedDoc && (
                 <div className="relative inline-flex items-center gap-2 pr-7 pl-2.5 py-1.5 rounded-xl bg-white dark:bg-[#111C38] border border-[#DCE6F8] dark:border-[#1E2E52]">
-                  <FileText size={15} className="text-[#1A64F0] shrink-0" />
+                  <FileText size={15} className="text-[#1A64F0] dark:text-[#60A5FA] shrink-0" />
                   <div className="min-w-0">
                     <p className="text-[11.5px] font-bold text-[#0F172A] dark:text-white truncate max-w-[180px]">
                       {attachedDoc.name}
@@ -1902,7 +1902,7 @@ ${taskSummary}`;
 
               {attachedVideo && (
                 <div className="relative inline-flex items-center gap-2 pr-7 pl-2.5 py-1.5 rounded-xl bg-white dark:bg-[#111C38] border border-[#DCE6F8] dark:border-[#1E2E52]">
-                  <Video size={15} className="text-[#1A64F0] shrink-0" />
+                  <Video size={15} className="text-[#1A64F0] dark:text-[#60A5FA] shrink-0" />
                   <div className="min-w-0">
                     <p className="text-[11.5px] font-bold text-[#0F172A] dark:text-white truncate max-w-[175px]">
                       {attachedVideo.name}
@@ -1961,7 +1961,7 @@ ${taskSummary}`;
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[12.5px] font-semibold text-[#0F172A] dark:text-white hover:bg-[#F1F6FF] dark:hover:bg-[#17264B] cursor-pointer"
                   >
-                    <ImageIcon size={16} className="text-[#1A64F0]" />
+                    <ImageIcon size={16} className="text-[#1A64F0] dark:text-[#60A5FA]" />
                     <span>Choose Photo</span>
                   </button>
                   <button
@@ -2222,8 +2222,8 @@ ${taskSummary}`;
                                         onClick={() => void handlePinToggle(thread)}
                                         className={`w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${
                                           thread.pinned
-                                            ? 'text-[#1A64F0]'
-                                            : 'text-[#94A3B8] hover:text-[#1A64F0]'
+                                            ? 'text-[#1A64F0] dark:text-[#60A5FA]'
+                                            : 'text-[#94A3B8] hover:text-[#1A64F0] dark:hover:text-[#60A5FA]'
                                         }`}
                                       >
                                         {thread.pinned ? <PinOff size={12} /> : <Pin size={12} />}
@@ -2235,7 +2235,7 @@ ${taskSummary}`;
                                           setRenamingThreadId(thread.id);
                                           setRenameDraft(thread.title);
                                         }}
-                                        className="w-6 h-6 rounded-md text-[#94A3B8] hover:text-[#1A64F0] flex items-center justify-center cursor-pointer"
+                                        className="w-6 h-6 rounded-md text-[#94A3B8] hover:text-[#1A64F0] dark:hover:text-[#60A5FA] flex items-center justify-center cursor-pointer"
                                       >
                                         <Pencil size={12} />
                                       </button>

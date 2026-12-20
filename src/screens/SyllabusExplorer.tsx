@@ -163,7 +163,7 @@ export function SyllabusExplorer({ onBack }: SyllabusExplorerProps) {
                 <div
                   className={`w-10 h-10 rounded-[13px] clay-icon-well flex items-center justify-center shrink-0 mt-0.5 ${
                     course.category === 'Lab'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-600'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-300'
                       : 'bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#D4E4FC] dark:border-[#1A64F0]/30 text-[#1A64F0] dark:text-[#60A5FA]'
                   }`}
                 >

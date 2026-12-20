@@ -288,7 +288,7 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
               <div className="clay-glass p-5 rounded-[20px] space-y-3">
                 <h2 className="text-sm font-extrabold text-[#0F172A] dark:text-white">Section Mapping & Group Chat Configs</h2>
                 <p className="text-xs text-[#64748B] dark:text-slate-400 leading-relaxed">
-                  Section chat IDs follow <code className="font-mono text-[#1A64F0]">group_sem_&lt;sem&gt;_sec_&lt;sec&gt;</code>. Initialize default Batch 60 range mappings or inspect current Firestore `sectionConfigs` entries below.
+                  Section chat IDs follow <code className="font-mono text-[#1A64F0] dark:text-[#60A5FA]">group_sem_&lt;sem&gt;_sec_&lt;sec&gt;</code>. Initialize default Batch 60 range mappings or inspect current Firestore `sectionConfigs` entries below.
                 </p>
                 <motion.button
                   type="button"
@@ -348,9 +348,9 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
               <div className="clay-glass p-5 rounded-[20px] space-y-2.5">
                 <h2 className="text-sm font-extrabold text-[#0F172A] dark:text-white">Connected Firestore Instance</h2>
                 <div className="text-xs space-y-1.5 font-mono bg-[#F5F8FF] dark:bg-slate-800/60 p-3.5 rounded-[12px] border border-[#E2E8F0] dark:border-slate-700">
-                  <p><span className="text-[#64748B]">Project ID:</span> <span className="font-bold text-[#0F172A] dark:text-white">{firebaseConfig.projectId}</span></p>
-                  <p><span className="text-[#64748B]">Database ID:</span> <span className="font-bold text-[#1A64F0]">{(firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || '(default)'}</span></p>
-                  <p><span className="text-[#64748B]">Auth Domain:</span> <span className="text-[#0F172A] dark:text-white">{firebaseConfig.authDomain}</span></p>
+                  <p><span className="text-[#64748B] dark:text-slate-400">Project ID:</span> <span className="font-bold text-[#0F172A] dark:text-white">{firebaseConfig.projectId}</span></p>
+                  <p><span className="text-[#64748B] dark:text-slate-400">Database ID:</span> <span className="font-bold text-[#1A64F0] dark:text-[#60A5FA]">{(firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || '(default)'}</span></p>
+                  <p><span className="text-[#64748B] dark:text-slate-400">Auth Domain:</span> <span className="text-[#0F172A] dark:text-white">{firebaseConfig.authDomain}</span></p>
                 </div>
                 <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
                   Non-destructive backfill copies missing public directory cards into <code className="font-mono">/publicProfiles</code> without altering existing user records. Schema & composite index changes are deployed via Firebase CLI / Console.
@@ -390,7 +390,7 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
                 <li className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
                   <strong className="text-[#0F172A] dark:text-white">Immutable Audit & Academic Records:</strong> <code className="font-mono">/auditLogs</code> are append-only for Admins; <code className="font-mono">/users/{'{uid}'}/academicRecords</code> are strictly owner-only.
                 </li>
-                <li className="p-3 rounded-[12px] bg-amber-50/60 dark:bg-amber-900/15 border border-amber-200 dark:border-amber-800/40 text-[11px]">
+                <li className="p-3 rounded-[12px] bg-amber-50/80 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/40 text-[11px] text-amber-900 dark:text-amber-200">
                   <strong>Deployment Note:</strong> Seed <code className="font-mono">/admins/{'{uid}'}</code> and <code className="font-mono">/roleGrants/{'{uid}'}</code> before deploying <code className="font-mono">firestore.rules</code> via Firebase CLI.
                 </li>
               </ul>
@@ -416,7 +416,7 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
                   whileTap={prefersReduced ? undefined : { scale: 0.95 }}
                   onClick={loadAuditLogs}
                   disabled={isLoadingData}
-                  className="text-xs font-bold text-[#1A64F0] flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-bold text-[#1A64F0] dark:text-[#60A5FA] flex items-center gap-1 cursor-pointer"
                 >
                   <RefreshCw size={12} className={isLoadingData ? 'animate-spin' : ''} /> Refresh
                 </motion.button>

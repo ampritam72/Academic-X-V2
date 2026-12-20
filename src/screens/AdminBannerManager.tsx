@@ -516,8 +516,8 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
                         onClick={() => handleToggleActive(slide)}
                         className={`p-2 rounded-[10px] border text-xs ${
                           slide.active
-                            ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-600'
-                            : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'
+                            ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
                         }`}
                         title={slide.active ? 'Hide Slide' : 'Show Slide'}
                       >
@@ -526,7 +526,7 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
                       <button
                         type="button"
                         onClick={() => openEditDashboardSlide(slide)}
-                        className="p-2 rounded-[10px] bg-[#EBF3FF] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 text-[#1A64F0]"
+                        className="p-2 rounded-[10px] bg-[#EBF3FF] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 text-[#1A64F0] dark:text-[#60A5FA]"
                         title="Edit Slide"
                       >
                         <Pencil size={14} />

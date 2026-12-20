@@ -654,7 +654,7 @@ export function ClubEditorModal({
                                   <button
                                     type="button"
                                     onClick={() => setLeaderUid('')}
-                                    className="px-2 py-1 rounded-lg text-[10.5px] font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/30 cursor-pointer"
+                                    className="px-2 py-1 rounded-lg text-[10.5px] font-bold text-rose-600 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/30 cursor-pointer"
                                   >
                                     Unlink
                                   </button>
@@ -807,7 +807,7 @@ export function ClubEditorModal({
                               className="p-3 rounded-xl bg-[#F5F8FF] dark:bg-[#0D162D] border border-[#DCE8FA] dark:border-[#1D3158] space-y-2"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1A64F0]">
+                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA]">
                                   Member #{idx + 1}
                                 </span>
                                 <button
