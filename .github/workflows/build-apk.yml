@@ -16,7 +16,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v5
@@ -145,19 +145,29 @@ jobs:
         run: |
           SRC="public/pwa-512x512.png"
           [ -f "$SRC" ] || SRC="public/assets/images/logo.png"
+          FG_SRC="public/pwa-maskable-512x512.png"
+          [ -f "$FG_SRC" ] || FG_SRC="$SRC"
+
+          BG_XML="android/app/src/main/res/values/ic_launcher_background.xml"
+          if [ -f "$BG_XML" ]; then
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#05091B</color>\n</resources>\n' > "$BG_XML"
+          fi
+
           if [ -f "$SRC" ]; then
             TOOL=""
             if command -v magick >/dev/null 2>&1; then TOOL="magick";
             elif command -v convert >/dev/null 2>&1; then TOOL="convert"; fi
             if [ -n "$TOOL" ]; then
               declare -A SIZES=( ["mdpi"]=48 ["hdpi"]=72 ["xhdpi"]=96 ["xxhdpi"]=144 ["xxxhdpi"]=192 )
+              declare -A FG_SIZES=( ["mdpi"]=108 ["hdpi"]=162 ["xhdpi"]=216 ["xxhdpi"]=324 ["xxxhdpi"]=432 )
               for D in "${!SIZES[@]}"; do
                 SZ="${SIZES[$D]}"
+                FG_SZ="${FG_SIZES[$D]}"
                 DIR="android/app/src/main/res/mipmap-$D"
                 mkdir -p "$DIR"
                 $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher.png" || true
                 $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher_round.png" || true
-                $TOOL "$SRC" -resize "${SZ}x${SZ}" -gravity center -background "#05091B" -extent "${SZ}x${SZ}" "$DIR/ic_launcher_foreground.png" || true
+                $TOOL "$FG_SRC" -resize "${FG_SZ}x${FG_SZ}" -gravity center -background "#05091B" -extent "${FG_SZ}x${FG_SZ}" "$DIR/ic_launcher_foreground.png" || true
               done
             fi
           fi
@@ -182,7 +192,7 @@ jobs:
           fi
 
       - name: Upload Academic X APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Academic-X-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
