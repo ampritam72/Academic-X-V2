@@ -1,4 +1,4 @@
-name: Build Academic X Android Release APK
+name: Build Academic X Android APK
 
 on:
   push:
@@ -8,11 +8,11 @@ on:
       build_type:
         description: 'APK build type'
         required: true
-        default: 'release'
+        default: 'debug'
         type: choice
         options:
-          - release
           - debug
+          - release
 
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://ais-pre-lwqb64ntqomrh2nusyrxsk-113423018580.asia-east1.run.app' }}
-      BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type || 'release' }}
+      BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type || 'debug' }}
       ANDROID_VERSION_CODE: ${{ vars.ANDROID_VERSION_CODE || github.run_number }}
       ANDROID_VERSION_NAME: ${{ vars.ANDROID_VERSION_NAME || '1.0.0' }}
 
@@ -171,16 +171,8 @@ jobs:
             echo "::warning::GOOGLE_SERVICES_JSON secret not found. Native Google Sign-In may fail in release APK until google-services.json is configured."
           fi
 
-      - name: Configure release signing & versioning in Gradle
-        if: env.BUILD_TYPE == 'release'
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      - name: Set Android versionCode & versionName in Gradle
         run: |
-          KEYSTORE_PATH="$RUNNER_TEMP/academicx-release.jks"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"
-          chmod 600 "$KEYSTORE_PATH"
-          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-
           node <<'EOF'
           const fs = require('fs');
           const p = 'android/app/build.gradle';
@@ -194,6 +186,24 @@ jobs:
           if (vName) {
             s = s.replace(/versionName\s+"[^"]*"/, 'versionName "' + vName + '"');
           }
+          fs.writeFileSync(p, s);
+          EOF
+          echo "Configured Android versioning (versionCode=$ANDROID_VERSION_CODE, versionName=$ANDROID_VERSION_NAME, buildType=$BUILD_TYPE)."
+
+      - name: Configure release signing in Gradle
+        if: env.BUILD_TYPE == 'release'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/academicx-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+          node <<'EOF'
+          const fs = require('fs');
+          const p = 'android/app/build.gradle';
+          let s = fs.readFileSync(p, 'utf8');
 
           if (!s.includes('signingConfigs.release')) {
             const signingBlock = [
