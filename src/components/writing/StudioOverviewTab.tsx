@@ -396,7 +396,7 @@ export function StudioOverviewTab({
             </div>
           </div>
           <p className="text-[9.5px] font-bold text-[#64748B] dark:text-slate-400 leading-snug pt-0.5 border-t border-[#E6EEFC] dark:border-[#1E3466]">
-            AI quota connects with backend
+            Powered by live Xyra AI
           </p>
         </div>
       </div>

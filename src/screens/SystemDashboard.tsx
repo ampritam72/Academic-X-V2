@@ -70,7 +70,7 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
   const loadSectionConfigs = async () => {
     setIsLoadingData(true);
     try {
-      const snap = await getDocs(collection(db, 'sectionConfigs'));
+      const snap = await getDocs(query(collection(db, 'sectionConfigs'), limit(50)));
       setSectionConfigs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
     } catch (err) {
       console.error('Failed to load sectionConfigs:', err);
@@ -149,11 +149,29 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
   };
 
   const handleSyncDirectory = async () => {
-    if (!user?.id) return;
+    if (!user?.id || isRunningAction) return;
     setIsRunningAction(true);
     try {
-      const res = await syncLegacyDirectoryRecords(user.id, user.fullName);
-      showToast(`Directory sync complete (${res.profilesSynced} profile(s) backfilled).`, 'success');
+      let totalScanned = 0;
+      let totalSynced = 0;
+      let cursor: any = null;
+
+      for (let round = 0; round < 5; round++) {
+        const res = await syncLegacyDirectoryRecords(user.id, user.fullName, {
+          cursor,
+          pageSize: 90,
+          maxPages: 20,
+        });
+        totalScanned += res.scannedUsers;
+        totalSynced += res.profilesSynced;
+        cursor = res.lastDoc;
+        if (!res.hasMore || !cursor) break;
+      }
+
+      showToast(
+        `Directory sync complete (${totalSynced} profile(s) backfilled across ${totalScanned} scanned).`,
+        'success'
+      );
     } catch (err) {
       console.error(err);
       showToast('Directory sync failed. Verify Firestore permissions.', 'error');
@@ -382,16 +400,13 @@ export function SystemDashboard({ onBack, initialPanel = 'menu' }: SystemDashboa
               <h2 className="text-sm font-extrabold text-[#0F172A] dark:text-white">Active Security & RBAC Posture</h2>
               <ul className="space-y-2 text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
                 <li className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
-                  <strong className="text-[#0F172A] dark:text-white">Authoritative Roles:</strong> Checked via <code className="font-mono">/admins/{'{uid}'}</code> and <code className="font-mono">/roleGrants/{'{uid}'}</code> (plus custom claims). Hardcoded admin email bypasses have been removed from rules.
+                  <strong className="text-[#0F172A] dark:text-white">Authoritative Roles:</strong> Checked via <code className="font-mono">/admins/{'{uid}'}</code> and <code className="font-mono">/roleGrants/{'{uid}'}</code> (plus verified bootstrap owner accounts). Lifetime root admins cannot be demoted in the UI.
                 </li>
                 <li className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
-                  <strong className="text-[#0F172A] dark:text-white">Uniqueness & PII Isolation:</strong> Student ID uniqueness enforced at write time via <code className="font-mono">/studentIds/{'{studentId}'}</code>; emails stay restricted to private <code className="font-mono">/users</code> while peer lookup reads <code className="font-mono">/publicProfiles</code>.
+                  <strong className="text-[#0F172A] dark:text-white">Uniqueness &amp; PII Isolation:</strong> Student ID uniqueness enforced at write time via <code className="font-mono">/studentIds/{'{studentId}'}</code>; emails stay restricted to private <code className="font-mono">/users</code> while peer lookup reads <code className="font-mono">/publicProfiles</code> via cursor pagination.
                 </li>
                 <li className="p-3 rounded-[12px] bg-[#F5F8FF] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700">
-                  <strong className="text-[#0F172A] dark:text-white">Immutable Audit & Academic Records:</strong> <code className="font-mono">/auditLogs</code> are append-only for Admins; <code className="font-mono">/users/{'{uid}'}/academicRecords</code> are strictly owner-only.
-                </li>
-                <li className="p-3 rounded-[12px] bg-amber-50/80 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/40 text-[11px] text-amber-900 dark:text-amber-200">
-                  <strong>Deployment Note:</strong> Seed <code className="font-mono">/admins/{'{uid}'}</code> and <code className="font-mono">/roleGrants/{'{uid}'}</code> before deploying <code className="font-mono">firestore.rules</code> via Firebase CLI.
+                  <strong className="text-[#0F172A] dark:text-white">Immutable Audit &amp; Scaling:</strong> <code className="font-mono">/auditLogs</code> are append-only for Admins, and rate limiters support shared Upstash Redis via server env vars.
                 </li>
               </ul>
             </motion.div>

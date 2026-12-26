@@ -43,7 +43,10 @@ import {
 } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { ensureUserJoinedSectionGroup } from '../lib/chatService';
-import { getCachedPublicDirectory } from '../lib/directoryCache';
+import {
+  getCachedPublicDirectory,
+  searchPublicDirectoryByStudentId,
+} from '../lib/directoryCache';
 import { useAuth } from '../context/AuthContext';
 import { useUnread } from '../context/UnreadContext';
 import { compressImage, IMAGE_COMPRESSION_PRESETS } from '../utils/imageCompressor';
@@ -97,6 +100,8 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
   const [showUserSearch, setShowUserSearch] = useState(false);
   const [users, setUsers] = useState<any[]>([]);
   const [msgLimit, setMsgLimit] = useState(60);
+  const [isSending, setIsSending] = useState(false);
+  const sendingRef = useRef(false);
   const messageEndRef = useRef<HTMLDivElement>(null);
 
   const currentUser = auth.currentUser;
@@ -141,13 +146,17 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
     >
   >({});
 
+  const userProfilesRef = useRef(userProfiles);
+  userProfilesRef.current = userProfiles;
+  const processedReceiptIdsRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     if (!currentUser?.uid) return;
     const idsToFetch = new Set<string>();
     const validIdPattern = /^[a-zA-Z0-9_-]{1,128}$/;
 
     conversations.forEach((c) => {
-      if (c.type === 'personal') {
+      if (c.type === 'personal' && Array.isArray(c.participants)) {
         const recipientId = c.participants.find((id) => id !== currentUser.uid);
         if (recipientId && validIdPattern.test(recipientId)) idsToFetch.add(recipientId);
       }
@@ -159,7 +168,8 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
       });
     }
 
-    const uniqueIds = Array.from(idsToFetch).filter((id) => !userProfiles[id]);
+    const cachedProfiles = userProfilesRef.current;
+    const uniqueIds = Array.from(idsToFetch).filter((id) => !cachedProfiles[id]);
     if (uniqueIds.length === 0) return;
 
     let cancelled = false;
@@ -169,14 +179,14 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
       );
       if (cancelled) return;
 
-      const newProfiles = { ...userProfiles };
+      const fetchedBatch: typeof userProfiles = {};
       let updated = false;
 
       results.forEach((res, index) => {
         const uid = uniqueIds[index];
         if (res.status === 'fulfilled' && res.value.exists()) {
           const data = res.value.data();
-          newProfiles[uid] = {
+          fetchedBatch[uid] = {
             fullName: data.fullName || 'User',
             avatarUrl: data.avatarUrl || '',
             studentId: data.studentId || '',
@@ -189,7 +199,9 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
         }
       });
 
-      if (updated) setUserProfiles(newProfiles);
+      if (updated) {
+        setUserProfiles((prev) => ({ ...prev, ...fetchedBatch }));
+      }
     };
 
     fetchUsers().catch(() => {
@@ -198,14 +210,14 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
     return () => {
       cancelled = true;
     };
-  }, [conversations, selectedChat, messages, currentUser]);
+  }, [conversations, selectedChat, messages, currentUser?.uid]);
 
   useEffect(() => {
     if (user?.id && user?.studentId) {
       setIsJoiningGroup(true);
       ensureUserJoinedSectionGroup(user.id, user.studentId, user).finally(() => setIsJoiningGroup(false));
     }
-  }, [user]);
+  }, [user?.id, user?.studentId, user?.batch, user?.semester, user?.section, user?.roles?.join(',')]);
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -239,13 +251,15 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
       q,
       (snapshot) => {
         const convs = snapshot.docs
-          .map(
-            (docSnap) =>
-              ({
-                id: docSnap.id,
-                ...docSnap.data(),
-              } as Conversation)
-          )
+          .map((docSnap) => {
+            const raw = docSnap.data() as Partial<Conversation>;
+            return {
+              ...raw,
+              id: docSnap.id,
+              participants: Array.isArray(raw.participants) ? raw.participants : [],
+              lastMessage: typeof raw.lastMessage === 'string' ? raw.lastMessage : '',
+            } as Conversation;
+          })
           .sort((a, b) => getTimeMs(b.lastMessageAt) - getTimeMs(a.lastMessageAt));
         setConversations(convs);
         setLoading(false);
@@ -291,30 +305,43 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
     return () => unsubscribe();
   }, [selectedChat?.id, msgLimit]);
 
-  // Mark incoming personal chat messages as delivered & seen (WhatsApp-style ticks)
+  // Mark incoming personal chat messages as delivered & seen (debounced + id-tracked)
   useEffect(() => {
     if (!selectedChat || selectedChat.type !== 'personal' || !currentUser?.uid || messages.length === 0) return;
+    const chatId = selectedChat.id;
+    const uid = currentUser.uid;
     const unreadIncoming = messages.filter((m) => {
-      if (!m.id || m.senderId === currentUser.uid) return false;
-      const delivered = Array.isArray(m.deliveredTo) && m.deliveredTo.includes(currentUser.uid);
-      const seen = Array.isArray(m.readBy) && m.readBy.includes(currentUser.uid);
+      if (!m.id || m.senderId === uid) return false;
+      const receiptKey = `${chatId}:${m.id}`;
+      if (processedReceiptIdsRef.current.has(receiptKey)) return false;
+      const delivered = Array.isArray(m.deliveredTo) && m.deliveredTo.includes(uid);
+      const seen = Array.isArray(m.readBy) && m.readBy.includes(uid);
       return !delivered || !seen;
     });
     if (unreadIncoming.length === 0) return;
-    unreadIncoming.slice(-20).forEach((m) => {
-      updateDoc(doc(db, 'chats', selectedChat.id, 'messages', m.id), {
-        deliveredTo: arrayUnion(currentUser.uid),
-        readBy: arrayUnion(currentUser.uid),
-      }).catch(() => {
-        // Non-critical if rules restrict or offline
+
+    const batch = unreadIncoming.slice(-15);
+    const timer = setTimeout(() => {
+      batch.forEach((m) => {
+        const receiptKey = `${chatId}:${m.id}`;
+        processedReceiptIdsRef.current.add(receiptKey);
+        updateDoc(doc(db, 'chats', chatId, 'messages', m.id), {
+          deliveredTo: arrayUnion(uid),
+          readBy: arrayUnion(uid),
+        }).catch(() => {
+          // Non-critical if rules restrict or offline
+        });
       });
-    });
+    }, 300);
+
+    return () => clearTimeout(timer);
   }, [messages, selectedChat?.id, selectedChat?.type, currentUser?.uid]);
 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sendingRef.current) return;
     const msgText = newMessage.trim();
     if (!msgText || !selectedChat || !currentUser) return;
     if (msgText.length > 5000) {
@@ -322,6 +349,8 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
       return;
     }
 
+    sendingRef.current = true;
+    setIsSending(true);
     const currentReply = replyTo;
     setNewMessage('');
     setReplyTo(null);
@@ -333,8 +362,8 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
         text: msgText,
         ...(currentReply
           ? {
-              replyToText: currentReply.text.slice(0, 120),
-              replyToSender: (currentReply.senderName || 'User').slice(0, 120),
+              replyToText: String(currentReply.text || (currentReply.fileType ? `[${currentReply.fileType}]` : '')).slice(0, 120),
+              replyToSender: String(currentReply.senderName || 'User').slice(0, 120),
             }
           : {}),
         deliveredTo: [],
@@ -352,13 +381,18 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
       console.error('Error sending message', err);
       setNewMessage(msgText);
       showToast('Failed to send message.', 'error');
+    } finally {
+      sendingRef.current = false;
+      setIsSending(false);
     }
   };
 
   const startPersonalChat = async (targetUser: any) => {
     if (!currentUser || targetUser.id === currentUser.uid) return;
 
-    const existing = conversations.find((c) => c.type === 'personal' && c.participants.includes(targetUser.id));
+    const existing = conversations.find(
+      (c) => c.type === 'personal' && Array.isArray(c.participants) && c.participants.includes(targetUser.id)
+    );
 
     if (existing) {
       setSelectedChat(existing);
@@ -394,7 +428,8 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
   };
 
   const searchUsers = async (customQuery?: string) => {
-    const term = (customQuery !== undefined ? customQuery : searchQuery).trim().toLowerCase();
+    const rawTerm = (customQuery !== undefined ? customQuery : searchQuery).trim();
+    const term = rawTerm.toLowerCase();
     try {
       const directory = await getCachedPublicDirectory();
       const allUsers = directory.filter((u) => u.id !== currentUser?.uid);
@@ -409,6 +444,13 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
         const idMatch = String(u.studentId || '').toLowerCase().includes(term);
         return nameMatch || idMatch;
       });
+
+      if (matched.length === 0 && /^[a-zA-Z0-9_-]{3,24}$/.test(rawTerm)) {
+        const remote = await searchPublicDirectoryByStudentId(rawTerm);
+        setUsers(remote.filter((u) => u.id !== currentUser?.uid).slice(0, 10));
+        return;
+      }
+
       setUsers(matched.slice(0, 20));
     } catch (err) {
       console.error('Error searching public profiles:', err);
@@ -596,7 +638,7 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
                     <div className="ax-card rounded-[22px] divide-y divide-[#EDF3FC] dark:divide-[#1B2A4A] overflow-hidden">
                       {filteredConversations.map((chat) => {
                         const recipientId =
-                          chat.type === 'personal'
+                          chat.type === 'personal' && Array.isArray(chat.participants)
                             ? chat.participants.find((id) => id !== currentUser?.uid)
                             : null;
                         const recipientProfile = recipientId ? userProfiles[recipientId] : null;
@@ -717,6 +759,7 @@ export function ChatScreen({ onBack: _onBack }: ChatScreenProps) {
               chat={selectedChat}
               messages={messages}
               onSend={handleSendMessage}
+              isSending={isSending}
               newMessage={newMessage}
               setNewMessage={setNewMessage}
               onBack={() => setSelectedChat(null)}
@@ -831,6 +874,7 @@ interface ChatWindowProps {
   chat: Conversation;
   messages: Message[];
   onSend: (e: React.FormEvent) => void;
+  isSending: boolean;
   newMessage: string;
   setNewMessage: (val: string) => void;
   onBack: () => void;
@@ -858,6 +902,7 @@ function ChatWindow({
   chat,
   messages,
   onSend,
+  isSending,
   newMessage,
   setNewMessage,
   onBack,
@@ -872,6 +917,7 @@ function ChatWindow({
   const { user } = useAuth();
   const [showMenu, setShowMenu] = useState(false);
   const [showAttach, setShowAttach] = useState(false);
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [msgSearch, setMsgSearch] = useState('');
   const [showMsgSearch, setShowMsgSearch] = useState(false);
@@ -932,6 +978,8 @@ function ChatWindow({
               text: 'Audio Message',
               fileUrl: result,
               fileType: 'audio',
+              deliveredTo: [],
+              readBy: [],
               createdAt: serverTimestamp(),
             });
             await updateDoc(doc(db, 'chats', chat.id), {
@@ -967,7 +1015,7 @@ function ChatWindow({
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !currentUser?.uid) return;
+    if (!file || !currentUser?.uid || isUploadingFile) return;
 
     const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif']);
     const ALLOWED_DOC_TYPES = new Set([
@@ -996,6 +1044,7 @@ function ChatWindow({
       return;
     }
 
+    setIsUploadingFile(true);
     try {
       let resultDataUrl: string;
       if (isImage) {
@@ -1035,11 +1084,15 @@ function ChatWindow({
       console.error(err);
       showToast('Error sending file', 'error');
     } finally {
+      setIsUploadingFile(false);
       setShowAttach(false);
     }
   };
 
-  const recipientId = chat.type === 'personal' ? chat.participants.find((id) => id !== currentUser?.uid) : null;
+  const recipientId =
+    chat.type === 'personal' && Array.isArray(chat.participants)
+      ? chat.participants.find((id) => id !== currentUser?.uid)
+      : null;
   const recipientProfile = recipientId ? userProfiles[recipientId] : null;
   const chatName = recipientProfile?.fullName || chat.name || 'Chat';
   const chatAvatar = recipientProfile?.avatarUrl || chat.avatarUrl;
@@ -1584,8 +1637,9 @@ function ChatWindow({
             <button
               type="button"
               onClick={onSend}
+              disabled={isSending}
               aria-label="Send message"
-              className="w-10 h-10 rounded-full bg-[#1A64F0] hover:bg-[#1555D4] text-white flex items-center justify-center active:scale-90 transition-transform shrink-0 shadow-sm cursor-pointer"
+              className="w-10 h-10 rounded-full bg-[#1A64F0] hover:bg-[#1555D4] text-white flex items-center justify-center active:scale-90 transition-transform shrink-0 shadow-sm cursor-pointer disabled:opacity-50"
             >
               <Send size={16} />
             </button>

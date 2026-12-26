@@ -8,6 +8,10 @@ import { AlertTriangle, RotateCcw } from 'lucide-react';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
+  onReset?: () => void;
+  onGoHome?: () => void;
+  title?: string;
+  description?: string;
 }
 
 interface ErrorBoundaryState {
@@ -36,6 +40,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   handleReset = () => {
     this.setState({ hasError: false, errorMessage: '' });
+    this.props.onReset?.();
+  };
+
+  handleGoHome = () => {
+    this.setState({ hasError: false, errorMessage: '' });
+    this.props.onGoHome?.();
   };
 
   handleReload = () => {
@@ -54,28 +64,48 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </div>
             <div className="space-y-1.5">
               <h2 className="text-[17px] font-extrabold text-[#0F172A] dark:text-white tracking-tight">
-                Something went wrong
+                {this.props.title || 'Something went wrong'}
               </h2>
               <p className="text-[12.5px] font-medium text-[#64748B] dark:text-slate-400 leading-relaxed">
-                This screen hit an unexpected issue. Your saved data is safe.
+                {this.props.description || 'This screen hit an unexpected issue. Your saved data is safe.'}
               </p>
             </div>
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="flex-1 h-11 rounded-xl bg-[#EEF4FF] dark:bg-[#172546] text-[#1A64F0] dark:text-[#60A5FA] text-[13px] font-bold cursor-pointer"
+                className="flex-1 min-w-[110px] h-11 rounded-xl bg-[#EEF4FF] dark:bg-[#172546] text-[#1A64F0] dark:text-[#60A5FA] text-[13px] font-bold cursor-pointer"
               >
                 Try Again
               </button>
-              <button
-                type="button"
-                onClick={this.handleReload}
-                className="flex-1 h-11 rounded-xl bg-[#1A64F0] text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
-              >
-                <RotateCcw size={14} />
-                Reload App
-              </button>
+              {this.props.onGoHome ? (
+                <button
+                  type="button"
+                  onClick={this.handleGoHome}
+                  className="flex-1 min-w-[110px] h-11 rounded-xl bg-[#1A64F0] text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+                >
+                  Go Home
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={this.handleReload}
+                  className="flex-1 min-w-[110px] h-11 rounded-xl bg-[#1A64F0] text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+                >
+                  <RotateCcw size={14} />
+                  Reload App
+                </button>
+              )}
+              {this.props.onGoHome && (
+                <button
+                  type="button"
+                  onClick={this.handleReload}
+                  className="w-full h-10 rounded-xl border border-[#DCE8FA] dark:border-[#1E3466] text-[#475569] dark:text-slate-300 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw size={13} />
+                  Reload App
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -5,7 +5,7 @@
 
 import { motion } from 'motion/react';
 import { ChevronLeft, Upload, File, FileText, ImageIcon, X, BookOpen, Download } from 'lucide-react';
-import { useState, ChangeEvent } from 'react';
+import { useState, useRef, useEffect, ChangeEvent } from 'react';
 import { generateStudyNotesPDF, buildStudyNotesPDFBlob } from '../utils/pdfGenerator';
 import { SaveToDriveButton } from '../components/SaveToDriveButton';
 import { extractDocumentContent, MAX_EXTRACTED_FILE_BYTES } from '../utils/fileExtractor';
@@ -28,12 +28,21 @@ export function SlideAnalyzer({ onBack }: SlideAnalyzerProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files) return;
-    const incoming: File[] = Array.from(e.target.files);
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  const validateAndAddFiles = (incoming: File[]) => {
     const valid = incoming.filter((f: File) => {
-      const okType = f.type.startsWith('image/') || f.name.toLowerCase().endsWith('.pdf') || f.type === 'application/pdf' || f.type.startsWith('text/');
+      const okType =
+        f.type.startsWith('image/') ||
+        f.name.toLowerCase().endsWith('.pdf') ||
+        f.type === 'application/pdf' ||
+        f.type.startsWith('text/');
       if (!okType) {
         showToast(`Unsupported file type: ${f.name}`, 'error');
         return false;
@@ -49,8 +58,17 @@ export function SlideAnalyzer({ onBack }: SlideAnalyzerProps) {
     }
   };
 
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files) return;
+    validateAndAddFiles(Array.from(e.target.files));
+    e.target.value = '';
+  };
+
   const handleAnalyze = async () => {
-    if (files.length === 0) return;
+    if (files.length === 0 || isAnalyzing) return;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsAnalyzing(true);
     try {
       let slideContentsText = '';
@@ -91,7 +109,8 @@ ${slideContentsText ? `Extracted slide content:\n${slideContentsText}` : 'An ima
 
 Generate a structured study summary, core concepts, and key learning points with clear headings and bullet points tailored to undergraduate study.`;
 
-      const aiText = await generateContent(prompt, base64Image);
+      const aiText = await generateContent(prompt, base64Image, undefined, 'general', controller.signal);
+      if (controller.signal.aborted) return;
       setResult(aiText || 'No analysis generated.');
 
       if (aiText && user?.id) {
@@ -109,9 +128,13 @@ Generate a structured study summary, core concepts, and key learning points with
         }
       }
     } catch (error: any) {
+      if (error?.name === 'AbortError') return;
       console.error(error);
       showToast(error.message || 'Failed to analyze slides.', 'error');
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
       setIsAnalyzing(false);
     }
   };
@@ -176,7 +199,7 @@ Generate a structured study summary, core concepts, and key learning points with
             e.preventDefault();
             setIsDragging(false);
             if (e.dataTransfer.files) {
-              setFiles([...files, ...Array.from(e.dataTransfer.files)]);
+              validateAndAddFiles(Array.from(e.dataTransfer.files));
             }
           }}
           className={`flex-1 clay-glass rounded-[24px] border-2 border-dashed transition-all duration-300 flex flex-col items-center justify-center p-7 text-center relative overflow-hidden ${

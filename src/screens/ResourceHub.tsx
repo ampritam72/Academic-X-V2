@@ -82,49 +82,6 @@ interface ResourceHubProps {
   onBack: () => void;
 }
 
-const DEFAULT_SLIDES = [
-  {
-    id: '1',
-    title: 'Lecture 01: Introduction to AI',
-    course: 'CSE 315',
-    semester: '6th',
-    size: '2.4 MB',
-    date: 'Oct 12',
-    fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-    isDefault: true,
-  },
-  {
-    id: '2',
-    title: 'Lecture 02: Search Algorithms (BFS/DFS)',
-    course: 'CSE 315',
-    semester: '6th',
-    size: '3.1 MB',
-    date: 'Oct 15',
-    fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-    isDefault: true,
-  },
-  {
-    id: '3',
-    title: 'Process Scheduling & Deadlocks',
-    course: 'CSE 305',
-    semester: '5th',
-    size: '1.8 MB',
-    date: 'Oct 18',
-    fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-    isDefault: true,
-  },
-  {
-    id: '4',
-    title: 'Memory Management & Paging',
-    course: 'CSE 305',
-    semester: '5th',
-    size: '4.2 MB',
-    date: 'Oct 20',
-    fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-    isDefault: true,
-  },
-];
-
 function resolveInitialSemester(raw?: string): 'All' | SemesterId {
   const normalized = normalizeSemester(raw);
   return SEMESTER_LIST.includes(normalized as SemesterId)
@@ -134,17 +91,23 @@ function resolveInitialSemester(raw?: string): 'All' | SemesterId {
 
 export function ResourceHub({ onBack }: ResourceHubProps) {
   const { user } = useAuth();
+  const currentUserId = user?.id || '';
+  const offlineSlidesStorageKey = currentUserId
+    ? `academicx_offline_slides_${currentUserId}`
+    : 'academicx_offline_slides_guest';
+
   const [activeTab, setActiveTab] = useState<'slides' | 'questions' | 'offline'>('slides');
   const [selectedSem, setSelectedSem] = useState<'All' | SemesterId>(() =>
     resolveInitialSemester(user?.semester)
   );
-  const [slides, setSlides] = useState<any[]>(DEFAULT_SLIDES);
+  const [slides, setSlides] = useState<any[]>([]);
   const [savedIds, setSavedIds] = useState<string[]>(() => {
     try {
-      const raw = localStorage.getItem('academicx_offline_slides');
-      return raw ? JSON.parse(raw) : ['1', '3'];
+      const raw = localStorage.getItem(offlineSlidesStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
     } catch {
-      return ['1', '3'];
+      return [];
     }
   });
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -177,10 +140,22 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
   const [isRequestSheetOpen, setIsRequestSheetOpen] = useState(false);
   const [requestPrefill, setRequestPrefill] = useState<QuestionRequestPrefill | null>(null);
 
-  const canManage = Boolean(user?.roles.includes('CR') || user?.roles.includes('Admin'));
-  const currentUserId = user?.id || '';
+  const userRoles = Array.isArray(user?.roles) ? user.roles : [];
+  const canManage = Boolean(userRoles.includes('CR') || userRoles.includes('Admin'));
 
   const SLIDES_CACHE_KEY = 'resourcehub_slides_v1';
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(offlineSlidesStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setSavedIds(
+        Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
+      );
+    } catch {
+      setSavedIds([]);
+    }
+  }, [offlineSlidesStorageKey]);
 
   const loadSlides = async (forceRefresh = false) => {
     try {
@@ -194,11 +169,9 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
       }
       const q = query(collection(db, 'slides'), orderBy('createdAt', 'desc'), limit(60));
       const snapshot = await getDocs(q);
-      if (!snapshot.empty) {
-        const fetched = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
-        setSlides(fetched);
-        await setCacheData(SLIDES_CACHE_KEY, fetched);
-      }
+      const fetched = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+      setSlides(fetched);
+      await setCacheData(SLIDES_CACHE_KEY, fetched);
     } catch {
       const fallback = await getCacheData<any[]>(SLIDES_CACHE_KEY);
       if (fallback && fallback.length > 0) setSlides(fallback);
@@ -274,7 +247,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
     const next = savedIds.includes(id) ? savedIds.filter((x) => x !== id) : [...savedIds, id];
     setSavedIds(next);
     try {
-      localStorage.setItem('academicx_offline_slides', JSON.stringify(next));
+      localStorage.setItem(offlineSlidesStorageKey, JSON.stringify(next));
     } catch {}
     showToast(
       savedIds.includes(id) ? 'Removed from Offline Files' : 'Saved to Offline Files',
@@ -336,9 +309,9 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
         await updateQuestionPaper(editing.id, editing, input);
         showToast('Question paper updated.', 'success');
       } else {
-        const roleLabel = user.roles.includes('Admin')
+        const roleLabel = userRoles.includes('Admin')
           ? 'Admin'
-          : user.roles.includes('CR')
+          : userRoles.includes('CR')
           ? 'CR'
           : 'Student';
         const res = await createQuestionPaper({
@@ -430,7 +403,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
     }
   };
 
-  const handleUploadSlideToDrive = async (): Promise<string | null> => {
+  const handleUploadSlideToDrive = async (): Promise<{ url: string; sizeLabel: string } | null> => {
     if (!selectedSlideFile) return null;
     if (selectedSlideFile.size > 25 * 1024 * 1024) {
       showToast('File size must be under 25 MB.', 'error');
@@ -462,7 +435,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
             ? ` (auto-optimized ${prepared.savedPercent}% smaller)`
             : '';
         showToast(`Slide uploaded to your Google Drive${savedMsg}!`, 'success');
-        return link;
+        return { url: link, sizeLabel: mbSize };
       }
       throw new Error('Drive did not return a share link.');
     } catch (err: any) {
@@ -482,10 +455,10 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
     let resolvedSize = newSlide.size;
 
     if (selectedSlideFile && !resolvedUrl) {
-      const uploadedUrl = await handleUploadSlideToDrive();
-      if (!uploadedUrl) return;
-      resolvedUrl = uploadedUrl;
-      resolvedSize = `${Math.max(0.1, selectedSlideFile.size / (1024 * 1024)).toFixed(1)} MB`;
+      const uploadResult = await handleUploadSlideToDrive();
+      if (!uploadResult) return;
+      resolvedUrl = uploadResult.url;
+      resolvedSize = uploadResult.sizeLabel;
     }
 
     if (!resolvedTitle || !newSlide.course.trim() || !resolvedUrl) {
@@ -533,7 +506,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
             id: created.id,
             ...payload,
           },
-          ...slides.filter((s) => !s.isDefault),
+          ...slides,
         ];
         setSlides(nextSlides);
         setCacheData(SLIDES_CACHE_KEY, nextSlides).catch(() => {});
@@ -981,7 +954,7 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                             <ExternalLink size={16} />
                           </a>
                         )}
-                        {canManage && !slide.isDefault && (
+                        {canManage && (
                           <>
                             <button
                               type="button"
@@ -1017,9 +990,16 @@ export function ResourceHub({ onBack }: ResourceHubProps) {
                   );
                 })
               ) : (
-                <div className="text-center py-14 clay-glass rounded-[20px]">
+                <div className="text-center py-14 px-4 clay-glass rounded-[20px]">
                   <BookOpen size={38} className="text-[#94A3B8] mx-auto mb-2.5" />
-                  <p className="text-[13px] font-semibold text-[#64748B]">No materials found</p>
+                  <p className="text-[14px] font-bold text-[#0F172A] dark:text-white">
+                    {slides.length === 0 ? 'No class slides uploaded yet' : 'No materials found'}
+                  </p>
+                  <p className="text-[12px] text-[#64748B] mt-1">
+                    {slides.length === 0
+                      ? 'Slides uploaded by CRs or Admins will appear here automatically.'
+                      : 'Try changing the semester filter or search query.'}
+                  </p>
                 </div>
               )}
             </motion.div>

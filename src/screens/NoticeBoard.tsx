@@ -84,6 +84,8 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
   const [loadingSection, setLoadingSection] = useState(true);
   const [loadingAssignments, setLoadingAssignments] = useState(true);
   const [loadingDept, setLoadingDept] = useState(true);
+  const [isPostingNotice, setIsPostingNotice] = useState(false);
+  const [isAddingAssignment, setIsAddingAssignment] = useState(false);
 
   const [completionMap, setCompletionMap] = useState<Record<string, boolean>>({});
   const { markNoticesRead, setIsOnNoticesScreen } = useUnread();
@@ -130,17 +132,25 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
           limit(50)
         );
 
+    let initialSectionLoaded = false;
+
     return onSnapshot(
       q,
       (snapshot) => {
-        snapshot.docChanges().forEach((change) => {
-          if (change.type === 'added' && !change.doc.metadata.hasPendingWrites) {
-            const data = change.doc.data();
-            if (data.authorId !== user.id) {
-              notifyNewNotice(`${data.role} ${data.sender}`, data.content);
+        if (initialSectionLoaded) {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === 'added' && !change.doc.metadata.hasPendingWrites) {
+              const data = change.doc.data();
+              if (data.authorId !== user.id) {
+                notifyNewNotice(
+                  `${String(data.role || 'CR')} ${String(data.sender || 'Class Rep')}`,
+                  String(data.content || 'New section notice')
+                );
+              }
             }
-          }
-        });
+          });
+        }
+        initialSectionLoaded = true;
         const data = snapshot.docs
           .map((docSnap) => {
             const raw = docSnap.data();
@@ -179,18 +189,28 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
       }
     });
 
+    let initialAssignmentsLoaded = false;
+
     const q = query(collection(db, 'assignments'), orderBy('createdAt', 'desc'), limit(50));
     return onSnapshot(
       q,
       async (snapshot) => {
-        snapshot.docChanges().forEach((change) => {
-          if (change.type === 'added' && !change.doc.metadata.hasPendingWrites) {
-            const data = change.doc.data();
-            if (data.authorId !== user?.id) {
-              notifyNewNotice(`New Assignment: ${data.course}`, data.title);
+        if (initialAssignmentsLoaded) {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === 'added' && !change.doc.metadata.hasPendingWrites) {
+              const data = change.doc.data();
+              const secOk = !data.section || !userSection || data.section === userSection;
+              const semOk = !data.semester || !userSemester || data.semester === userSemester;
+              if (data.authorId !== user?.id && (isAdmin || (secOk && semOk))) {
+                notifyNewNotice(
+                  `New Assignment: ${String(data.course || 'Course')}`,
+                  String(data.title || 'New deadline')
+                );
+              }
             }
-          }
-        });
+          });
+        }
+        initialAssignmentsLoaded = true;
         const allAsgns = snapshot.docs.map(
           (docSnap) => ({ id: docSnap.id, ...docSnap.data() } as Assignment & { section?: string; semester?: string })
         );
@@ -259,7 +279,7 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
   }, [user?.id]);
 
   const handleSendMessage = async () => {
-    if (!newMessage.trim() || !isCR || !user?.id) return;
+    if (isPostingNotice || !newMessage.trim() || !isCR || !user?.id) return;
     const userSection = String(user.section || '').trim();
     const userSemester = String(user.semester || '').trim();
     if (!isAdmin && (!userSection || !userSemester)) {
@@ -269,6 +289,7 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
 
     const content = newMessage.trim().slice(0, 5000);
     setNewMessage('');
+    setIsPostingNotice(true);
     try {
       await addDoc(collection(db, 'section_notices'), {
         sender: String((user as any)?.displayName || user?.fullName || 'CR').slice(0, 120),
@@ -285,6 +306,8 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
       console.error(error);
       setNewMessage(content);
       showToast('Failed to send notice', 'error');
+    } finally {
+      setIsPostingNotice(false);
     }
   };
 
@@ -358,9 +381,10 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
   });
 
   const handleAddAssignment = async () => {
-    if (!isCR) return;
+    if (isAddingAssignment || !isCR) return;
     if (!newAssignment.title.trim() || !newAssignment.course.trim() || !newAssignment.deadline || !user?.id)
       return;
+    setIsAddingAssignment(true);
     try {
       await addDoc(collection(db, 'assignments'), {
         title: newAssignment.title.trim().slice(0, 300),
@@ -380,6 +404,8 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
     } catch (error) {
       console.error(error);
       showToast('Failed to add deadline', 'error');
+    } finally {
+      setIsAddingAssignment(false);
     }
   };
 
@@ -548,7 +574,7 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSendMessage();
+                      if (e.key === 'Enter' && !isPostingNotice) handleSendMessage();
                     }}
                     placeholder="Write a notice to your section..."
                     className="flex-1 bg-transparent pl-3 pr-1 text-[13px] font-medium text-[#0F172A] dark:text-slate-100 placeholder:text-[#64748B] outline-none"
@@ -556,7 +582,8 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                   <button
                     type="button"
                     onClick={handleSendMessage}
-                    className="w-10 h-10 clay-glass-blue rounded-full flex items-center justify-center text-white active:scale-90 transition-transform shrink-0"
+                    disabled={isPostingNotice || !newMessage.trim()}
+                    className="w-10 h-10 clay-glass-blue rounded-full flex items-center justify-center text-white active:scale-90 transition-transform shrink-0 disabled:opacity-50"
                     aria-label="Send notice"
                   >
                     <Send size={16} />
@@ -883,9 +910,10 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                     <button
                       type="button"
                       onClick={handleAddAssignment}
-                      className="flex-1 py-3 rounded-xl gradient-btn text-white text-[13px] font-bold"
+                      disabled={isAddingAssignment}
+                      className="flex-1 py-3 rounded-xl gradient-btn text-white text-[13px] font-bold disabled:opacity-50"
                     >
-                      Save Deadline
+                      {isAddingAssignment ? 'Saving...' : 'Save Deadline'}
                     </button>
                   </div>
                 </div>

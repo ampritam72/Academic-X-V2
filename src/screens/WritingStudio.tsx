@@ -47,6 +47,8 @@ import type {
 } from '../types/writing';
 import { createWritingDocument, duplicateWritingDocument } from '../utils/writingUtils';
 import { extractWritingFile } from '../utils/writingFileIO';
+import { generateContent } from '../services/geminiService';
+import { SafeMarkdown } from '../components/SafeMarkdown';
 import { StudioOverviewTab } from '../components/writing/StudioOverviewTab';
 import { WritingHistoryTab } from '../components/writing/WritingHistoryTab';
 import { ParaphraserTab } from '../components/writing/ParaphraserTab';
@@ -88,6 +90,13 @@ export function WritingStudio({ onBack }: WritingStudioProps) {
   const [pendingCount, setPendingCount] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<WritingDocument | null>(null);
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
+  const [aiHelperModal, setAiHelperModal] = useState<{
+    title: string;
+    excerpt: string;
+    loading: boolean;
+    answer: string;
+    error: string;
+  } | null>(null);
 
   const docsRef = useRef<WritingDocument[]>([]);
   const driveMetaRef = useRef<WritingStudioDriveMeta>({ folderIds: {} });
@@ -95,6 +104,13 @@ export function WritingStudio({ onBack }: WritingStudioProps) {
   const inFlightRef = useRef<Set<string>>(new Set());
   const pendingDocsRef = useRef<Map<string, WritingDocument>>(new Map());
   const uploadInputRef = useRef<HTMLInputElement>(null);
+  const aiAbortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      aiAbortControllerRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     docsRef.current = documents;
@@ -411,13 +427,47 @@ export function WritingStudio({ onBack }: WritingStudioProps) {
     return createWritingDocument({ tool });
   };
 
-  const handleContextualAction = (
+  const handleContextualAction = async (
     action: ContextualActionKind,
     text: string,
     mode?: ParaphraseMode
   ) => {
     if (action === 'ask' || action === 'explain') {
-      showToast('Preview UI: Ask Xyra & Explain connect once the AI backend is live.', 'info');
+      const title = action === 'explain' ? 'Explain Selection' : 'Ask Xyra AI';
+      aiAbortControllerRef.current?.abort();
+      const controller = new AbortController();
+      aiAbortControllerRef.current = controller;
+      setAiHelperModal({
+        title,
+        excerpt: text,
+        loading: true,
+        answer: '',
+        error: '',
+      });
+      try {
+        const prompt =
+          action === 'explain'
+            ? `Explain the following academic excerpt clearly and concisely:\n\n"${text}"`
+            : `Review and improve/answer questions about this academic excerpt with concrete guidance:\n\n"${text}"`;
+        const answer = await generateContent(prompt, undefined, undefined, 'general', controller.signal);
+        if (controller.signal.aborted) return;
+        setAiHelperModal((prev) =>
+          prev ? { ...prev, loading: false, answer: answer || 'No response received.' } : null
+        );
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+        setAiHelperModal((prev) =>
+          prev
+            ? {
+                ...prev,
+                loading: false,
+                error: err?.message || 'Could not get Xyra AI response.',
+              }
+            : null
+        );
+      } finally {
+        if (aiAbortControllerRef.current === controller) aiAbortControllerRef.current = null;
+      }
       return;
     }
     if (action === 'grammar') {
@@ -710,6 +760,52 @@ export function WritingStudio({ onBack }: WritingStudioProps) {
                     Cancel
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+      {aiHelperModal && (
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setAiHelperModal(null)}
+          >
+            <div
+              className="ax-modal-card w-full max-w-[420px] rounded-[24px] overflow-hidden max-h-[82dvh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-4 py-3.5 ax-brand-header text-white flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Sparkles size={16} className="shrink-0" />
+                  <h3 className="text-[15px] font-extrabold truncate">{aiHelperModal.title}</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAiHelperModal(null)}
+                  className="w-8 h-8 rounded-[10px] bg-white/15 border border-white/25 flex items-center justify-center cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <div className="p-4 space-y-3 overflow-y-auto">
+                <div className="rounded-[12px] bg-[#F5F8FF] dark:bg-[#0E1B3B] border border-[#DCE8FA] dark:border-[#1E3466] p-2.5 text-[11.5px] text-[#475569] dark:text-slate-300 italic line-clamp-3">
+                  “{aiHelperModal.excerpt}”
+                </div>
+                {aiHelperModal.loading ? (
+                  <div className="py-6 flex items-center justify-center gap-2 text-[12.5px] font-bold text-[#1A64F0]">
+                    <Loader2 size={16} className="animate-spin" />
+                    Thinking with Xyra AI…
+                  </div>
+                ) : aiHelperModal.error ? (
+                  <p className="text-[12.5px] font-semibold text-rose-600 dark:text-rose-400">
+                    {aiHelperModal.error}
+                  </p>
+                ) : (
+                  <div className="text-[13px] text-[#0F172A] dark:text-slate-100 leading-relaxed">
+                    <SafeMarkdown content={aiHelperModal.answer} />
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -21,7 +21,9 @@ import {
 import {
   collection,
   doc,
+  limit,
   onSnapshot,
+  query,
   setDoc,
   deleteDoc,
   serverTimestamp,
@@ -171,7 +173,7 @@ export function AcademicCalendar({ onBack }: AcademicCalendarProps) {
   // Live subscription to Official VU Milestones in Firestore
   useEffect(() => {
     if (!user?.id) return;
-    const officialRef = collection(db, 'academicMilestones');
+    const officialRef = query(collection(db, 'academicMilestones'), limit(60));
     const unsub = onSnapshot(
       officialRef,
       (snapshot) => {
@@ -205,11 +207,11 @@ export function AcademicCalendar({ onBack }: AcademicCalendarProps) {
     return () => unsub();
   }, [user?.id]);
 
-  // Live subscription to User's Personal Milestones in Firestore + one-time localStorage migration
+  // Live subscription to User's Personal Milestones in Firestore + one-time persistent localStorage migration
   useEffect(() => {
     if (!user?.id) return;
-    const personalRef = collection(db, 'users', user.id, 'academicMilestones');
-    let migrated = false;
+    const personalRef = query(collection(db, 'users', user.id, 'academicMilestones'), limit(60));
+    const migratedKey = `academicx_calendar_migrated_${user.id}`;
 
     const unsub = onSnapshot(
       personalRef,
@@ -229,9 +231,18 @@ export function AcademicCalendar({ onBack }: AcademicCalendarProps) {
         });
         cloudItems.sort((a, b) => a.isoDate.localeCompare(b.isoDate));
 
-        if (cloudItems.length === 0 && !migrated) {
-          migrated = true;
+        let alreadyMigrated = false;
+        try {
+          alreadyMigrated = localStorage.getItem(migratedKey) === '1';
+        } catch {}
+
+        if (cloudItems.length > 0 && !alreadyMigrated) {
           try {
+            localStorage.setItem(migratedKey, '1');
+          } catch {}
+        } else if (cloudItems.length === 0 && !alreadyMigrated && !snapshot.metadata.fromCache) {
+          try {
+            localStorage.setItem(migratedKey, '1');
             const rawLocal = localStorage.getItem(storageKey);
             const localParsed = rawLocal ? JSON.parse(rawLocal) : [];
             if (Array.isArray(localParsed) && localParsed.length > 0) {

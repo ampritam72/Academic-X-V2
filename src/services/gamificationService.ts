@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, updateDoc, type FieldValue } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { getDhakaNowParts } from '../utils/academicUtils';
 
@@ -79,7 +79,7 @@ export async function syncDailyStudyStreak(
 }
 
 /**
- * Awards bounded Academic XP points (1..50 per action) for productive study milestones
+ * Awards bounded Academic XP points (1..20 per action) for productive study milestones
  * such as saving AI study notes, analyzing slides, or completing assignments/CTs.
  */
 export async function awardStudyPoints(
@@ -88,7 +88,7 @@ export async function awardStudyPoints(
   options?: { incrementNotes?: boolean }
 ): Promise<void> {
   if (!uid) return;
-  const safeDelta = Math.max(1, Math.min(50, Math.round(delta)));
+  const safeDelta = Math.max(1, Math.min(20, Math.round(delta)));
 
   try {
     const userRef = doc(db, 'users', uid);
@@ -96,7 +96,7 @@ export async function awardStudyPoints(
     if (!snap.exists()) return;
     const data = snap.data();
     const currentPoints = Math.max(0, Math.round(Number(data.points || 0)));
-    const payload: Record<string, unknown> = {
+    const payload: Record<string, number | FieldValue> = {
       points: currentPoints + safeDelta,
       updatedAt: serverTimestamp(),
     };

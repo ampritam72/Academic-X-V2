@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
-import { useState, ReactNode, useEffect, ChangeEvent, FormEvent, useMemo } from 'react';
+import { useState, ReactNode, useEffect, useRef, ChangeEvent, FormEvent, useMemo } from 'react';
 import { auth, db } from '../lib/firebase';
 import { collection, limit, onSnapshot, query } from 'firebase/firestore';
 import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
@@ -245,6 +245,8 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
     avatarUrl: user?.avatarUrl || '',
   });
 
+  const wasEditingRef = useRef(false);
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as any });
     document.documentElement.scrollTo({ top: 0, behavior: 'instant' as any });
@@ -252,7 +254,9 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
   }, [showCSEAbout, showDevAbout, isEditing]);
 
   useEffect(() => {
-    if (user && isEditing) {
+    const justOpened = isEditing && !wasEditingRef.current;
+    wasEditingRef.current = isEditing;
+    if (user && justOpened) {
       setEditData({
         fullName: user?.fullName || '',
         studentId: user?.studentId || '',
@@ -290,18 +294,50 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
     }
   };
 
+  const isStudentIdLocked = Boolean(user?.studentId?.trim());
+
   const handleSaveProfile = async () => {
     if (!user) return;
+    const cleanName = editData.fullName.trim();
+    if (cleanName.length < 2) {
+      showToast('Please enter your full name (at least 2 characters).', 'error');
+      return;
+    }
+    const cleanId = editData.studentId.trim();
+    if (!isStudentIdLocked && !/^[a-zA-Z0-9_-]{3,24}$/.test(cleanId)) {
+      showToast('Enter a valid Student ID (3–24 letters, numbers, - or _).', 'error');
+      return;
+    }
+    if (!editData.batch || !editData.semester || !editData.section) {
+      showToast('Please select your Batch, Semester, and Section.', 'error');
+      return;
+    }
     setIsSaving(true);
     try {
       if (updateProfile) {
-        await updateProfile(editData);
+        const cleanPhone = editData.phone.trim().slice(0, 24);
+        const payload = isStudentIdLocked
+          ? {
+              fullName: cleanName,
+              batch: editData.batch,
+              section: editData.section,
+              semester: editData.semester,
+              phone: cleanPhone,
+              avatarUrl: editData.avatarUrl,
+            }
+          : {
+              ...editData,
+              fullName: cleanName,
+              phone: cleanPhone,
+              studentId: cleanId,
+            };
+        await updateProfile(payload);
         showToast('Academic profile updated!', 'success');
       }
       setIsEditing(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      showToast('Failed to update profile', 'error');
+      showToast(error?.message || 'Failed to update profile', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -899,10 +935,16 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                     <input
                       type="text"
                       required
-                      className="w-full text-xs font-mono font-bold ax-input p-3.5 rounded-xl"
+                      disabled={isStudentIdLocked}
+                      className="w-full text-xs font-mono font-bold ax-input p-3.5 rounded-xl disabled:opacity-65"
                       value={editData.studentId}
                       onChange={(e) => setEditData({ ...editData, studentId: e.target.value })}
                     />
+                    {isStudentIdLocked && (
+                      <p className="text-[10.5px] text-[#64748B] mt-1">
+                        Student ID is permanently linked to your account.
+                      </p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-3 gap-2.5">
@@ -952,7 +994,7 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
                         onChange={(e) => setEditData({ ...editData, section: e.target.value })}
                       >
                         <option value="">Sec</option>
-                        {['A', 'B', 'C', 'D', 'E', 'F'].map((sec) => (
+                        {['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((sec) => (
                           <option key={sec} value={sec}>
                             {sec}
                           </option>

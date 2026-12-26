@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { extractDocumentContent } from '../utils/fileExtractor';
+import { extractDocumentContent, MAX_EXTRACTED_FILE_BYTES } from '../utils/fileExtractor';
 import {
   ChevronLeft, ChevronRight, BookOpen, Calendar, Zap,
   FileText, Upload, FileUp, ClipboardList, PenTool,
@@ -33,6 +33,33 @@ interface SmartStudySuiteProps {
 }
 
 type SuiteFeature = 'notes' | 'planner' | 'viva' | 'quiz' | 'code' | 'slide' | null;
+
+function validateStudyUpload(file: File | null, allowImages = false): File | null {
+  if (!file) return null;
+  const lowerName = file.name.toLowerCase();
+  const isDoc =
+    lowerName.endsWith('.pdf') ||
+    lowerName.endsWith('.pptx') ||
+    lowerName.endsWith('.txt') ||
+    file.type === 'application/pdf' ||
+    file.type.startsWith('text/') ||
+    file.type.includes('presentation');
+  const isImage = allowImages && file.type.startsWith('image/');
+  if (!isDoc && !isImage) {
+    showToast(
+      allowImages
+        ? 'Unsupported file. Choose PDF, PPTX, TXT, or an image.'
+        : 'Unsupported file. Choose a PDF, PPTX, or TXT document.',
+      'error'
+    );
+    return null;
+  }
+  if (file.size > MAX_EXTRACTED_FILE_BYTES) {
+    showToast(`${file.name} exceeds 15 MB limit.`, 'error');
+    return null;
+  }
+  return file;
+}
 
 export function SmartStudySuite({ onBack }: SmartStudySuiteProps) {
   const [activeFeature, setActiveFeature] = useState<SuiteFeature>(null);
@@ -271,15 +298,25 @@ function PDBSmartNotes() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [output, setOutput] = useState<string | null>(null);
   const [isHandwritten, setIsHandwritten] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const handleGenerate = async () => {
-    if (!file) return;
+    if (!file || isGenerating) return;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsGenerating(true);
     try {
       const extracted = await extractDocumentContent(file);
+      if (controller.signal.aborted) return;
       if (!extracted.text || extracted.text.trim().length === 0) {
         showToast(extracted.error || 'Could not extract readable text from this file.', 'error');
-        setIsGenerating(false);
         return;
       }
 
@@ -293,7 +330,8 @@ ${extracted.text}
 
 Please generate ${topic}. Use clear bullet points and bold headings. Ensure the output is highly educational and academically accurate.`;
 
-      const result = await generateContent(prompt);
+      const result = await generateContent(prompt, undefined, undefined, 'general', controller.signal);
+      if (controller.signal.aborted) return;
       setOutput(result || 'Failed to generate notes.');
 
       if (result && user?.id) {
@@ -312,9 +350,11 @@ Please generate ${topic}. Use clear bullet points and bold headings. Ensure the 
         }
       }
     } catch (error: any) {
+      if (error?.name === 'AbortError') return;
       console.error(error);
       showToast(error.message || 'Failed to connect to AI service.', 'error');
     } finally {
+      if (abortControllerRef.current === controller) abortControllerRef.current = null;
       setIsGenerating(false);
     }
   };
@@ -334,7 +374,20 @@ Please generate ${topic}. Use clear bullet points and bold headings. Ensure the 
         <p className="text-xs font-bold text-[#0F172A] dark:text-slate-200 truncate px-2">
           {file ? file.name : 'Upload PDF, PPTX, or TXT Slides'}
         </p>
-        <input type="file" className="hidden" id="pdf-upload" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+        <input
+          type="file"
+          className="hidden"
+          id="pdf-upload"
+          accept=".pdf,.pptx,.txt"
+          onChange={(e) => {
+            const valid = validateStudyUpload(e.target.files?.[0] || null, false);
+            if (!valid) {
+              e.target.value = '';
+              return;
+            }
+            setFile(valid);
+          }}
+        />
         <label
           htmlFor="pdf-upload"
           className="mt-4 inline-block px-6 py-2.5 gradient-btn rounded-[12px] text-[11px] uppercase tracking-wider cursor-pointer"
@@ -438,23 +491,37 @@ function AIStudyPlanner() {
   });
   const [isGenerating, setIsGenerating] = useState(false);
   const [plan, setPlan] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const handleGeneratePlan = async () => {
+    if (isGenerating) return;
     if (!plannerData.subjects.trim()) {
       showToast('Please enter at least one subject to plan.', 'error');
       return;
     }
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsGenerating(true);
     try {
       const { generateContent } = await import('../services/geminiService');
       const context = `Subjects: ${plannerData.subjects.trim()}\nExam on: ${plannerData.examDate || 'Not specified'}\nWeak Topics: ${plannerData.weakTopics.trim() || 'None listed'}\nTime per day: ${plannerData.availableTime} hours.`;
       const prompt = `Create a structured student study routine based on: ${context}. Include daily time blocks, revision checkpoints, and active recall tips. Use bold headings.`;
-      const result = await generateContent(prompt);
+      const result = await generateContent(prompt, undefined, undefined, 'general', controller.signal);
+      if (controller.signal.aborted) return;
       setPlan(result || 'Failed to generate plan.');
     } catch (error: any) {
+      if (error?.name === 'AbortError') return;
       console.error(error);
       showToast(error.message || 'Failed to generate study plan.', 'error');
     } finally {
+      if (abortControllerRef.current === controller) abortControllerRef.current = null;
       setIsGenerating(false);
     }
   };
@@ -608,12 +675,23 @@ function AIVivaPrep() {
   const [evaluations, setEvaluations] = useState<Record<number, string>>({});
   const [evaluatingIdx, setEvaluatingIdx] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const handleProcess = async () => {
+    if (isGenerating) return;
     if (!file && !topicInput.trim()) {
       showToast('Enter a topic or attach a file first', 'error');
       return;
     }
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsGenerating(true);
     try {
       let sourceContent = topicInput.trim();
@@ -629,11 +707,11 @@ function AIVivaPrep() {
             sourceContent = `${sourceContent}\n${extracted.text}`.trim();
           } else if (!sourceContent) {
             showToast(extracted.error || 'Could not extract readable text from attached file.', 'error');
-            setIsGenerating(false);
             return;
           }
         }
       }
+      if (controller.signal.aborted) return;
 
       const { generateContent } = await import('../services/geminiService');
       const prompt = `Based on this Computer Science / academic topic or attached study material:
@@ -643,7 +721,8 @@ ${sourceContent || 'Analyze the attached academic slide/photo.'}
 Generate 5 realistic university Viva (oral exam) questions.
 Return ONLY the 5 questions, one per line, without numbering or extra commentary.`;
 
-      const text = await generateContent(prompt, base64Image);
+      const text = await generateContent(prompt, base64Image, undefined, 'general', controller.signal);
+      if (controller.signal.aborted) return;
       const lines =
         text
           .split('\n')
@@ -653,32 +732,41 @@ Return ONLY the 5 questions, one per line, without numbering or extra commentary
       setQuestions(lines);
       setAnswers({});
       setEvaluations({});
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.name === 'AbortError') return;
       console.error(error);
       showToast('Could not generate viva questions', 'error');
     } finally {
+      if (abortControllerRef.current === controller) abortControllerRef.current = null;
       setIsGenerating(false);
     }
   };
 
   const evaluateAnswer = async (idx: number) => {
+    if (evaluatingIdx !== null) return;
     const userAns = (answers[idx] || '').trim();
     if (!userAns) {
       showToast('Type your answer first to get AI grading', 'error');
       return;
     }
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setEvaluatingIdx(idx);
     try {
       const { generateContent } = await import('../services/geminiService');
       const prompt = `Viva Question: "${questions[idx]}"
 Student's Answer: "${userAns}"
 Act as a university professor. Give a score out of 10 (e.g. "Score: 8/10") and a concise 2-sentence feedback with the ideal key point. Plain text only.`;
-      const res = await generateContent(prompt);
+      const res = await generateContent(prompt, undefined, undefined, 'general', controller.signal);
+      if (controller.signal.aborted) return;
       setEvaluations((prev) => ({ ...prev, [idx]: res.trim() }));
-    } catch (e) {
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       console.error(e);
       showToast('Failed to evaluate answer', 'error');
     } finally {
+      if (abortControllerRef.current === controller) abortControllerRef.current = null;
       setEvaluatingIdx(null);
     }
   };
@@ -711,7 +799,14 @@ Act as a university professor. Give a score out of 10 (e.g. "Score: 8/10") and a
             ref={fileInputRef}
             className="hidden"
             accept=".pdf,.pptx,.txt,image/*"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            onChange={(e) => {
+              const valid = validateStudyUpload(e.target.files?.[0] || null, true);
+              if (!valid) {
+                e.target.value = '';
+                return;
+              }
+              setFile(valid);
+            }}
           />
 
           <button
@@ -793,17 +888,79 @@ interface QuizQuestion {
   explanation: string;
 }
 
+function extractJsonArraySafe(raw: string): unknown[] | null {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  try {
+    const direct = JSON.parse(cleaned);
+    if (Array.isArray(direct)) return direct;
+  } catch {
+    // scan for balanced JSON array substring
+  }
+
+  for (let start = cleaned.indexOf('['); start !== -1; start = cleaned.indexOf('[', start + 1)) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === '\\' && inString) {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        inString = !inString;
+        continue;
+      }
+      if (!inString) {
+        if (ch === '[') depth++;
+        else if (ch === ']') {
+          depth--;
+          if (depth === 0) {
+            try {
+              const candidate = JSON.parse(cleaned.slice(start, i + 1));
+              if (Array.isArray(candidate)) return candidate;
+            } catch {
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
 function AIMCQQuiz() {
   const [topic, setTopic] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const generateQuiz = async () => {
+    if (isLoading) return;
     if (!topic.trim()) {
       showToast('Enter a course or topic for the quiz', 'error');
       return;
     }
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsLoading(true);
     try {
       const { generateContent } = await import('../services/geminiService');
@@ -817,44 +974,44 @@ Return ONLY valid JSON array of 5 objects with exact keys:
     "explanation": "Brief 1-sentence reason"
   }
 ]`;
-      const raw = await generateContent(prompt);
-      const jsonMatch = raw.match(/\[[\s\S]*\]/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-        if (Array.isArray(parsed)) {
-          const validQuestions: QuizQuestion[] = parsed
-            .filter(
-              (q: any) =>
-                q &&
-                typeof q.question === 'string' &&
-                q.question.trim().length > 0 &&
-                Array.isArray(q.options) &&
-                q.options.length >= 2 &&
-                q.options.every((opt: any) => typeof opt === 'string') &&
-                typeof q.correctIndex === 'number' &&
-                q.correctIndex >= 0 &&
-                q.correctIndex < q.options.length
-            )
-            .slice(0, 5)
-            .map((q: any) => ({
-              question: q.question.trim(),
-              options: q.options.slice(0, 4),
-              correctIndex: q.correctIndex,
-              explanation: typeof q.explanation === 'string' ? q.explanation.trim() : '',
-            }));
+      const raw = await generateContent(prompt, undefined, undefined, 'general', controller.signal);
+      if (controller.signal.aborted) return;
+      const parsed = extractJsonArraySafe(raw);
+      if (Array.isArray(parsed)) {
+        const validQuestions: QuizQuestion[] = parsed
+          .filter(
+            (q: any) =>
+              q &&
+              typeof q.question === 'string' &&
+              q.question.trim().length > 0 &&
+              Array.isArray(q.options) &&
+              q.options.length >= 2 &&
+              q.options.every((opt: any) => typeof opt === 'string') &&
+              typeof q.correctIndex === 'number' &&
+              q.correctIndex >= 0 &&
+              q.correctIndex < q.options.length
+          )
+          .slice(0, 5)
+          .map((q: any) => ({
+            question: q.question.trim(),
+            options: q.options.slice(0, 4),
+            correctIndex: q.correctIndex,
+            explanation: typeof q.explanation === 'string' ? q.explanation.trim() : '',
+          }));
 
-          if (validQuestions.length > 0) {
-            setQuestions(validQuestions);
-            setSelectedAnswers({});
-            return;
-          }
+        if (validQuestions.length > 0) {
+          setQuestions(validQuestions);
+          setSelectedAnswers({});
+          return;
         }
       }
       throw new Error('Could not parse valid quiz JSON');
-    } catch (e) {
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
       console.error(e);
       showToast('Could not generate valid quiz questions. Try a clearer topic name.', 'error');
     } finally {
+      if (abortControllerRef.current === controller) abortControllerRef.current = null;
       setIsLoading(false);
     }
   };

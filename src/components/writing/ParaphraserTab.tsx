@@ -110,6 +110,13 @@ export function ParaphraserTab({
   const [redoStack, setRedoStack] = useState<string[]>([]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     setTitleDraft(doc.title);
@@ -255,33 +262,46 @@ export function ParaphraserTab({
   };
 
   const handleRunParaphrase = async () => {
+    if (isRunning) return;
     if (!doc.inputText.trim()) {
       showToast('Paste or type some text first.', 'info');
       return;
     }
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsRunning(true);
     setPreviewMessage(null);
     try {
-      const response = await runParaphraseRequest({
-        text: doc.inputText,
-        language: doc.language,
-        mode,
-        strength,
-        customInstruction: doc.customInstruction,
-        freezeWords,
-        preserveCitations,
-      });
+      const response = await runParaphraseRequest(
+        {
+          text: doc.inputText,
+          language: doc.language,
+          mode,
+          strength,
+          customInstruction: doc.customInstruction,
+          freezeWords,
+          preserveCitations,
+        },
+        controller.signal
+      );
+      if (controller.signal.aborted) return;
       if (response.status === 'ok' && response.outputText) {
         setSegments(response.segments || []);
         commitDocPatch({ outputText: response.outputText, status: 'saved' });
         showToast('Paraphrased text updated!', 'success');
       } else {
         setPreviewMessage(
-          response.message ||
-            'Paraphrasing engine is not connected yet (Preview UI). Your text & settings are saved.'
+          response.message || 'Could not generate paraphrased text. Please try again.'
         );
       }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      const msg = err?.message || 'Failed to paraphrase text. Please try again.';
+      setPreviewMessage(msg);
+      showToast(msg, 'error');
     } finally {
+      if (abortControllerRef.current === controller) abortControllerRef.current = null;
       setIsRunning(false);
     }
   };
@@ -337,7 +357,7 @@ export function ParaphraserTab({
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B] dark:text-slate-400">
           <span>
-            Xyra Paraphraser <span aria-hidden="true">·</span> Preview UI <span aria-hidden="true">·</span> 02 - Paraphraser Sessions
+            Xyra Paraphraser <span aria-hidden="true">·</span> Live AI <span aria-hidden="true">·</span> 02 - Paraphraser Sessions
           </span>
           <select
             value={doc.language}
@@ -459,7 +479,7 @@ export function ParaphraserTab({
                 if (onContextualAction) {
                   onContextualAction(action, text, targetMode);
                 } else {
-                  showToast('Preview UI: this AI action activates when the backend connects.', 'info');
+                  showToast('Select text inside Writing Studio to run Xyra AI actions.', 'info');
                 }
               }}
             />
@@ -635,10 +655,10 @@ export function ParaphraserTab({
               <div className="h-full min-h-[124px] flex flex-col items-center justify-center text-center gap-1.5 px-3">
                 <Sparkles size={20} className="text-[#1A64F0] dark:text-[#60A5FA]" />
                 <p className="text-[12.5px] font-bold text-[#0B1228] dark:text-white">
-                  Preview UI — Waiting for AI Engine
+                  Ready to Rewrite with Xyra
                 </p>
                 <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed max-w-[280px]">
-                  No fabricated output is generated. Your text, mode, synonym strength, freeze words, and citations are saved to Drive & ready for backend connection.
+                  Select a rewrite mode, add any freeze words, and tap Paraphrase with Xyra below.
                 </p>
               </div>
             )}
@@ -719,7 +739,7 @@ export function ParaphraserTab({
                       Paraphrased #{i + 1}
                     </span>
                     <p className="text-[#0B1228] dark:text-slate-100 leading-relaxed">
-                      {outputSentences[i] || 'Pending AI engine'}
+                      {outputSentences[i] || 'Run Paraphrase to compare'}
                     </p>
                   </div>
                 </div>

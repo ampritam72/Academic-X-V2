@@ -241,8 +241,8 @@ export const WRITING_TOOLS_CATALOG: ReadonlyArray<{
     displayName: 'Xyra Paraphraser',
     shortLabel: 'Paraphraser',
     subtitle: 'Rewrite and refine your academic writing',
-    launchStatus: 'preview_ui',
-    badgeLabel: 'Preview UI',
+    launchStatus: 'available',
+    badgeLabel: 'Live AI',
     folderKey: '02 - Paraphraser Sessions',
   },
   {
@@ -251,8 +251,8 @@ export const WRITING_TOOLS_CATALOG: ReadonlyArray<{
     displayName: 'Xyra Grammar Assistant',
     shortLabel: 'Grammar',
     subtitle: 'Improve grammar, clarity and accuracy',
-    launchStatus: 'preview_ui',
-    badgeLabel: 'Preview UI',
+    launchStatus: 'available',
+    badgeLabel: 'Live AI',
     folderKey: '03 - Grammar Reports',
   },
   {

@@ -23,7 +23,15 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { setupSectionConfigs } from '../lib/chatService';
-import { assignUserRolesAtomically, recordAuditLog } from '../lib/roleService';
+import {
+  assignUserRolesAtomically,
+  fetchRoleGrantsMap,
+  fetchTotalUsersCount,
+  fetchUsersDirectoryPage,
+  isProtectedLifetimeAdminEmail,
+  recordAuditLog,
+  searchUsersForAdmin,
+} from '../lib/roleService';
 import {
   getCommonDataSourceState,
   publishCommonDataToFirestore,
@@ -36,7 +44,16 @@ import {
 import { UserRole } from '../types';
 import { useState, useEffect, useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import {
+  collection,
+  getCountFromServer,
+  getDocs,
+  limit,
+  query,
+  where,
+  type DocumentData,
+  type QueryDocumentSnapshot,
+} from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { ManageRoles } from './ManageRoles';
 import { SystemDashboard, SystemPanel } from './SystemDashboard';
@@ -55,6 +72,14 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
   const { user } = useAuth();
   const prefersReduced = useReducedMotion();
   const [users, setUsers] = useState<any[]>([]);
+  const [totalStudentsCount, setTotalStudentsCount] = useState<number>(0);
+  const [roleHolders, setRoleHolders] = useState<
+    Array<{ id: string; fullName: string; studentId: string; roles: UserRole[] }>
+  >([]);
+  const [usersCursor, setUsersCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMoreUsers, setHasMoreUsers] = useState(false);
+  const [loadingMoreUsers, setLoadingMoreUsers] = useState(false);
+  const [searchingCloudUser, setSearchingCloudUser] = useState(false);
   const [pendingPapersCount, setPendingPapersCount] = useState<number>(0);
   const [slidesCount, setSlidesCount] = useState<number>(0);
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
@@ -84,18 +109,113 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
 
   const loadAdminOverview = async () => {
     try {
-      const [usersSnap, pendingSnap, slidesSnap] = await Promise.all([
-        getDocs(query(collection(db, 'users'), limit(200))),
-        getDocs(query(collection(db, 'question_papers'), where('status', '==', 'pending'), limit(60))),
-        getDocs(query(collection(db, 'slides'), limit(100))),
-      ]);
-      setUsers(usersSnap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() })));
-      setPendingPapersCount(pendingSnap.size);
-      setSlidesCount(slidesSnap.size);
+      const [usersPage, grantsRes, aggUsersCount, pendingCountRes, slidesCountRes] =
+        await Promise.all([
+          fetchUsersDirectoryPage({ pageSize: 50 }),
+          fetchRoleGrantsMap(),
+          fetchTotalUsersCount(),
+          getCountFromServer(
+            query(collection(db, 'question_papers'), where('status', '==', 'pending'))
+          ).catch(() => null),
+          getCountFromServer(collection(db, 'slides')).catch(() => null),
+        ]);
+
+      setUsers(usersPage.users);
+      setUsersCursor(usersPage.lastDoc);
+      setHasMoreUsers(usersPage.hasMore);
+      setTotalStudentsCount(aggUsersCount ?? usersPage.users.length);
+
+      // Build authoritative elevated role holders list from roleGrants + first page fallback
+      const holdersById = new Map<
+        string,
+        { id: string; fullName: string; studentId: string; roles: UserRole[] }
+      >();
+      for (const g of grantsRes.grantDetails) {
+        if (g.roles.some((r) => ['Admin', 'CR', 'Club Leader'].includes(r))) {
+          holdersById.set(g.uid, {
+            id: g.uid,
+            fullName: g.fullName || 'Student',
+            studentId: g.studentId || '',
+            roles: g.roles,
+          });
+        }
+      }
+      for (const u of usersPage.users) {
+        if (
+          !holdersById.has(u.id) &&
+          Array.isArray(u.roles) &&
+          u.roles.some((r: string) => ['Admin', 'CR', 'Club Leader'].includes(r))
+        ) {
+          holdersById.set(u.id, {
+            id: u.id,
+            fullName: u.fullName || 'Student',
+            studentId: String(u.studentId || ''),
+            roles: u.roles,
+          });
+        }
+      }
+      setRoleHolders(Array.from(holdersById.values()));
+
+      if (pendingCountRes) {
+        setPendingPapersCount(pendingCountRes.data().count);
+      } else {
+        const snap = await getDocs(
+          query(collection(db, 'question_papers'), where('status', '==', 'pending'), limit(60))
+        );
+        setPendingPapersCount(snap.size);
+      }
+
+      if (slidesCountRes) {
+        setSlidesCount(slidesCountRes.data().count);
+      } else {
+        const snap = await getDocs(query(collection(db, 'slides'), limit(100)));
+        setSlidesCount(snap.size);
+      }
     } catch {
       // Ignore transient errors
     } finally {
       setIsLoadingUsers(false);
+    }
+  };
+
+  const handleLoadMorePickerUsers = async () => {
+    if (!hasMoreUsers || !usersCursor || loadingMoreUsers) return;
+    setLoadingMoreUsers(true);
+    try {
+      const next = await fetchUsersDirectoryPage({ cursor: usersCursor, pageSize: 50 });
+      setUsers((prev) => {
+        const byId = new Map(prev.map((u) => [u.id, u]));
+        next.users.forEach((u) => byId.set(u.id, u));
+        return Array.from(byId.values());
+      });
+      setUsersCursor(next.lastDoc);
+      setHasMoreUsers(next.hasMore);
+    } catch {
+      showToast('Could not load more students.', 'error');
+    } finally {
+      setLoadingMoreUsers(false);
+    }
+  };
+
+  const handleCloudPickerSearch = async () => {
+    const q = studentPickerSearch.trim();
+    if (!q || searchingCloudUser) return;
+    setSearchingCloudUser(true);
+    try {
+      const found = await searchUsersForAdmin(q);
+      if (found.length === 0) {
+        showToast('No exact Student ID or Email match found.', 'info');
+      } else {
+        setUsers((prev) => {
+          const byId = new Map(prev.map((u) => [u.id, u]));
+          found.forEach((u) => byId.set(u.id, u));
+          return Array.from(byId.values());
+        });
+      }
+    } catch {
+      showToast('Cloud lookup failed.', 'error');
+    } finally {
+      setSearchingCloudUser(false);
     }
   };
 
@@ -115,7 +235,7 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
       if (!q) return true;
       return `${u.fullName || ''} ${u.studentId || ''} ${u.email || ''}`.toLowerCase().includes(q);
     });
-    return list.slice(0, 8);
+    return list.slice(0, 12);
   }, [users, studentPickerSearch]);
 
   if (showManageRoles) {
@@ -157,9 +277,21 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
       return;
     }
 
-    const adminCount = users.filter((u) => Array.isArray(u.roles) && u.roles.includes('Admin')).length;
+    const existingSpecialRoles = (Array.isArray(targetUser.roles) ? targetUser.roles : []).filter(
+      (r: UserRole): r is UserRole => r === 'Admin' || r === 'CR' || r === 'Club Leader'
+    );
+    const nextRoles: UserRole[] =
+      selectedRole === 'Student'
+        ? ['Student']
+        : Array.from(new Set<UserRole>([...existingSpecialRoles, selectedRole]));
+
+    const adminCount = roleHolders.filter((u) => u.roles.includes('Admin')).length;
     const targetCurrentlyAdmin = Array.isArray(targetUser.roles) && targetUser.roles.includes('Admin');
-    if (targetCurrentlyAdmin && selectedRole !== 'Admin') {
+    if (targetCurrentlyAdmin && !nextRoles.includes('Admin')) {
+      if (isProtectedLifetimeAdminEmail(targetUser.email)) {
+        showToast('Lifetime root Admin access is protected and cannot be revoked.', 'error');
+        return;
+      }
       if (targetUser.id === user.id) {
         showToast('Cannot demote your own active Admin account.', 'error');
         return;
@@ -174,22 +306,26 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
     try {
       await assignUserRolesAtomically({
         targetUid: targetUser.id,
+        targetEmail: targetUser.email,
         studentId: String(targetUser.studentId || '').trim(),
         fullName: targetUser.fullName || 'Student',
-        roles: [selectedRole],
+        roles: nextRoles,
         actorUid: user.id,
         actorName: user.fullName,
       });
 
-      showToast(`Role "${selectedRole}" assigned to ${targetUser.fullName}`, 'success');
+      showToast(
+        `Roles updated for ${targetUser.fullName}: ${nextRoles.join(', ')}`,
+        'success'
+      );
       setIsAddingUser(false);
       setSelectedUserId('');
       setStudentPickerSearch('');
       setSelectedRole('CR');
       await loadAdminOverview();
-    } catch (err) {
+    } catch (err: any) {
       console.error('QuickAssignRole error', err);
-      showToast('Failed to assign role.', 'error');
+      showToast(err?.message || 'Failed to assign role.', 'error');
     } finally {
       setAssigning(false);
     }
@@ -290,7 +426,7 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
     }
   };
 
-  if (!user || !user.roles.includes('Admin')) {
+  if (!user || !Array.isArray(user.roles) || !user.roles.includes('Admin')) {
     return (
       <div className="min-h-[100dvh] bg-transparent flex items-center justify-center p-6 safe-top safe-bottom text-center">
         <div className="clay-glass rounded-[24px] p-8 max-w-xs w-full">
@@ -313,10 +449,8 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
     );
   }
 
-  const totalStudents = users.length;
-  const elevatedRoleCount = users.filter((u) =>
-    u.roles?.some((r: string) => ['Admin', 'CR', 'Club Leader'].includes(r))
-  ).length;
+  const totalStudents = totalStudentsCount;
+  const elevatedRoleCount = roleHolders.length;
 
   return (
     <div className="min-h-[100dvh] bg-transparent flex flex-col transition-colors safe-bottom-scroll">
@@ -476,29 +610,27 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
               </div>
 
               <div className="clay-glass rounded-[20px] p-2 overflow-hidden">
-                {users
-                  .filter((u) => u.roles?.some((r: string) => ['Admin', 'CR', 'Club Leader'].includes(r)))
-                  .map((u) => (
-                    <div
-                      key={u.id}
-                      className="flex items-center justify-between p-3.5 hover:bg-[#F5F8FF] dark:hover:bg-slate-800/50 rounded-[14px] transition-colors border-b last:border-0 border-[#E2E8F0]/70 dark:border-[#1E2E52]"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#243B6E] rounded-full flex items-center justify-center font-extrabold text-[#1A64F0] dark:text-[#60A5FA] text-xs shrink-0">
-                          {u.fullName?.[0] || 'U'}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-extrabold text-[#0F172A] dark:text-slate-100 truncate">
-                            {u.fullName}
-                          </p>
-                          <p className="text-[11px] text-[#64748B] dark:text-slate-400 font-semibold mt-0.5 truncate">
-                            ID: {u.studentId || 'N/A'} •{' '}
-                            <span className="text-[#1A64F0] dark:text-[#60A5FA]">{(u.roles || ['Student']).join(', ')}</span>
-                          </p>
-                        </div>
+                {roleHolders.map((u) => (
+                  <div
+                    key={u.id}
+                    className="flex items-center justify-between p-3.5 hover:bg-[#F5F8FF] dark:hover:bg-slate-800/50 rounded-[14px] transition-colors border-b last:border-0 border-[#E2E8F0]/70 dark:border-[#1E2E52]"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#243B6E] rounded-full flex items-center justify-center font-extrabold text-[#1A64F0] dark:text-[#60A5FA] text-xs shrink-0">
+                        {u.fullName?.[0] || 'U'}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-extrabold text-[#0F172A] dark:text-slate-100 truncate">
+                          {u.fullName}
+                        </p>
+                        <p className="text-[11px] text-[#64748B] dark:text-slate-400 font-semibold mt-0.5 truncate">
+                          ID: {u.studentId || 'N/A'} •{' '}
+                          <span className="text-[#1A64F0] dark:text-[#60A5FA]">{(u.roles || ['Student']).join(', ')}</span>
+                        </p>
                       </div>
                     </div>
-                  ))}
+                  </div>
+                ))}
               </div>
             </section>
           </>
@@ -584,47 +716,83 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
 
             <div className="p-5 overflow-y-auto no-scrollbar space-y-3.5">
 
-            <div className="relative">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
-              <input
-                className="w-full pl-9 pr-3.5 py-3 rounded-[12px] bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 text-xs font-bold text-[#0F172A] dark:text-white outline-none focus:border-[#1A64F0]"
-                placeholder="Search registered student by name or ID..."
-                value={studentPickerSearch}
-                onChange={(e) => setStudentPickerSearch(e.target.value)}
-              />
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
+                <input
+                  className="w-full pl-9 pr-3.5 py-3 rounded-[12px] bg-[#EDF3FC] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 text-xs font-bold text-[#0F172A] dark:text-white outline-none focus:border-[#1A64F0]"
+                  placeholder="Search registered student by name, ID or email..."
+                  value={studentPickerSearch}
+                  onChange={(e) => setStudentPickerSearch(e.target.value)}
+                />
+              </div>
+              {studentPickerSearch.trim().length >= 3 && (
+                <button
+                  type="button"
+                  onClick={handleCloudPickerSearch}
+                  disabled={searchingCloudUser}
+                  className="px-3 rounded-[12px] bg-[#EBF3FF] dark:bg-slate-800 border border-[#C8DCFB] dark:border-slate-700 text-[11px] font-extrabold text-[#1A64F0] dark:text-[#60A5FA] shrink-0 cursor-pointer disabled:opacity-50"
+                >
+                  {searchingCloudUser ? '...' : 'Find'}
+                </button>
+              )}
             </div>
 
             <div className="max-h-44 overflow-y-auto rounded-[14px] border border-[#DCE8FA] dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 divide-y divide-[#E2E8F0]/70 dark:divide-slate-800">
               {pickerMatches.length === 0 ? (
-                <p className="text-[11px] font-bold text-[#64748B] text-center py-5">
-                  No registered student matched. Ask them to sign up first.
-                </p>
-              ) : (
-                pickerMatches.map((u) => {
-                  const isPicked = selectedUserId === u.id;
-                  return (
+                <div className="text-center py-5 space-y-2">
+                  <p className="text-[11px] font-bold text-[#64748B]">
+                    No match in loaded slice.
+                  </p>
+                  {studentPickerSearch.trim().length >= 3 && hasMoreUsers && (
                     <button
-                      key={u.id}
                       type="button"
-                      onClick={() => setSelectedUserId(u.id)}
-                      className={`w-full text-left px-3 py-2.5 transition-colors flex items-center justify-between gap-2 ${
-                        isPicked
-                          ? 'bg-[#EBF3FF] dark:bg-blue-500/20'
-                          : 'hover:bg-[#F5F8FF] dark:hover:bg-slate-800/50'
-                      }`}
+                      onClick={handleCloudPickerSearch}
+                      disabled={searchingCloudUser}
+                      className="px-3 py-1.5 rounded-lg bg-[#1A64F0] text-white text-[10.5px] font-bold cursor-pointer disabled:opacity-50"
                     >
-                      <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-[#0F172A] dark:text-white truncate">
-                          {u.fullName || 'Student'}
-                        </p>
-                        <p className="text-[10.5px] font-mono text-[#64748B] truncate">
-                          ID: {u.studentId || 'Unassigned'} · {(u.roles || ['Student']).join(', ')}
-                        </p>
-                      </div>
-                      {isPicked && <CheckCircle size={15} className="text-[#1A64F0] shrink-0" />}
+                      {searchingCloudUser ? 'Searching...' : 'Search by Student ID / Email'}
                     </button>
-                  );
-                })
+                  )}
+                </div>
+              ) : (
+                <>
+                  {pickerMatches.map((u) => {
+                    const isPicked = selectedUserId === u.id;
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => setSelectedUserId(u.id)}
+                        className={`w-full text-left px-3 py-2.5 transition-colors flex items-center justify-between gap-2 ${
+                          isPicked
+                            ? 'bg-[#EBF3FF] dark:bg-blue-500/20'
+                            : 'hover:bg-[#F5F8FF] dark:hover:bg-slate-800/50'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-[#0F172A] dark:text-white truncate">
+                            {u.fullName || 'Student'}
+                          </p>
+                          <p className="text-[10.5px] font-mono text-[#64748B] truncate">
+                            ID: {u.studentId || 'Unassigned'} · {(u.roles || ['Student']).join(', ')}
+                          </p>
+                        </div>
+                        {isPicked && <CheckCircle size={15} className="text-[#1A64F0] shrink-0" />}
+                      </button>
+                    );
+                  })}
+                  {hasMoreUsers && (
+                    <button
+                      type="button"
+                      onClick={handleLoadMorePickerUsers}
+                      disabled={loadingMoreUsers}
+                      className="w-full py-2 text-[11px] font-bold text-[#1A64F0] dark:text-[#60A5FA] hover:bg-[#F5F8FF] dark:hover:bg-slate-800/50 cursor-pointer disabled:opacity-50"
+                    >
+                      {loadingMoreUsers ? 'Loading...' : 'Load more students...'}
+                    </button>
+                  )}
+                </>
               )}
             </div>
 
@@ -637,11 +805,16 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value as UserRole)}
               >
-                <option value="Student">Student</option>
-                <option value="CR">CR</option>
-                <option value="Club Leader">Club Leader</option>
-                <option value="Admin">Admin</option>
+                <option value="Student">Student (Reset all special roles)</option>
+                <option value="CR">CR (Add Class Representative)</option>
+                <option value="Club Leader">Club Leader (Add Club Leader)</option>
+                <option value="Admin">Admin (Add System Admin)</option>
               </select>
+              <p className="text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 mt-1.5 px-1">
+                {selectedRole === 'Student'
+                  ? 'Resets the selected user back to base Student role only.'
+                  : `Adds ${selectedRole} while preserving existing special roles. Use "Manage Roles" to remove individual roles.`}
+              </p>
             </div>
 
             <div className="flex gap-2.5">

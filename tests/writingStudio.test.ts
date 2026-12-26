@@ -37,8 +37,8 @@ describe('Writing Studio Utilities & Schema', () => {
       '04 - Exports',
       '05 - Uploaded Sources',
     ]);
-    expect(WRITING_TOOLS_CATALOG.find((t) => t.id === 'paraphraser')?.badgeLabel).toBe('Preview UI');
-    expect(WRITING_TOOLS_CATALOG.find((t) => t.id === 'grammar')?.badgeLabel).toBe('Preview UI');
+    expect(WRITING_TOOLS_CATALOG.find((t) => t.id === 'paraphraser')?.badgeLabel).toBe('Live AI');
+    expect(WRITING_TOOLS_CATALOG.find((t) => t.id === 'grammar')?.badgeLabel).toBe('Live AI');
     expect(WRITING_TOOLS_CATALOG.find((t) => t.id === 'ai-detector')?.badgeLabel).toBe('Coming Soon');
     expect(WRITING_TOOLS_CATALOG.find((t) => t.id === 'plagiarism')?.badgeLabel).toBe('Coming Soon');
   });

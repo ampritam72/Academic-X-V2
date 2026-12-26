@@ -12,7 +12,7 @@ import { showToast } from './Toast';
 
 const BATCH_OPTIONS = ['31', '32', '33', '34', '35', '36', '37', '38', '39'];
 const SEMESTER_OPTIONS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
-const SECTION_OPTIONS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const SECTION_OPTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
 export function CompleteProfileGate() {
   const { user, updateProfile, logout } = useAuth();

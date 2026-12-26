@@ -640,7 +640,7 @@
       "properties": {
         "uid": { "type": "string", "maxLength": 128 },
         "studentId": { "type": "string", "maxLength": 24 },
-        "v": { "type": "integer", "minimum": 1, "maximum": 1 },
+        "v": { "type": "integer", "minimum": 1, "maximum": 2 },
         "salt": { "type": "string", "maxLength": 64 },
         "iv": { "type": "string", "maxLength": 64 },
         "ciphertext": { "type": "string", "maxLength": 1024 },

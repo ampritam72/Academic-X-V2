@@ -135,6 +135,13 @@ export function GrammarAssistantTab({
   const lastLoadedDocIdRef = useRef<string>(doc.id);
   const docRef = useRef(doc);
   docRef.current = doc;
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const goals: WritingGoals = doc.goals || { ...DEFAULT_WRITING_GOALS, language: doc.language };
   const suggestions: GrammarSuggestion[] = doc.suggestions || [];
@@ -359,33 +366,49 @@ export function GrammarAssistantTab({
   };
 
   const handleRunGrammarCheck = async () => {
+    if (isChecking) return;
     const plain = (editor?.getText({ blockSeparator: '\n' }) ?? doc.inputText).trim();
     if (!plain) {
       showToast('Write or upload a document first.', 'info');
       return;
     }
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsChecking(true);
     setPreviewMessage(null);
     try {
-      const res = await runGrammarCheckRequest({
-        text: plain,
-        html: editor?.getHTML() || doc.richHtml,
-        goals,
-      });
+      const res = await runGrammarCheckRequest(
+        {
+          text: plain,
+          html: editor?.getHTML() || doc.richHtml,
+          goals,
+        },
+        controller.signal
+      );
+      if (controller.signal.aborted) return;
       if (res.status === 'ok') {
         commitMetaPatch({
           suggestions: res.suggestions,
           score: res.score,
           status: 'saved',
         });
-        showToast('Grammar analysis complete!', 'success');
-      } else {
-        setPreviewMessage(
-          res.message ||
-            'Grammar analysis engine is not connected yet (Preview UI). Your draft & Writing Goals are saved.'
+        showToast(
+          res.suggestions.length > 0
+            ? `Found ${res.suggestions.length} suggestion${res.suggestions.length > 1 ? 's' : ''}!`
+            : 'Great writing — no issues found!',
+          'success'
         );
+      } else {
+        setPreviewMessage(res.message || 'Could not complete grammar analysis.');
       }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      const msg = err?.message || 'Failed to analyze grammar. Please try again.';
+      setPreviewMessage(msg);
+      showToast(msg, 'error');
     } finally {
+      if (abortControllerRef.current === controller) abortControllerRef.current = null;
       setIsChecking(false);
     }
   };
@@ -519,7 +542,7 @@ export function GrammarAssistantTab({
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B] dark:text-slate-400">
           <span className="tabular-nums">
             {liveStats.words} words <span aria-hidden="true">·</span> {liveStats.chars} chars{' '}
-            <span aria-hidden="true">·</span> Preview UI
+            <span aria-hidden="true">·</span> Live AI
           </span>
           <div className="flex items-center gap-1.5">
             <button
@@ -853,7 +876,7 @@ export function GrammarAssistantTab({
                 if (onContextualAction) {
                   onContextualAction(action, text, targetMode);
                 } else {
-                  showToast('Preview UI: select Paraphraser to rewrite this excerpt.', 'info');
+                  showToast('Select Paraphraser to rewrite this excerpt.', 'info');
                 }
               }}
             />
@@ -984,7 +1007,7 @@ export function GrammarAssistantTab({
                   No suggestions yet
                 </p>
                 <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
-                  TipTap inline colored underlines are ready. Once the grammar engine connects, clickable fix cards will appear here.
+                  Tap Check with Xyra above to scan for grammar, clarity, tone, and academic style improvements.
                 </p>
               </div>
             ) : (

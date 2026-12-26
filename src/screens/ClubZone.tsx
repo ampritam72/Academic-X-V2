@@ -164,10 +164,8 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
   }, [cloudLoaded, isAdmin, user?.id, user?.fullName, firestoreClubIds]);
 
   useEffect(() => {
-    if (user?.myClubs) {
-      setMyClubIds(user.myClubs);
-    }
-  }, [user?.myClubs]);
+    setMyClubIds(Array.isArray(user?.myClubs) ? user.myClubs : []);
+  }, [user?.id, user?.myClubs]);
 
   // Load recent announcements & cached Facebook posts from joined Firestore clubs for "Latest From Your Clubs"
   useEffect(() => {

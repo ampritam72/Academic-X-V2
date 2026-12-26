@@ -27,8 +27,11 @@ import {
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { showToast } from '../components/Toast';
+import { isValidStudentIdFormat } from '../utils/academicUtils';
+import { formatAuthErrorMessage } from '../utils/authErrors';
 
 const REMEMBERED_EMAIL_KEY = 'academicx_remembered_email';
+const REMEMBER_FLAG_KEY = 'academicx_remember_me';
 
 export function AuthScreen() {
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
@@ -37,7 +40,9 @@ export function AuthScreen() {
   const { theme, toggleTheme } = useTheme();
   const [rememberMe, setRememberMe] = useState<boolean>(() => {
     try {
-      return Boolean(localStorage.getItem(REMEMBERED_EMAIL_KEY));
+      const explicit = localStorage.getItem(REMEMBER_FLAG_KEY);
+      if (explicit === '0') return false;
+      return true;
     } catch {
       return true;
     }
@@ -61,20 +66,33 @@ export function AuthScreen() {
   const { loginWithGoogle, loginWithEmail, registerWithEmail } = useAuth();
 
   const [localLoading, setLocalLoading] = useState(false);
+  const [resetSending, setResetSending] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
 
   const handleForgotPassword = async () => {
-    const email = formData.identifier.trim();
-    if (!email || !email.includes('@')) {
-      showToast('Please enter your registered Email Address in the box above first.', 'info');
+    if (resetSending) return;
+    const rawIdentifier = formData.identifier.trim();
+    if (!rawIdentifier || !rawIdentifier.includes('@')) {
+      showToast(
+        rawIdentifier && isValidStudentIdFormat(rawIdentifier)
+          ? 'Enter your registered Email Address above to get a reset link. After resetting, sign in once with Email + new Password.'
+          : 'Please enter your registered Email Address in the box above first.',
+        'info'
+      );
       return;
     }
+    setResetSending(true);
     try {
-      await sendPasswordResetEmail(auth, email);
-      showToast(`Password reset link sent to ${email}! Check your inbox.`, 'success');
+      await sendPasswordResetEmail(auth, rawIdentifier);
+      showToast(
+        `Reset link sent to ${rawIdentifier}! After changing your password, sign in once with Email + new Password.`,
+        'success'
+      );
     } catch (err: any) {
-      showToast(err.message || 'Could not send reset email.', 'error');
+      showToast(formatAuthErrorMessage(err, 'reset'), 'error');
+    } finally {
+      setResetSending(false);
     }
   };
 
@@ -99,11 +117,14 @@ export function AuthScreen() {
       }
 
       if (mode === 'signin') {
+        if (!identifierChecked.includes('@') && !isValidStudentIdFormat(identifierChecked)) {
+          throw new Error('Please enter a valid Email address or Student ID (3–24 letters, numbers, - or _).');
+        }
         await loginWithEmail(identifierChecked, formData.password);
       } else {
         const studentIdChecked = formData.studentId.trim();
-        if (!studentIdChecked || studentIdChecked.length < 5) {
-          throw new Error('Valid Student ID is required.');
+        if (!isValidStudentIdFormat(studentIdChecked)) {
+          throw new Error('Student ID must be 3–24 characters (letters, numbers, hyphen, or underscore).');
         }
 
         if (!identifierChecked.includes('@')) {
@@ -122,6 +143,7 @@ export function AuthScreen() {
       }
 
       try {
+        localStorage.setItem(REMEMBER_FLAG_KEY, rememberMe ? '1' : '0');
         if (rememberMe) {
           localStorage.setItem(REMEMBERED_EMAIL_KEY, identifierChecked);
         } else {
@@ -130,14 +152,8 @@ export function AuthScreen() {
       } catch {}
     } catch (err: any) {
       console.error('Firebase auth error details:', err);
-      setAuthErrorCode(err.code || null);
-      if (err.code === 'auth/invalid-credential') {
-        setAuthError(
-          'Invalid credentials. Please make sure your Email Address and Password are correct.'
-        );
-      } else {
-        setAuthError(err.message || 'An error occurred during authentication.');
-      }
+      setAuthErrorCode(err?.code || null);
+      setAuthError(formatAuthErrorMessage(err, mode));
     } finally {
       setLocalLoading(false);
     }
@@ -377,7 +393,7 @@ export function AuthScreen() {
                       required
                     >
                       <option value="" disabled>
-                        Select Section (A – F)
+                        Select Section (A – G)
                       </option>
                       <option value="A">Section A</option>
                       <option value="B">Section B</option>
@@ -385,6 +401,7 @@ export function AuthScreen() {
                       <option value="D">Section D</option>
                       <option value="E">Section E</option>
                       <option value="F">Section F</option>
+                      <option value="G">Section G</option>
                     </select>
                     <ChevronDown
                       size={15}
@@ -449,11 +466,12 @@ export function AuthScreen() {
                 onChange={(e) => {
                   const checked = e.target.checked;
                   setRememberMe(checked);
-                  if (!checked) {
-                    try {
+                  try {
+                    localStorage.setItem(REMEMBER_FLAG_KEY, checked ? '1' : '0');
+                    if (!checked) {
                       localStorage.removeItem(REMEMBERED_EMAIL_KEY);
-                    } catch {}
-                  }
+                    }
+                  } catch {}
                 }}
                 className="w-4 h-4 rounded border-[#CBD5E1] text-[#1A64F0] focus:ring-[#1A64F0]"
               />
@@ -461,10 +479,11 @@ export function AuthScreen() {
             </label>
             <button
               type="button"
+              disabled={resetSending}
               onClick={handleForgotPassword}
-              className="text-[#1A64F0] dark:text-[#60A5FA] font-semibold hover:underline"
+              className="text-[#1A64F0] dark:text-[#60A5FA] font-semibold hover:underline disabled:opacity-50"
             >
-              Forgot Password?
+              {resetSending ? 'Sending...' : 'Forgot Password?'}
             </button>
           </div>
 
@@ -504,11 +523,20 @@ export function AuthScreen() {
               setAuthError(null);
               setAuthErrorCode(null);
               setLocalLoading(true);
+              try {
+                await setPersistence(
+                  auth,
+                  rememberMe ? browserLocalPersistence : browserSessionPersistence
+                );
+                localStorage.setItem(REMEMBER_FLAG_KEY, rememberMe ? '1' : '0');
+              } catch {
+                // Ignore persistence errors in restricted browser storage contexts
+              }
               await loginWithGoogle();
             } catch (err: any) {
               console.error('Firebase auth error details:', err);
-              setAuthErrorCode(err.code || null);
-              setAuthError(err.message || 'Google Login failed.');
+              setAuthErrorCode(err?.code || null);
+              setAuthError(formatAuthErrorMessage(err, 'google'));
             } finally {
               setLocalLoading(false);
             }

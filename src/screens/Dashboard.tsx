@@ -308,7 +308,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user?.id, user?.semester, user?.section]);
 
   if (!user) return null;
 

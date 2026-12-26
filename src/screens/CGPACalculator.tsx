@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'motion/react';
 import {
   ChevronLeft,
@@ -107,8 +107,15 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
   const [remainingCredits, setRemainingCredits] = useState('24');
   const [isSaving, setIsSaving] = useState(false);
 
-  // Sync v2 records locally with timestamp
+  const hasUserMutatedRef = useRef(false);
+
   useEffect(() => {
+    hasUserMutatedRef.current = false;
+  }, [v2StorageKey]);
+
+  // Sync v2 records locally with timestamp ONLY after explicit user mutations
+  useEffect(() => {
+    if (!hasUserMutatedRef.current) return;
     try {
       localStorage.setItem(
         v2StorageKey,
@@ -127,13 +134,35 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
       try {
         const ref = doc(db, 'users', user.id, 'academicRecords', 'cgpa');
         const snap = await getDoc(ref);
-        if (!active || !snap.exists()) return;
+        if (!active || !snap.exists() || hasUserMutatedRef.current) return;
         const remote = snap.data();
         const remoteUpdated = Number(remote?.clientUpdatedAt || 0);
-        const localRaw = localStorage.getItem(v2StorageKey);
-        const localUpdated = localRaw ? Number(JSON.parse(localRaw)?.updatedAt || 0) : 0;
-        if (Array.isArray(remote?.semesters) && remote.semesters.length > 0 && remoteUpdated > localUpdated) {
+        let localUpdated = 0;
+        try {
+          const localRaw = localStorage.getItem(v2StorageKey);
+          localUpdated = localRaw ? Number(JSON.parse(localRaw)?.updatedAt || 0) : 0;
+        } catch {}
+        if (
+          Array.isArray(remote?.semesters) &&
+          remote.semesters.length > 0 &&
+          (remoteUpdated > localUpdated || localUpdated === 0)
+        ) {
           setSemesters(remote.semesters);
+          if (
+            remote?.retakePolicy === 'exclude_if_retaken' ||
+            remote?.retakePolicy === 'include_all'
+          ) {
+            setRetakePolicy(remote.retakePolicy);
+          }
+          try {
+            localStorage.setItem(
+              v2StorageKey,
+              JSON.stringify({
+                semesters: remote.semesters,
+                updatedAt: remoteUpdated || Date.now(),
+              })
+            );
+          } catch {}
         }
       } catch {
         // Cloud rule/offline errors fall back cleanly to localStorage
@@ -164,12 +193,14 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
   }, [targetCgpa, remainingCredits, summary.totalCredits, summary.totalQualityPoints]);
 
   const addSemester = () => {
+    hasUserMutatedRef.current = true;
     const nextNum = semesters.length + 1;
     setSemesters([...semesters, createEmptySemester(nextNum)]);
   };
 
   const removeSemester = (semId: string) => {
     if (semesters.length <= 1) return;
+    hasUserMutatedRef.current = true;
     const filtered = semesters.filter((s) => s.id !== semId);
     const reindexed = filtered.map((s, idx) => ({
       ...s,
@@ -179,6 +210,7 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
   };
 
   const addCourse = (semId: string) => {
+    hasUserMutatedRef.current = true;
     setSemesters((prev) =>
       prev.map((sem) =>
         sem.id === semId ? { ...sem, courses: [...sem.courses, createEmptyCourse()] } : sem
@@ -187,6 +219,7 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
   };
 
   const removeCourse = (semId: string, courseId: string) => {
+    hasUserMutatedRef.current = true;
     setSemesters((prev) =>
       prev.map((sem) => {
         if (sem.id !== semId) return sem;
@@ -201,6 +234,7 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
     courseId: string,
     patch: Partial<CourseGradeEntry>
   ) => {
+    hasUserMutatedRef.current = true;
     setSemesters((prev) =>
       prev.map((sem) => {
         if (sem.id !== semId) return sem;

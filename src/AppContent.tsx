@@ -23,22 +23,26 @@ import { AskAIModal } from './components/AskAIModal';
 import { useTheme } from './context/ThemeContext';
 import { setupNativeBackButton, syncNativeStatusBar } from './utils/nativeApp';
 import { CompleteProfileGate } from './components/CompleteProfileGate';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import type { AiModalLaunchAction } from './types/aiChat';
 
 function lazyWithRetry<T extends ComponentType<any>>(
   factory: () => Promise<{ default: T }>
 ) {
   return lazy(async () => {
-    try {
-      return await factory();
-    } catch (firstErr) {
-      await new Promise((resolve) => setTimeout(resolve, 350));
+    const delays = [350, 900];
+    let lastErr: unknown;
+    for (let attempt = 0; attempt <= delays.length; attempt++) {
       try {
         return await factory();
-      } catch {
-        throw firstErr;
+      } catch (err) {
+        lastErr = err;
+        if (attempt < delays.length) {
+          await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+        }
       }
     }
+    throw lastErr;
   });
 }
 
@@ -159,6 +163,25 @@ export default function AppContent() {
         return;
       }
       if (VALID_SUBPAGES.has(path)) {
+        if (path === '/teacher-profile') {
+          const params = new URLSearchParams(window.location.search);
+          const idFromQuery = params.get('id')?.trim() || '';
+          const idFromState =
+            typeof window.history.state?.teacherId === 'string'
+              ? window.history.state.teacherId.trim()
+              : '';
+          const resolvedTeacherId = idFromQuery || idFromState;
+          if (!resolvedTeacherId) {
+            window.history.replaceState(
+              { tab: 'home', subPage: '/smart-navigation' },
+              '',
+              '/smart-navigation'
+            );
+            setCurrentSubPage('/smart-navigation');
+            return;
+          }
+          setSelectedTeacherId(resolvedTeacherId);
+        }
         setCurrentSubPage(path);
         return;
       }
@@ -241,8 +264,13 @@ export default function AppContent() {
     setSelectedTeacherId(teacherId);
     setTeacherProfileReturnTo(returnTo);
     setCurrentSubPage('/teacher-profile');
-    if (window.location.pathname !== '/teacher-profile') {
-      window.history.pushState({ tab: activeTab, subPage: '/teacher-profile', teacherId, returnTo }, '', '/teacher-profile');
+    const targetUrl = `/teacher-profile?id=${encodeURIComponent(teacherId)}`;
+    if (`${window.location.pathname}${window.location.search}` !== targetUrl) {
+      window.history.pushState(
+        { tab: activeTab, subPage: '/teacher-profile', teacherId, returnTo },
+        '',
+        targetUrl
+      );
     }
   };
 
@@ -438,12 +466,19 @@ export default function AppContent() {
           >
             {activeTab === 'home' && <Dashboard onNavigate={handleNavigate} />}
             {activeTab !== 'home' && (
-              <Suspense fallback={<ScreenLoadingFallback />}>
-                {activeTab === 'tools' && <StudyToolsScreen onNavigate={handleNavigate} />}
-                {activeTab === 'clubs' && <ClubZone onBack={() => selectTab('home')} />}
-                {activeTab === 'chat' && <ChatScreen onBack={() => selectTab('home')} />}
-                {activeTab === 'profile' && <ProfileScreen onNavigate={handleNavigate} />}
-              </Suspense>
+              <ErrorBoundary
+                key={`tab-${activeTab}`}
+                title="This tab could not load"
+                description="A temporary issue interrupted this view. Return Home or try again."
+                onGoHome={() => selectTab('home')}
+              >
+                <Suspense fallback={<ScreenLoadingFallback />}>
+                  {activeTab === 'tools' && <StudyToolsScreen onNavigate={handleNavigate} />}
+                  {activeTab === 'clubs' && <ClubZone onBack={() => selectTab('home')} />}
+                  {activeTab === 'chat' && <ChatScreen onBack={() => selectTab('home')} />}
+                  {activeTab === 'profile' && <ProfileScreen onNavigate={handleNavigate} />}
+                </Suspense>
+              </ErrorBoundary>
             )}
           </motion.div>
         </AnimatePresence>
@@ -466,7 +501,17 @@ export default function AppContent() {
             className="fixed inset-x-0 top-0 bottom-0 max-w-[440px] mx-auto h-[100dvh] z-40 overflow-y-auto no-scrollbar will-change-transform transform-gpu ax-subpage-surface"
           >
             <div className="relative z-10">
-              <Suspense fallback={<ScreenLoadingFallback />}>
+              <ErrorBoundary
+                key={`sub-${currentSubPage}`}
+                title="Screen encountered an error"
+                description="Check your connection and tap Try Again, or go back to the Home dashboard."
+                onGoHome={() => {
+                  setCurrentSubPage(null);
+                  setSelectedTeacherId(null);
+                  selectTab('home');
+                }}
+              >
+                <Suspense fallback={<ScreenLoadingFallback />}>
               {currentSubPage === '/slide-analyzer' && (
                 <SlideAnalyzer onBack={closeSubPage} />
               )}
@@ -524,12 +569,19 @@ export default function AppContent() {
                   onOpenTeacherProfile={(id) => openTeacherProfile(id, '/smart-navigation')}
                 />
               )}
-              {currentSubPage === '/teacher-profile' && selectedTeacherId && (
-                <TeacherProfileScreen
-                  teacherId={selectedTeacherId}
-                  onBack={closeTeacherProfile}
-                />
-              )}
+              {currentSubPage === '/teacher-profile' &&
+                (selectedTeacherId ? (
+                  <TeacherProfileScreen
+                    teacherId={selectedTeacherId}
+                    onBack={closeTeacherProfile}
+                  />
+                ) : (
+                  <CampusDirectory
+                    onBack={closeSubPage}
+                    initialTab={directoryInitialTab}
+                    onOpenTeacherProfile={(id) => openTeacherProfile(id, '/smart-navigation')}
+                  />
+                ))}
               {currentSubPage === '/academic-calendar' && (
                 <AcademicCalendar onBack={closeSubPage} />
               )}
@@ -566,7 +618,8 @@ export default function AppContent() {
               {currentSubPage === '/writing-studio' && (
                 <WritingStudio onBack={closeSubPage} />
               )}
-              </Suspense>
+                </Suspense>
+              </ErrorBoundary>
             </div>
           </motion.div>
         )}

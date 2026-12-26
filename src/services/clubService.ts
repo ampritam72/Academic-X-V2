@@ -735,20 +735,18 @@ export async function toggleClubEventInterestInFirestore(
 
 export async function fetchAssignableStudents(): Promise<AssignableStudentOption[]> {
   try {
-    const snap = await getDocs(query(collection(db, 'publicProfiles'), limit(150)));
-    return snap.docs
-      .map((d) => {
-        const data = d.data() as Record<string, any>;
-        return {
-          uid: data.uid || d.id,
-          fullName: String(data.fullName || 'Student'),
-          studentId: data.studentId ? String(data.studentId) : '',
-          batch: data.batch ? String(data.batch) : '',
-          semester: data.semester ? String(data.semester) : '',
-          avatarUrl: data.avatarUrl ? String(data.avatarUrl) : '',
-          roles: Array.isArray(data.roles) ? data.roles : ['Student'],
-        };
-      })
+    const { getCachedPublicDirectory } = await import('../lib/directoryCache');
+    const directory = await getCachedPublicDirectory();
+    return directory
+      .map((d) => ({
+        uid: d.uid || d.id,
+        fullName: String(d.fullName || 'Student'),
+        studentId: d.studentId ? String(d.studentId) : '',
+        batch: d.batch ? String(d.batch) : '',
+        semester: d.semester ? String(d.semester) : '',
+        avatarUrl: d.avatarUrl ? String(d.avatarUrl) : '',
+        roles: Array.isArray(d.roles) ? d.roles : ['Student'],
+      }))
       .sort((a, b) => a.fullName.localeCompare(b.fullName));
   } catch (error) {
     console.warn('Could not load student directory for leader assignment:', error);

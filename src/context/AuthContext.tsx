@@ -57,7 +57,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const VALID_ROLES: UserRole[] = ['Student', 'CR', 'Club Leader', 'Admin'];
-const BOOTSTRAP_ADMIN_EMAILS = new Set(['abirmahmudpritam001@gmail.com', 'admin@academicx.net']);
+const BOOTSTRAP_ADMIN_EMAILS = new Set(['abirmahmudpritam001@gmail.com', 'admin@academicx.tech']);
 const STUDENT_ID_REGEX = /^[a-zA-Z0-9_-]{3,24}$/;
 const OWNER_EDITABLE_PROFILE_FIELDS = new Set<keyof UserProfile | 'photoUrl'>([
   'fullName',
@@ -110,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const registrationDetailsRef = useRef<Partial<UserProfile> | null>(null);
+  const isRegisteringRef = useRef(false);
 
   useEffect(() => {
     let unsubProfile: (() => void) | null = null;
@@ -147,6 +148,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (auth.currentUser?.uid !== uid) return;
 
         if (!latestProfileData) {
+          if (isRegisteringRef.current) {
+            return;
+          }
           const fallbackProfile = registrationDetailsRef.current || {
             fullName: firebaseUser.displayName || 'Anonymous User',
             email: firebaseUser.email || '',
@@ -183,22 +187,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Check /admins/{uid} authoritative marker or verified bootstrap admin email
         const normalizedAuthEmail = (firebaseUser.email || '').trim().toLowerCase();
-        if (
-          !effectiveRoles.includes('Admin') &&
-          firebaseUser.emailVerified &&
-          BOOTSTRAP_ADMIN_EMAILS.has(normalizedAuthEmail)
-        ) {
+        const isBootstrapAdminAccount =
+          firebaseUser.emailVerified && BOOTSTRAP_ADMIN_EMAILS.has(normalizedAuthEmail);
+        if (isBootstrapAdminAccount && !effectiveRoles.includes('Admin')) {
           effectiveRoles = Array.from(new Set([...effectiveRoles, 'Admin'])) as UserRole[];
         }
-        if (!effectiveRoles.includes('Admin')) {
-          try {
-            const adminSnap = await getDoc(doc(db, 'admins', uid));
-            if (adminSnap.exists()) {
+        try {
+          const adminSnap = await getDoc(doc(db, 'admins', uid));
+          if (adminSnap.exists()) {
+            if (!effectiveRoles.includes('Admin')) {
               effectiveRoles = Array.from(new Set([...effectiveRoles, 'Admin'])) as UserRole[];
             }
-          } catch {
-            // ignore permission/offline errors
+          } else if (isBootstrapAdminAccount) {
+            const cleanSeedId = normalizeStudentId(latestProfileData.studentId || '').slice(0, 24);
+            const cleanSeedName = String(latestProfileData.fullName || firebaseUser.displayName || 'Admin')
+              .trim()
+              .slice(0, 120) || 'Admin';
+            await Promise.all([
+              setDoc(doc(db, 'admins', uid), {
+                uid,
+                studentId: cleanSeedId,
+                grantedBy: 'bootstrap',
+                updatedAt: serverTimestamp(),
+              }),
+              setDoc(doc(db, 'roleGrants', uid), {
+                uid,
+                studentId: cleanSeedId,
+                fullName: cleanSeedName,
+                roles: effectiveRoles,
+                updatedBy: uid,
+                updatedAt: serverTimestamp(),
+              }),
+            ]);
           }
+        } catch {
+          // ignore permission/offline errors
         }
 
         // Discard stale async resolution if a newer snapshot arrived or user logged out
@@ -263,7 +286,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loginWithGoogle = async () => {
-    setIsLoading(true);
     try {
       let firebaseUser: FirebaseUser;
       if (Capacitor.isNativePlatform()) {
@@ -326,13 +348,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Google login error:', error);
       throw error;
-    } finally {
-      setIsLoading(false);
     }
   };
 
   const loginWithEmail = async (identifier: string, pass: string) => {
-    setIsLoading(true);
     try {
       const cleanIdentifier = identifier.trim();
       if (!cleanIdentifier || !pass) {
@@ -347,11 +366,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error('Please enter a valid Email address or Student ID (3–24 characters).');
         }
 
-        const resp = await fetch(getApiUrl('/api/auth/student-login'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ studentId: cleanStudentId, password: pass }),
-        });
+        let resp: Response;
+        try {
+          resp = await fetch(getApiUrl('/api/auth/student-login'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ studentId: cleanStudentId, password: pass }),
+          });
+        } catch {
+          throw new Error(
+            'Unable to verify Student ID right now. Check your connection or sign in with your Email.'
+          );
+        }
 
         let payload: { ok?: boolean; email?: string; error?: string } = {};
         try {
@@ -382,7 +408,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const initialRoles: UserRole[] = isBootstrapAdmin ? ['Admin'] : ['Student'];
           const fullName = (
             firebaseUser.displayName ||
-            (email === 'admin@academicx.net' ? 'Academic X Admin' : email.split('@')[0] || 'Student')
+            email.split('@')[0] ||
+            'Student'
           )
             .trim()
             .slice(0, 120);
@@ -418,7 +445,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           const existingStudentId = normalizeStudentId(String(docSnap.data()?.studentId || ''));
           if (existingStudentId && STUDENT_ID_REGEX.test(existingStudentId)) {
-            void saveEncryptedStudentLogin(
+            try {
+              const studentIdRef = doc(db, 'studentIds', existingStudentId);
+              const reservationSnap = await getDoc(studentIdRef);
+              if (!reservationSnap.exists()) {
+                await setDoc(studentIdRef, {
+                  uid: firebaseUser.uid,
+                  studentId: existingStudentId,
+                  createdAt: serverTimestamp(),
+                });
+              }
+            } catch {
+              // Ignore if reservation check/backfill is unavailable
+            }
+            await saveEncryptedStudentLogin(
               firebaseUser.uid,
               existingStudentId,
               firebaseUser.email || resolvedEmail,
@@ -445,8 +485,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
       console.error('Login error:', error);
       throw error;
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -459,7 +497,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     section: string,
     semester: string
   ) => {
-    setIsLoading(true);
     const cleanEmail = email.trim().toLowerCase();
     const cleanId = normalizeStudentId(studentId);
     const cleanName = name.trim();
@@ -468,24 +505,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const cleanSemester = normalizeSemester(semester);
 
     if (!cleanName || cleanName.length < 2 || cleanName.length > 120) {
-      setIsLoading(false);
       throw new Error('Please enter a valid full name (2-120 characters).');
     }
     if (!STUDENT_ID_REGEX.test(cleanId)) {
-      setIsLoading(false);
       throw new Error('Student ID must be 3-24 characters (letters, numbers, hyphen, or underscore).');
     }
     if (!cleanBatch || !cleanSection || !cleanSemester) {
-      setIsLoading(false);
       throw new Error('Batch, Semester, and Section are required.');
     }
     if (pass.length < 6) {
-      setIsLoading(false);
       throw new Error('Password must be at least 6 characters long.');
     }
 
     let createdFirebaseUser: any = null;
     let studentIdReserved = false;
+    isRegisteringRef.current = true;
 
     try {
       const initialRoles: UserRole[] = ['Student'];
@@ -562,7 +596,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       try {
         await batchWrite.commit();
-        void saveEncryptedStudentLogin(result.user.uid, cleanId, cleanEmail, pass);
+        await saveEncryptedStudentLogin(result.user.uid, cleanId, cleanEmail, pass);
+        isRegisteringRef.current = false;
       } catch (writeErr) {
         if (studentIdReserved) {
           await deleteDoc(studentIdRef).catch(() => {});
@@ -572,6 +607,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw writeErr;
       }
     } catch (error: any) {
+      registrationDetailsRef.current = null;
+      isRegisteringRef.current = false;
       if (createdFirebaseUser && !studentIdReserved && error?.code !== 'auth/email-already-in-use') {
         await createdFirebaseUser.delete().catch(() => {});
       }
@@ -584,7 +621,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Email Register error:', error);
       throw error;
     } finally {
-      setIsLoading(false);
+      isRegisteringRef.current = false;
     }
   };
 
@@ -686,7 +723,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      await batch.commit();
+      try {
+        await batch.commit();
+      } catch (commitErr: any) {
+        if (
+          currentStudentId === '' &&
+          incomingStudentId !== '' &&
+          (commitErr?.code === 'permission-denied' || commitErr?.code === 'already-exists')
+        ) {
+          throw new Error(`Student ID ${incomingStudentId} is already linked to another account.`);
+        }
+        throw commitErr;
+      }
 
       // Mirror profile photo keyed by Student ID so avatars are tracked reliably by Student ID
       const finalStudentId = String(sanitizedUpdate.studentId ?? currentStudentId).trim();

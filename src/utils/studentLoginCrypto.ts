@@ -7,7 +7,7 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { normalizeStudentId } from './academicUtils';
 
-const PBKDF2_ITERATIONS = 100_000;
+const PBKDF2_ITERATIONS = 210_000;
 const STUDENT_ID_PATTERN = /^[a-zA-Z0-9_-]{3,24}$/;
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -19,7 +19,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 export interface EncryptedStudentLoginEnvelope {
-  v: 1;
+  v: 1 | 2;
   salt: string;
   iv: string;
   ciphertext: string;
@@ -27,7 +27,7 @@ export interface EncryptedStudentLoginEnvelope {
 
 /**
  * Encrypts the user's email using AES-256-GCM with a key derived from their password
- * via PBKDF2-SHA256 (100,000 iterations). Zero plaintext email is stored in Firestore.
+ * via PBKDF2-SHA256 (210,000 iterations). Zero plaintext email is stored in Firestore.
  */
 export async function encryptEmailForStudentLogin(
   email: string,
@@ -70,7 +70,7 @@ export async function encryptEmailForStudentLogin(
   );
 
   return {
-    v: 1,
+    v: 2,
     salt: bytesToBase64(salt),
     iv: bytesToBase64(iv),
     ciphertext: bytesToBase64(new Uint8Array(encryptedBuf)),

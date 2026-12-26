@@ -116,10 +116,17 @@ export function ResearchXyraTab({
   const [isPrefilled, setIsPrefilled] = useState(false);
   const consumedPromptRef = useRef<string | null>(null);
   const workspaceRef = useRef(workspace);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     workspaceRef.current = workspace;
   }, [workspace]);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const messages = workspace.xyraHistory || [];
 
@@ -151,6 +158,10 @@ export function ResearchXyraTab({
     setIsPrefilled(false);
     setIsLoading(true);
 
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     try {
       const ctxBlock = shareContext ? `${buildWorkspaceContext(workspace)}\n\n` : '';
       const systemHint =
@@ -164,7 +175,8 @@ export function ResearchXyraTab({
           text: m.text,
         }));
 
-      const reply = await generateContent(finalPrompt, undefined, historyPayload, 'general');
+      const reply = await generateContent(finalPrompt, undefined, historyPayload, 'general', controller.signal);
+      if (controller.signal.aborted) return;
       const assistantMsg: ResearchXyraMessage = {
         id: makeResearchId('xa'),
         role: 'assistant',
@@ -173,6 +185,7 @@ export function ResearchXyraTab({
       };
       persistMessages([...updatedHistory, assistantMsg]);
     } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       showToast(err?.message || 'Xyra could not respond right now', 'error');
       const errMsg: ResearchXyraMessage = {
         id: makeResearchId('xe'),
@@ -182,6 +195,7 @@ export function ResearchXyraTab({
       };
       persistMessages([...updatedHistory, errMsg]);
     } finally {
+      if (abortControllerRef.current === controller) abortControllerRef.current = null;
       setIsLoading(false);
     }
   };

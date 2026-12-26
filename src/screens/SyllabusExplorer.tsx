@@ -12,6 +12,8 @@ import {
   CSE_SEMESTER_COURSES as SEMESTER_SYLLABUS,
   SEMESTER_LIST as SEMESTERS,
   type CourseCategory,
+  type SemesterId,
+  type SyllabusCourse,
 } from '../data/cseCourses';
 import { PageFeatureBanner } from '../components/PageFeatureBanner';
 import { PAGE_BANNERS } from '../data/banners';
@@ -24,21 +26,21 @@ export function SyllabusExplorer({ onBack }: SyllabusExplorerProps) {
   const { user } = useAuth();
   const prefersReduced = useReducedMotion();
   const initialSem = normalizeSemester(user?.semester) || '7th';
-  const [selectedSem, setSelectedSem] = useState<string>(
-    SEMESTERS.includes(initialSem as any) ? initialSem : '7th'
+  const [selectedSem, setSelectedSem] = useState<SemesterId>(
+    (SEMESTERS as readonly string[]).includes(initialSem) ? (initialSem as SemesterId) : '7th'
   );
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'All' | CourseCategory>('All');
 
-  const courses = SEMESTER_SYLLABUS[selectedSem] || [];
+  const courses: SyllabusCourse[] = SEMESTER_SYLLABUS[selectedSem] || [];
   const totalSemCredits = useMemo(
-    () => courses.reduce((sum, c) => sum + c.credits, 0),
+    () => courses.reduce((sum: number, c: SyllabusCourse) => sum + c.credits, 0),
     [courses]
   );
 
   const filteredCourses = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return courses.filter((c) => {
+    return courses.filter((c: SyllabusCourse) => {
       const catOk = categoryFilter === 'All' || c.category === categoryFilter;
       const searchOk =
         !q ||
@@ -90,7 +92,7 @@ export function SyllabusExplorer({ onBack }: SyllabusExplorerProps) {
               {totalSemCredits.toFixed(1)} Credits
             </h2>
             <p className="text-xs text-white/85 mt-1">
-              {courses.length} Courses · {courses.filter((c) => c.category === 'Lab').length} Sessional Labs
+              {courses.length} Courses · {courses.filter((c: SyllabusCourse) => c.category === 'Lab').length} Sessional Labs
             </p>
           </div>
           <div className="px-3.5 py-2.5 rounded-[16px] bg-white/18 backdrop-blur-md text-center shrink-0">
@@ -152,7 +154,7 @@ export function SyllabusExplorer({ onBack }: SyllabusExplorerProps) {
               <p className="text-xs font-bold text-[#64748B]">No matching courses found in {selectedSem} semester.</p>
             </div>
           ) : (
-            filteredCourses.map((course, idx) => (
+            filteredCourses.map((course: SyllabusCourse, idx: number) => (
               <motion.div
                 key={course.code}
                 initial={prefersReduced ? false : { opacity: 0, y: 8 }}

@@ -19,20 +19,41 @@ export interface StreamAiOptions {
   onStage?: (stage: AiStreamStage) => void;
 }
 
+export function isAbortError(error: unknown): boolean {
+  if (!error) return false;
+  const err = error as { name?: string; code?: string };
+  return err.name === 'AbortError' || err.code === 'ABORT_ERR';
+}
+
 export async function generateContent(
   prompt: string,
   image?: string,
   history?: unknown[],
-  mode: AiStudyMode = 'general'
+  mode: AiStudyMode = 'general',
+  signal?: AbortSignal
 ) {
+  if (signal?.aborted) {
+    const abortErr = new Error('Request cancelled');
+    abortErr.name = 'AbortError';
+    throw abortErr;
+  }
+
   const currentUser = auth.currentUser;
   if (!currentUser) {
     throw new Error('Please sign in to use AI study tools.');
   }
 
   const idToken = await currentUser.getIdToken();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 35000);
+  const internalController = new AbortController();
+  let timedOut = false;
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    internalController.abort();
+  }, 35000);
+
+  const onExternalAbort = () => internalController.abort();
+  signal?.addEventListener('abort', onExternalAbort, { once: true });
 
   try {
     const response = await fetch(getApiUrl('/api/ai'), {
@@ -42,7 +63,7 @@ export async function generateContent(
         Authorization: `Bearer ${idToken}`,
       },
       body: JSON.stringify({ prompt, image, history, mode }),
-      signal: controller.signal,
+      signal: internalController.signal,
     });
 
     if (!response.ok) {
@@ -59,13 +80,19 @@ export async function generateContent(
     const data = await response.json();
     return data.text || '';
   } catch (error: any) {
-    if (error?.name === 'AbortError') {
-      throw new Error('AI request timed out. Please try again.');
+    if (error?.name === 'AbortError' || signal?.aborted) {
+      if (timedOut && !signal?.aborted) {
+        throw new Error('AI request timed out. Please try again.');
+      }
+      const cancelErr = new Error('Request cancelled');
+      cancelErr.name = 'AbortError';
+      throw cancelErr;
     }
     console.error('AI Service Error:', error);
     throw error;
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', onExternalAbort);
   }
 }
 

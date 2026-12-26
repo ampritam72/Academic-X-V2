@@ -61,8 +61,7 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.get('admin', false) == true ||
-        (request.auth.token.email == 'abirmahmudpritam001@gmail.com' && request.auth.token.email_verified == true) ||
-        (request.auth.token.email == 'admin@academicx.net' && request.auth.token.email_verified == true) ||
+        (request.auth.token.email is string && request.auth.token.email.lower() in ['abirmahmudpritam001@gmail.com', 'admin@academicx.tech'] && request.auth.token.email_verified == true) ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
         (roleGrantExists() && 'Admin' in roleGrantData().get('roles', []))
       );
@@ -535,6 +534,36 @@ service cloud.firestore {
     }
 
     function ownerUserUpdateAllowed() {
+      let gamificationUnchanged =
+        incoming().get('points', 0) == existing().get('points', 0) &&
+        incoming().get('streakDays', 0) == existing().get('streakDays', 0) &&
+        incoming().get('savedNotesCount', 0) == existing().get('savedNotesCount', 0);
+
+      let gamificationValid =
+        incoming().get('points', 0) is int &&
+        incoming().get('streakDays', 0) is int &&
+        incoming().get('savedNotesCount', 0) is int &&
+        incoming().get('points', 0) >= existing().get('points', 0) &&
+        incoming().get('points', 0) <= existing().get('points', 0) + 20 &&
+        incoming().get('streakDays', 0) >= 0 &&
+        incoming().get('streakDays', 0) <= 3650 &&
+        (
+          incoming().get('streakDays', 0) <= existing().get('streakDays', 0) ||
+          (
+            incoming().get('streakDays', 0) == existing().get('streakDays', 0) + 1 &&
+            incoming().get('lastActiveDate', '') is string &&
+            incoming().get('lastActiveDate', '').matches('^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$') &&
+            incoming().get('lastActiveDate', '') != existing().get('lastActiveDate', '')
+          )
+        ) &&
+        incoming().get('savedNotesCount', 0) >= existing().get('savedNotesCount', 0) &&
+        incoming().get('savedNotesCount', 0) <= existing().get('savedNotesCount', 0) + 1 &&
+        incoming().get('updatedAt', null) == request.time &&
+        (
+          !(existing().get('updatedAt', null) is timestamp) ||
+          request.time >= existing().updatedAt + duration.value(2, 's')
+        );
+
       return incoming().diff(existing()).affectedKeys().hasOnly([
         'fullName', 'avatarUrl', 'photoUrl', 'batch', 'section', 'semester', 'phone',
         'department', 'cgpa', 'myClubs', 'updatedAt', 'lastLoginAt', 'studentId',
@@ -542,13 +571,7 @@ service cloud.firestore {
       ])
       && incoming().email == existing().email
       && incoming().get('roles', ['Student']) == existing().get('roles', ['Student'])
-      && incoming().get('points', 0) >= existing().get('points', 0)
-      && incoming().get('points', 0) <= existing().get('points', 0) + 50
-      && incoming().get('streakDays', 0) >= 0
-      && incoming().get('streakDays', 0) <= existing().get('streakDays', 0) + 1
-      && incoming().get('streakDays', 0) <= 3650
-      && incoming().get('savedNotesCount', 0) >= existing().get('savedNotesCount', 0)
-      && incoming().get('savedNotesCount', 0) <= existing().get('savedNotesCount', 0) + 1
+      && (gamificationUnchanged || gamificationValid)
       && (
         incoming().get('studentId', '') == existing().get('studentId', '') ||
         (
@@ -633,7 +656,7 @@ service cloud.firestore {
         && incoming().keys().hasAll(['fullName', 'email', 'studentId'])
         && isValidUserPayload(incoming())
         && (isAdmin() || incoming().get('roles', ['Student']) == ['Student'])
-        && (request.auth.token.email == null || incoming().email == request.auth.token.email)
+        && (!(request.auth.token.email is string) || incoming().email.lower() == request.auth.token.email.lower())
         && (
           incoming().get('studentId', '') == '' ||
           (
@@ -717,10 +740,10 @@ service cloud.firestore {
         && data.keys().hasOnly(['uid', 'studentId', 'v', 'salt', 'iv', 'ciphertext', 'updatedAt'])
         && data.uid == request.auth.uid
         && data.studentId == studentId
-        && data.v == 1
-        && data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64
-        && data.iv is string && data.iv.size() >= 12 && data.iv.size() <= 48
-        && data.ciphertext is string && data.ciphertext.size() >= 20 && data.ciphertext.size() <= 512;
+        && data.v in [1, 2]
+        && data.salt is string && data.salt.size() == 24
+        && data.iv is string && data.iv.size() == 16
+        && data.ciphertext is string && data.ciphertext.size() >= 28 && data.ciphertext.size() <= 300;
     }
 
     match /studentIdLogins/{studentId} {

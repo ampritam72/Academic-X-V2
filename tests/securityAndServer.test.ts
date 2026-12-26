@@ -1,9 +1,13 @@
+import crypto from 'crypto';
+import { promisify } from 'util';
 import { describe, it, expect } from 'vitest';
 import {
+  DistributedRateLimiter,
   SlidingWindowRateLimiter,
   validateAiPayload,
   validateRoutineQuery,
   validateStudentIdInput,
+  verifyFirebaseIdToken,
 } from '../server/security';
 import { isSafeHttpUrl } from '../src/components/SafeMarkdown';
 import {
@@ -13,7 +17,10 @@ import {
   isValidSafeExternalUrl,
   isSafeChatMediaUrl,
   isSafeImageUrl,
+  isValidStudentIdFormat,
 } from '../src/utils/academicUtils';
+import { encryptEmailForStudentLogin } from '../src/utils/studentLoginCrypto';
+import { formatAuthErrorMessage } from '../src/utils/authErrors';
 import { getEmbedPreviewUrl } from '../src/utils/questionBankUtils';
 
 describe('Server Security & Rate Limiting', () => {
@@ -34,6 +41,75 @@ describe('Server Security & Rate Limiting', () => {
 
     // Recovers after window elapses
     expect(limiter.consume('user-1', t0 + 60_001).allowed).toBe(true);
+  });
+
+  it('supports distributed Redis rate limiting and gracefully falls back locally', async () => {
+    const origUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const origToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+    try {
+      delete process.env.UPSTASH_REDIS_REST_URL;
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+
+      const localFallback = new DistributedRateLimiter('test_ns', 2, 60_000);
+      expect((await localFallback.consume('u1', 1000)).allowed).toBe(true);
+      expect((await localFallback.consume('u1', 1100)).allowed).toBe(true);
+      expect((await localFallback.consume('u1', 1200)).allowed).toBe(false);
+
+      process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example.test';
+      process.env.UPSTASH_REDIS_REST_TOKEN = 'test-token';
+      let hitCount = 0;
+      const mockFetch = (async () => {
+        hitCount += 1;
+        return new Response(
+          JSON.stringify([{ result: hitCount }, { result: 45_000 }]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }) as unknown as typeof fetch;
+
+      const distributed = new DistributedRateLimiter('test_ns', 2, 60_000, 100, mockFetch);
+      expect((await distributed.consume('u1', 2000)).allowed).toBe(true);
+      expect((await distributed.consume('u1', 2100)).allowed).toBe(true);
+      const denied = await distributed.consume('u1', 2200);
+      expect(denied.allowed).toBe(false);
+      expect(denied.retryAfterSeconds).toBe(45);
+    } finally {
+      if (origUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+      else process.env.UPSTASH_REDIS_REST_URL = origUrl;
+      if (origToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+      else process.env.UPSTASH_REDIS_REST_TOKEN = origToken;
+    }
+  });
+
+  it('rejects disabled Firebase users even when skipCache is enabled', async () => {
+    const fakeJwt = 'header.payload.signature';
+    let calls = 0;
+    const mockFetch = (async () => {
+      calls += 1;
+      return new Response(
+        JSON.stringify({
+          users: [
+            {
+              localId: 'uid-1',
+              email: 'student@vu.edu',
+              emailVerified: true,
+              disabled: calls > 1,
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }) as unknown as typeof fetch;
+
+    const first = await verifyFirebaseIdToken(`Bearer ${fakeJwt}`, 'api-key', {
+      fetchFn: mockFetch,
+    });
+    expect(first?.uid).toBe('uid-1');
+
+    const second = await verifyFirebaseIdToken(`Bearer ${fakeJwt}`, 'api-key', {
+      skipCache: true,
+      fetchFn: mockFetch,
+    });
+    expect(second).toBeNull();
   });
 
   it('rejects empty, oversized, and unsupported-MIME AI payloads', () => {
@@ -112,6 +188,39 @@ describe('Server Security & Rate Limiting', () => {
     expect(validateStudentIdInput('  231-311-049  ')).toBe('231-311-049');
     expect(validateStudentIdInput('../admin')).toBeNull();
     expect(validateStudentIdInput('a')).toBeNull();
+
+    expect(isValidStudentIdFormat('231311070')).toBe(true);
+    expect(isValidStudentIdFormat('231 311 070')).toBe(false);
+    expect(isValidStudentIdFormat('ab')).toBe(false);
+    expect(isValidStudentIdFormat('student@vu.edu')).toBe(false);
+  });
+
+  it('decrypts WebCrypto Student ID login envelopes identically on the Node server', async () => {
+    const email = 'Student.VU@Example.com';
+    const pass = 'StrongPass#2026';
+    const envelope = await encryptEmailForStudentLogin(email, pass);
+
+    expect(envelope.v).toBe(2);
+    expect(envelope.salt).toHaveLength(24);
+    expect(envelope.iv).toHaveLength(16);
+
+    const salt = Buffer.from(envelope.salt, 'base64');
+    const iv = Buffer.from(envelope.iv, 'base64');
+    const rawCipher = Buffer.from(envelope.ciphertext, 'base64');
+
+    const pbkdf2Async = promisify(crypto.pbkdf2);
+    const derivedKey = await pbkdf2Async(pass, salt, 210_000, 32, 'sha256');
+    const authTag = rawCipher.subarray(rawCipher.length - 16);
+    const encryptedPayload = rawCipher.subarray(0, rawCipher.length - 16);
+
+    const decipher = crypto.createDecipheriv('aes-256-gcm', derivedKey, iv);
+    decipher.setAuthTag(authTag);
+    const decrypted = Buffer.concat([decipher.update(encryptedPayload), decipher.final()])
+      .toString('utf8')
+      .trim()
+      .toLowerCase();
+
+    expect(decrypted).toBe('student.vu@example.com');
   });
 });
 
@@ -161,6 +270,31 @@ describe('Markdown XSS & URL Sanitization + Academic Normalization', () => {
     expect(normalizeSection('b')).toBe('B');
     expect(normalizeSection('Sec A')).toBe('A');
     expect(normalizeSection('Section c')).toBe('C');
+    expect(normalizeSection('Section g')).toBe('G');
+  });
+
+  it('formats Firebase Auth error codes cleanly without leaking raw SDK wrappers', () => {
+    expect(formatAuthErrorMessage({ code: 'auth/popup-closed-by-user' }, 'google')).toMatch(
+      /popup was closed/i
+    );
+    expect(formatAuthErrorMessage({ code: 'auth/popup-blocked' }, 'google')).toMatch(
+      /popup was blocked/i
+    );
+    expect(formatAuthErrorMessage({ code: 'auth/invalid-credential' }, 'signin')).toMatch(
+      /Email \/ Student ID/i
+    );
+    expect(formatAuthErrorMessage({ code: 'auth/email-already-in-use' }, 'register')).toMatch(
+      /already exists/i
+    );
+    expect(
+      formatAuthErrorMessage({ message: 'Firebase: Error (auth/too-many-requests).' }, 'reset')
+    ).toMatch(/Too many attempts/i);
+    expect(
+      formatAuthErrorMessage(
+        { message: 'Firebase: Error (auth/custom-problem). Custom details here.' },
+        'signin'
+      )
+    ).toBe('Custom details here.');
   });
 
   it('calculates Asia/Dhaka date & tomorrow boundaries accurately at UTC midnight', () => {

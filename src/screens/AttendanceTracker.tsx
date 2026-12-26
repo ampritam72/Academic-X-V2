@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import {
   ChevronLeft,
@@ -78,8 +78,16 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
   const [showAdd, setShowAdd] = useState(false);
   const [recentPresentId, setRecentPresentId] = useState<string | null>(null);
 
-  // Persist locally and attempt per-user cloud sync
+  const hasUserMutatedRef = useRef(false);
+
+  // Reset mutation guard if account changes
   useEffect(() => {
+    hasUserMutatedRef.current = false;
+  }, [storageKey]);
+
+  // Persist locally and attempt per-user cloud sync ONLY after explicit user mutations
+  useEffect(() => {
+    if (!hasUserMutatedRef.current) return;
     try {
       const now = Date.now();
       localStorage.setItem(storageKey, JSON.stringify(courses));
@@ -102,20 +110,28 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
     }
   }, [courses, storageKey, metaKey, user?.id]);
 
-  // Hydrate newer cloud record on mount if available
+  // Hydrate newer cloud record on mount if available without clobbering pre-mount timestamp
   useEffect(() => {
     if (!user?.id) return;
     let active = true;
     (async () => {
       try {
         const snap = await getDoc(doc(db, 'users', user.id, 'academicRecords', 'attendance'));
-        if (!active || !snap.exists()) return;
+        if (!active || !snap.exists() || hasUserMutatedRef.current) return;
         const data = snap.data();
         const remoteUpdated = Number(data?.clientUpdatedAt || 0);
-        const localMetaRaw = localStorage.getItem(metaKey);
-        const localUpdated = localMetaRaw ? Number(JSON.parse(localMetaRaw)?.updatedAt || 0) : 0;
-        if (Array.isArray(data?.courses) && remoteUpdated > localUpdated) {
-          setCourses(sanitizeCourses(data.courses));
+        let localUpdated = 0;
+        try {
+          const localMetaRaw = localStorage.getItem(metaKey);
+          localUpdated = localMetaRaw ? Number(JSON.parse(localMetaRaw)?.updatedAt || 0) : 0;
+        } catch {}
+        if (Array.isArray(data?.courses) && (remoteUpdated > localUpdated || (localUpdated === 0 && courses.length === 0 && data.courses.length > 0))) {
+          const hydrated = sanitizeCourses(data.courses);
+          setCourses(hydrated);
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(hydrated));
+            localStorage.setItem(metaKey, JSON.stringify({ updatedAt: remoteUpdated || Date.now() }));
+          } catch {}
         }
       } catch {
         // Fallback silently to localStorage
@@ -124,9 +140,10 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
     return () => {
       active = false;
     };
-  }, [user?.id, metaKey]);
+  }, [user?.id, metaKey, storageKey]);
 
   const markPresent = (id: string) => {
+    hasUserMutatedRef.current = true;
     setCourses((prev) =>
       prev.map((c) => {
         if (c.id !== id) return c;
@@ -142,6 +159,7 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
   };
 
   const markAbsent = (id: string) => {
+    hasUserMutatedRef.current = true;
     setCourses((prev) =>
       prev.map((c) => {
         if (c.id !== id) return c;
@@ -153,6 +171,7 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
   };
 
   const undoLast = (id: string) => {
+    hasUserMutatedRef.current = true;
     setCourses((prev) =>
       prev.map((c) => {
         if (c.id !== id || c.total <= 0) return c;
@@ -168,6 +187,7 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
       showToast('Enter course code and title', 'error');
       return;
     }
+    hasUserMutatedRef.current = true;
     setCourses([
       ...courses,
       {
@@ -185,6 +205,7 @@ export function AttendanceTracker({ onBack }: AttendanceTrackerProps) {
   };
 
   const removeCourse = (id: string) => {
+    hasUserMutatedRef.current = true;
     setCourses(courses.filter((c) => c.id !== id));
     showToast('Course removed', 'info');
   };

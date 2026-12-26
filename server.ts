@@ -8,7 +8,7 @@ import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import firebaseConfig from './firebase-applet-config.json';
 import {
-  SlidingWindowRateLimiter,
+  DistributedRateLimiter,
   VerifiedAuthUser,
   validateAiPayload,
   validateRoutineQuery,
@@ -177,13 +177,14 @@ const APPROVED_SHEET_NAMES = new Set([
   '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', 'teachers',
 ]);
 
-const aiUserLimiter = new SlidingWindowRateLimiter(20, 5 * 60 * 1000);
-const aiIpLimiter = new SlidingWindowRateLimiter(35, 5 * 60 * 1000);
-const routineLimiter = new SlidingWindowRateLimiter(60, 5 * 60 * 1000);
-const studentLoginIpLimiter = new SlidingWindowRateLimiter(10, 5 * 60 * 1000);
-const studentLoginIdLimiter = new SlidingWindowRateLimiter(6, 5 * 60 * 1000);
-const fbSyncUserLimiter = new SlidingWindowRateLimiter(10, 15 * 60 * 1000);
-const fbImageProxyLimiter = new SlidingWindowRateLimiter(120, 60 * 1000);
+const aiUserLimiter = new DistributedRateLimiter('ai_user', 20, 5 * 60 * 1000);
+const aiIpLimiter = new DistributedRateLimiter('ai_ip', 35, 5 * 60 * 1000);
+const routineLimiter = new DistributedRateLimiter('routine', 60, 5 * 60 * 1000);
+const studentLoginIpLimiter = new DistributedRateLimiter('login_ip', 10, 5 * 60 * 1000);
+const studentLoginIdLimiter = new DistributedRateLimiter('login_id', 6, 5 * 60 * 1000);
+const fbSyncUserLimiter = new DistributedRateLimiter('fb_sync', 10, 15 * 60 * 1000);
+const fbSyncClubLimiter = new DistributedRateLimiter('fb_sync_club', 2, 15 * 60 * 1000);
+const fbImageProxyLimiter = new DistributedRateLimiter('fb_img', 120, 60 * 1000);
 const fbSyncCooldownByClub = new Map<string, number>();
 
 function getClientIp(req: Request): string {
@@ -313,6 +314,10 @@ async function startServer() {
     const geminiKeyCount = getConfiguredGeminiKeyCount(creds);
     const geminiConfigured = geminiKeyCount > 0;
     const apifyConfigured = Boolean((process.env.APIFY_API_TOKEN || '').trim());
+    const redisConfigured = Boolean(
+      (process.env.UPSTASH_REDIS_REST_URL || '').trim() &&
+        (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim()
+    );
     res.json({
       status: 'ok',
       uptimeSeconds: Math.round(process.uptime()),
@@ -323,6 +328,7 @@ async function startServer() {
         geminiConfigured,
         geminiKeyCount,
         apifyConfigured,
+        redisConfigured,
       },
       timestamp: new Date().toISOString(),
     });
@@ -333,7 +339,7 @@ async function startServer() {
     const requestId = req.requestId || 'unknown';
     const ip = getClientIp(req);
 
-    const ipRate = studentLoginIpLimiter.consume(ip);
+    const ipRate = await studentLoginIpLimiter.consume(ip);
     if (!ipRate.allowed) {
       res.setHeader('Retry-After', String(ipRate.retryAfterSeconds));
       return res.status(429).json({
@@ -355,7 +361,7 @@ async function startServer() {
       });
     }
 
-    const idRate = studentLoginIdLimiter.consume(studentId.toLowerCase());
+    const idRate = await studentLoginIdLimiter.consume(studentId.toLowerCase());
     if (!idRate.allowed) {
       res.setHeader('Retry-After', String(idRate.retryAfterSeconds));
       return res.status(429).json({
@@ -387,12 +393,17 @@ async function startServer() {
 
       const docJson = (await docResp.json()) as {
         fields?: {
+          v?: { integerValue?: string };
           salt?: { stringValue?: string };
           iv?: { stringValue?: string };
           ciphertext?: { stringValue?: string };
         };
       };
 
+      const version = Number(docJson.fields?.v?.integerValue || '1');
+      if (version !== 1 && version !== 2) {
+        return genericUnauthorized();
+      }
       const saltB64 = docJson.fields?.salt?.stringValue || '';
       const ivB64 = docJson.fields?.iv?.stringValue || '';
       const cipherB64 = docJson.fields?.ciphertext?.stringValue || '';
@@ -407,8 +418,9 @@ async function startServer() {
         return genericUnauthorized();
       }
 
+      const iterations = version === 2 ? 210_000 : 100_000;
       const pbkdf2Async = promisify(crypto.pbkdf2);
-      const derivedKey = await pbkdf2Async(password, salt, 100_000, 32, 'sha256');
+      const derivedKey = await pbkdf2Async(password, salt, iterations, 32, 'sha256');
       const authTag = rawCipher.subarray(rawCipher.length - 16);
       const encryptedPayload = rawCipher.subarray(0, rawCipher.length - 16);
 
@@ -481,8 +493,10 @@ async function startServer() {
     }
     req.authUser = authUser;
 
-    const userLimit = aiUserLimiter.consume(authUser.uid);
-    const ipLimit = aiIpLimiter.consume(ip);
+    const [userLimit, ipLimit] = await Promise.all([
+      aiUserLimiter.consume(authUser.uid),
+      aiIpLimiter.consume(ip),
+    ]);
     if (!userLimit.allowed || !ipLimit.allowed) {
       const retryAfter = Math.max(userLimit.retryAfterSeconds, ipLimit.retryAfterSeconds);
       res.setHeader('Retry-After', String(retryAfter));
@@ -581,13 +595,17 @@ async function startServer() {
               modelName === 'gemini-4-hydrogen'
                 ? { thinking_level: payload.mode === 'exam' || payload.mode === 'code' ? ('medium' as const) : ('low' as const) }
                 : undefined;
-            const interaction = await geminiClient.interactions.create({
-              model: modelName,
-              input: geminiInput,
-              system_instruction: modeConfig.systemInstruction,
-              ...(generationConfig ? { generation_config: generationConfig } : {}),
-              store: false,
-            });
+            const interaction = await geminiClient.interactions.create(
+              {
+                model: modelName,
+                input: geminiInput,
+                system_instruction: modeConfig.systemInstruction,
+                ...(generationConfig ? { generation_config: generationConfig } : {}),
+                store: false,
+              },
+              { signal: requestAbortController.signal }
+            );
+            if (requestAbortController.signal.aborted) break;
             const cleanText = stripThinkBlocks(interaction.output_text || '');
             if (cleanText) {
               setCachedAiResponse(cacheKey, cleanText);
@@ -738,8 +756,10 @@ async function startServer() {
     }
     req.authUser = authUser;
 
-    const userLimit = aiUserLimiter.consume(authUser.uid);
-    const ipLimit = aiIpLimiter.consume(ip);
+    const [userLimit, ipLimit] = await Promise.all([
+      aiUserLimiter.consume(authUser.uid),
+      aiIpLimiter.consume(ip),
+    ]);
     if (!userLimit.allowed || !ipLimit.allowed) {
       const retryAfter = Math.max(userLimit.retryAfterSeconds, ipLimit.retryAfterSeconds);
       res.setHeader('Retry-After', String(retryAfter));
@@ -871,14 +891,17 @@ async function startServer() {
               modelName === 'gemini-4-hydrogen'
                 ? { thinking_level: payload.mode === 'exam' || payload.mode === 'code' ? ('medium' as const) : ('low' as const) }
                 : undefined;
-            const stream = await geminiClient.interactions.create({
-              model: modelName,
-              input: geminiInput,
-              system_instruction: modeConfig.systemInstruction,
-              ...(generationConfig ? { generation_config: generationConfig } : {}),
-              stream: true,
-              store: false,
-            });
+            const stream = await geminiClient.interactions.create(
+              {
+                model: modelName,
+                input: geminiInput,
+                system_instruction: modeConfig.systemInstruction,
+                ...(generationConfig ? { generation_config: generationConfig } : {}),
+                stream: true,
+                store: false,
+              },
+              { signal: requestAbortController.signal }
+            );
 
             let geminiAccumulated = '';
             for await (const event of stream) {
@@ -901,6 +924,8 @@ async function startServer() {
                 }
               }
             }
+
+            if (requestAbortController.signal.aborted) break;
 
             if (emittedChars > 0) {
               if (cacheKey && geminiAccumulated.trim()) {
@@ -1129,7 +1154,7 @@ async function startServer() {
     const requestId = req.requestId || 'unknown';
     const ip = getClientIp(req);
 
-    const rate = routineLimiter.consume(ip);
+    const rate = await routineLimiter.consume(ip);
     if (!rate.allowed) {
       res.setHeader('Retry-After', String(rate.retryAfterSeconds));
       return res.status(429).json({
@@ -1196,7 +1221,7 @@ async function startServer() {
     const requestId = req.requestId || 'unknown';
 
     const authHeader = req.headers.authorization;
-    const authUser = await verifyFirebaseIdToken(authHeader, FIREBASE_WEB_API_KEY);
+    const authUser = await verifyFirebaseIdToken(authHeader, FIREBASE_WEB_API_KEY, { skipCache: true });
     if (!authUser || !authHeader) {
       return res.status(401).json({
         code: 'UNAUTHORIZED',
@@ -1206,7 +1231,7 @@ async function startServer() {
     }
     req.authUser = authUser;
 
-    const rate = fbSyncUserLimiter.consume(authUser.uid);
+    const rate = await fbSyncUserLimiter.consume(authUser.uid);
     if (!rate.allowed) {
       res.setHeader('Retry-After', String(rate.retryAfterSeconds));
       return res.status(429).json({
@@ -1261,7 +1286,7 @@ async function startServer() {
     const isBootstrapAdminEmail =
       authUser.emailVerified &&
       (verifiedEmail === 'abirmahmudpritam001@gmail.com' ||
-        verifiedEmail === 'admin@academicx.net');
+        verifiedEmail === 'admin@academicx.tech');
     const isAdminCaller =
       isBootstrapAdminEmail || Boolean(adminDoc?.name) || grantRoles.includes('Admin');
 
@@ -1297,6 +1322,15 @@ async function startServer() {
           clubId: club.clubId,
           reason: 'cooldown',
           nextSyncAtMs: effectiveLastMs + cooldownMs,
+        });
+        continue;
+      }
+      const clubLimit = await fbSyncClubLimiter.consume(club.clubId, now);
+      if (!clubLimit.allowed) {
+        skipped.push({
+          clubId: club.clubId,
+          reason: 'cooldown',
+          nextSyncAtMs: now + clubLimit.retryAfterSeconds * 1000,
         });
         continue;
       }
@@ -1461,7 +1495,7 @@ async function startServer() {
   // SSRF-safe Facebook/Meta CDN image proxy (handles CORP same-origin / hotlink blocks on club feed media)
   app.get('/api/fb-image', async (req: RequestWithContext, res: Response) => {
     const ip = getClientIp(req);
-    const rate = fbImageProxyLimiter.consume(ip);
+    const rate = await fbImageProxyLimiter.consume(ip);
     if (!rate.allowed) {
       res.setHeader('Retry-After', String(rate.retryAfterSeconds));
       return res.status(429).end();
@@ -1542,10 +1576,34 @@ async function startServer() {
         return res.status(413).end();
       }
 
-      const buf = Buffer.from(await upstream.arrayBuffer());
-      if (buf.byteLength === 0 || buf.byteLength > MAX_BYTES) {
+      if (!upstream.body) {
         return res.status(502).end();
       }
+
+      const reader = upstream.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value || value.byteLength === 0) continue;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_BYTES) {
+            await reader.cancel().catch(() => {});
+            return res.status(413).end();
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+
+      if (totalBytes === 0) {
+        return res.status(502).end();
+      }
+
+      const buf = Buffer.concat(chunks, totalBytes);
 
       res.setHeader('Content-Type', contentType);
       res.setHeader('Cache-Control', 'public, max-age=86400');

@@ -4,8 +4,8 @@
  */
 
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { ChevronLeft, Code, Terminal, Trash2, Copy, Check } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronLeft, Code, Terminal, Trash2, Copy, Check, GitBranch } from 'lucide-react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { CodeExplainerSkeleton } from '../components/SkeletonLoaders';
 import { SafeMarkdown } from '../components/SafeMarkdown';
 import { showToast } from '../components/Toast';
@@ -18,6 +18,38 @@ interface CodeExplainerProps {
 }
 
 const LANGUAGES = ['C', 'C++', 'Java', 'Python', 'JavaScript'];
+
+function splitExplanationAndFlowchart(markdown: string): {
+  explanationBody: string;
+  flowchartBody: string;
+  flowSteps: string[];
+} {
+  const lines = markdown.split('\n');
+  const headingIdx = lines.findIndex((line) =>
+    /^\s*(?:#{1,4}\s*|\*\*\s*)(?:\d+[\.\)]\s*)?(?:flowchart(?:\s+steps)?|control\s*flow(?:\s*trace|\s*steps)?)/i.test(
+      line.trim()
+    )
+  );
+
+  let explanationBody = markdown;
+  let flowchartBody = '';
+
+  if (headingIdx >= 0) {
+    const before = lines.slice(0, headingIdx).join('\n').trim();
+    const after = lines.slice(headingIdx).join('\n').trim();
+    explanationBody = before || markdown;
+    flowchartBody = after;
+  }
+
+  const flowSteps = (flowchartBody || markdown)
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => /^(\d+[\.\)]|[-*•])\s+/.test(l))
+    .map((l) => l.replace(/^(\d+[\.\)]|[-*•])\s+/, '').trim())
+    .filter(Boolean);
+
+  return { explanationBody, flowchartBody, flowSteps };
+}
 
 export function CodeExplainer({ onBack }: CodeExplainerProps) {
   const prefersReduced = useReducedMotion();
@@ -37,8 +69,18 @@ export function CodeExplainer({ onBack }: CodeExplainerProps) {
     return -1`);
   const [isExplaining, setIsExplaining] = useState(false);
   const [explanation, setExplanation] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const handleExplain = async () => {
+    if (isExplaining) return;
     const trimmedCode = code.trim();
     if (!trimmedCode) {
       showToast('Paste source code first before analyzing.', 'error');
@@ -48,6 +90,9 @@ export function CodeExplainer({ onBack }: CodeExplainerProps) {
       showToast('Code exceeds 15,000 characters limit. Please split into smaller snippets.', 'error');
       return;
     }
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsExplaining(true);
     setExplanation(null);
     setActiveTab('Explanation');
@@ -62,21 +107,32 @@ Code (${activeLang}):
 \`\`\`${activeLang.toLowerCase()}
 ${trimmedCode}
 \`\`\``;
-      const result = await generateContent(prompt);
+      const result = await generateContent(prompt, undefined, undefined, 'code', controller.signal);
+      if (controller.signal.aborted) return;
       setExplanation(result || 'Failed to generate explanation.');
     } catch (error: any) {
+      if (error?.name === 'AbortError') return;
       console.error(error);
       showToast(error.message || 'Failed to explain code.', 'error');
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
       setIsExplaining(false);
     }
   };
+
+  const parsedSections = useMemo(
+    () => (explanation ? splitExplanationAndFlowchart(explanation) : null),
+    [explanation]
+  );
 
   const handleCopy = async () => {
     const ok = await copyTextToClipboard(code);
     if (ok) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
     } else {
       showToast('Could not copy code to clipboard.', 'error');
     }
@@ -220,32 +276,84 @@ ${trimmedCode}
               </>
             ) : isExplaining ? (
               <CodeExplainerSkeleton mode={activeTab} />
-            ) : explanation ? (
-              <div className="flex-1 overflow-y-auto no-scrollbar text-left p-2">
-                <div className="flex items-center gap-2 mb-4">
-                  <Terminal className="text-[#1A64F0] dark:text-[#60A5FA]" size={16} />
-                  <h4 className="text-[11px] font-extrabold text-[#0F172A] dark:text-slate-200 uppercase tracking-wider">
-                    Logic Breakdown
-                  </h4>
+            ) : explanation && parsedSections ? (
+              activeTab === 'Flowchart' ? (
+                <div className="flex-1 overflow-y-auto no-scrollbar text-left p-2">
+                  <div className="flex items-center gap-2 mb-4">
+                    <GitBranch className="text-[#1A64F0] dark:text-[#60A5FA]" size={16} />
+                    <h4 className="text-[11px] font-extrabold text-[#0F172A] dark:text-slate-200 uppercase tracking-wider">
+                      Execution Flowchart
+                    </h4>
+                  </div>
+
+                  {parsedSections.flowSteps.length > 0 ? (
+                    <div className="space-y-2 mb-4">
+                      {parsedSections.flowSteps.map((step, idx) => (
+                        <div key={idx} className="flex flex-col items-stretch">
+                          <div className="p-3 rounded-[14px] bg-[#EBF3FF]/80 dark:bg-slate-800/70 border border-[#DCE8FA] dark:border-slate-700 flex items-start gap-2.5">
+                            <span className="w-6 h-6 rounded-full bg-[#1A64F0] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                              {idx + 1}
+                            </span>
+                            <div className="text-xs leading-relaxed text-[#0F172A] dark:text-slate-200 flex-1">
+                              <SafeMarkdown content={step} />
+                            </div>
+                          </div>
+                          {idx < parsedSections.flowSteps.length - 1 && (
+                            <div className="flex justify-center py-0.5 text-[#1A64F0] dark:text-[#60A5FA] text-xs font-extrabold select-none">
+                              ↓
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-sm leading-relaxed text-[#334155] dark:text-slate-300 mb-4">
+                      <SafeMarkdown content={parsedSections.flowchartBody || explanation} />
+                    </div>
+                  )}
+
+                  <SaveToDriveButton
+                    className="w-full"
+                    label="Save Flowchart & Explanation PDF to Google Drive"
+                    getPayload={() => ({
+                      subfolder: 'Study Notes',
+                      fileName: `${activeLang.replace(/[^a-z0-9]+/gi, '_')}_Code_Explanation_${new Date().toISOString().split('T')[0]}.pdf`,
+                      mimeType: 'application/pdf',
+                      data: buildGenericAcademicPDFBlob(
+                        `${activeLang} Code Explanation & Flowchart`,
+                        'Academic X Code Explainer',
+                        `${explanation}\n\n## Source Code (${activeLang})\n\n\`\`\`\n${code}\n\`\`\``
+                      ),
+                    })}
+                  />
                 </div>
-                <div className="text-sm leading-relaxed text-[#334155] dark:text-slate-300 mb-4">
-                  <SafeMarkdown content={explanation} />
+              ) : (
+                <div className="flex-1 overflow-y-auto no-scrollbar text-left p-2">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Terminal className="text-[#1A64F0] dark:text-[#60A5FA]" size={16} />
+                    <h4 className="text-[11px] font-extrabold text-[#0F172A] dark:text-slate-200 uppercase tracking-wider">
+                      Logic Breakdown
+                    </h4>
+                  </div>
+                  <div className="text-sm leading-relaxed text-[#334155] dark:text-slate-300 mb-4">
+                    <SafeMarkdown content={parsedSections.explanationBody} />
+                  </div>
+                  <SaveToDriveButton
+                    className="w-full"
+                    label="Save Explanation PDF to Google Drive"
+                    getPayload={() => ({
+                      subfolder: 'Study Notes',
+                      fileName: `${activeLang.replace(/[^a-z0-9]+/gi, '_')}_Code_Explanation_${new Date().toISOString().split('T')[0]}.pdf`,
+                      mimeType: 'application/pdf',
+                      data: buildGenericAcademicPDFBlob(
+                        `${activeLang} Code Explanation & Flowchart`,
+                        'Academic X Code Explainer',
+                        `${explanation}\n\n## Source Code (${activeLang})\n\n\`\`\`\n${code}\n\`\`\``
+                      ),
+                    })}
+                  />
                 </div>
-                <SaveToDriveButton
-                  className="w-full"
-                  label="Save Explanation PDF to Google Drive"
-                  getPayload={() => ({
-                    subfolder: 'Study Notes',
-                    fileName: `${activeLang.replace(/[^a-z0-9]+/gi, '_')}_Code_Explanation_${new Date().toISOString().split('T')[0]}.pdf`,
-                    mimeType: 'application/pdf',
-                    data: buildGenericAcademicPDFBlob(
-                      `${activeLang} Code Explanation & Flowchart`,
-                      'Academic X Code Explainer',
-                      `${explanation}\n\n## Source Code (${activeLang})\n\n\`\`\`\n${code}\n\`\`\``
-                    ),
-                  })}
-                />
-              </div>
+              )
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center text-center p-6 min-h-[280px]">
                 <div className="w-16 h-16 bg-[#EBF3FF] dark:bg-[#1A64F0]/15 border border-[#DCE8FA] dark:border-[#1A64F0]/30 rounded-[18px] flex items-center justify-center mb-5">

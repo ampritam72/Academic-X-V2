@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ChevronLeft, PenLine, Download, Plus, Trash2, Briefcase, GraduationCap, Code2, RotateCcw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -50,6 +50,13 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
   const prefersReduced = useReducedMotion();
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [hasSavedDraft, setHasSavedDraft] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const storageKey = `academicx_resume_draft_v1_${user?.id || 'guest'}`;
 
@@ -104,7 +111,7 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
     return [{ title: '', tech: '', description: '' }];
   });
 
-  // Re-hydrate if signed-in user changes
+  // Re-hydrate ONLY if signed-in account changes (do not wipe unsaved edits on background user profile updates)
   useEffect(() => {
     const defaults = buildDefaultProfile();
     const saved = readDraft(storageKey);
@@ -127,7 +134,8 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
       setProjects([{ title: '', tech: '', description: '' }]);
       setHasSavedDraft(false);
     }
-  }, [storageKey, buildDefaultProfile, readDraft]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey]);
 
   // Auto-save resume draft to localStorage on every edit
   useEffect(() => {
@@ -160,24 +168,31 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
   };
 
   const handleAISummary = async () => {
+    if (isGeneratingAI) return;
     if (!profile.fullName.trim() && !profile.skills.trim() && !projects.some((p) => p.title.trim())) {
       showToast('Enter your name, skills, or at least one project before polishing with AI.', 'error');
       return;
     }
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsGeneratingAI(true);
     try {
       const { generateContent } = await import('../services/geminiService');
       const projectTitles = projects.map((p) => p.title.trim()).filter(Boolean).join(', ') || 'academic coursework projects';
       const prompt = `Write a crisp, high-impact 2-sentence ATS-friendly professional resume summary for a Computer Science student named ${profile.fullName || 'a CSE undergraduate'} with skills in ${profile.skills || 'software development and problem solving'} and projects including ${projectTitles}. Do not invent metrics or employers not mentioned. Return ONLY the summary text without quotes or markdown.`;
-      const res = await generateContent(prompt);
+      const res = await generateContent(prompt, undefined, undefined, 'general', controller.signal);
+      if (controller.signal.aborted) return;
       if (res) {
         setProfile((prev) => ({ ...prev, summary: res.trim() }));
         showToast('AI polished your professional summary!', 'success');
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       console.error(err);
       showToast('Could not generate AI summary right now', 'error');
     } finally {
+      if (abortControllerRef.current === controller) abortControllerRef.current = null;
       setIsGeneratingAI(false);
     }
   };

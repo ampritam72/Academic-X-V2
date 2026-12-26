@@ -43,6 +43,12 @@ export interface ValidatedAiPayload {
   };
 }
 
+export interface RateLimitResult {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+}
+
 export class SlidingWindowRateLimiter {
   private hits = new Map<string, number[]>();
   private readonly maxRequests: number;
@@ -55,7 +61,7 @@ export class SlidingWindowRateLimiter {
     this.maxKeys = maxKeys;
   }
 
-  consume(key: string, now = Date.now()): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
+  consume(key: string, now = Date.now()): RateLimitResult {
     const cutoff = now - this.windowMs;
     const prev = this.hits.get(key) || [];
     const active = prev.filter((ts) => ts > cutoff);
@@ -85,6 +91,96 @@ export class SlidingWindowRateLimiter {
       remaining: Math.max(0, this.maxRequests - active.length),
       retryAfterSeconds: 0,
     };
+  }
+}
+
+export class DistributedRateLimiter {
+  private readonly namespace: string;
+  private readonly maxRequests: number;
+  private readonly windowMs: number;
+  private readonly fallback: SlidingWindowRateLimiter;
+  private readonly fetchFn: typeof fetch;
+
+  constructor(
+    namespace: string,
+    maxRequests: number,
+    windowMs: number,
+    maxKeys = 5000,
+    fetchFn: typeof fetch = fetch
+  ) {
+    this.namespace = namespace;
+    this.maxRequests = maxRequests;
+    this.windowMs = windowMs;
+    this.fallback = new SlidingWindowRateLimiter(maxRequests, windowMs, maxKeys);
+    this.fetchFn = fetchFn;
+  }
+
+  async consume(key: string, now = Date.now()): Promise<RateLimitResult> {
+    const redisUrl = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+    const redisToken = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+    if (!redisUrl || !redisToken) {
+      return this.fallback.consume(key, now);
+    }
+
+    const bucket = Math.floor(now / this.windowMs);
+    const keyDigest = crypto.createHash('sha256').update(key).digest('hex').slice(0, 32);
+    const redisKey = `rl:${this.namespace}:${bucket}:${keyDigest}`;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+
+    try {
+      const resp = await this.fetchFn(`${redisUrl}/pipeline`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${redisToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify([
+          ['INCR', redisKey],
+          ['PTTL', redisKey],
+        ]),
+        signal: controller.signal,
+      });
+
+      if (!resp.ok) {
+        return this.fallback.consume(key, now);
+      }
+
+      const results = (await resp.json()) as Array<{ result?: unknown; error?: string }>;
+      const count = Number(results?.[0]?.result);
+      let pttl = Number(results?.[1]?.result);
+
+      if (!Number.isFinite(count) || count <= 0) {
+        return this.fallback.consume(key, now);
+      }
+
+      if (!Number.isFinite(pttl) || pttl < 0) {
+        pttl = this.windowMs;
+        void this.fetchFn(`${redisUrl}/pexpire/${encodeURIComponent(redisKey)}/${this.windowMs}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${redisToken}` },
+        }).catch(() => {});
+      }
+
+      if (count > this.maxRequests) {
+        return {
+          allowed: false,
+          remaining: 0,
+          retryAfterSeconds: Math.max(1, Math.ceil(pttl / 1000)),
+        };
+      }
+
+      return {
+        allowed: true,
+        remaining: Math.max(0, this.maxRequests - count),
+        retryAfterSeconds: 0,
+      };
+    } catch {
+      return this.fallback.consume(key, now);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }
 
@@ -232,16 +328,27 @@ export function validateStudentIdInput(raw: unknown): string | null {
   return clean;
 }
 
+const TOKEN_CACHE_TTL_MS = 10_000;
 const tokenCache = new Map<string, { user: VerifiedAuthUser; expiresAt: number }>();
+
+export interface VerifyFirebaseTokenOptions {
+  skipCache?: boolean;
+  fetchFn?: typeof fetch;
+}
 
 export async function verifyFirebaseIdToken(
   authorizationHeader: string | undefined,
   firebaseApiKey: string,
-  fetchFn: typeof fetch = fetch
+  optionsOrFetchFn: VerifyFirebaseTokenOptions | typeof fetch = {}
 ): Promise<VerifiedAuthUser | null> {
   if (!authorizationHeader || !authorizationHeader.startsWith('Bearer ')) {
     return null;
   }
+
+  const options: VerifyFirebaseTokenOptions =
+    typeof optionsOrFetchFn === 'function' ? { fetchFn: optionsOrFetchFn } : optionsOrFetchFn;
+  const fetchFn = options.fetchFn || fetch;
+  const skipCache = Boolean(options.skipCache);
 
   const token = authorizationHeader.slice('Bearer '.length).trim();
   const parts = token.split('.');
@@ -251,9 +358,11 @@ export async function verifyFirebaseIdToken(
 
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
   const now = Date.now();
-  const cached = tokenCache.get(tokenHash);
-  if (cached && cached.expiresAt > now) {
-    return cached.user;
+  if (!skipCache) {
+    const cached = tokenCache.get(tokenHash);
+    if (cached && cached.expiresAt > now) {
+      return cached.user;
+    }
   }
 
   const controller = new AbortController();
@@ -270,6 +379,7 @@ export async function verifyFirebaseIdToken(
     );
 
     if (!response.ok) {
+      tokenCache.delete(tokenHash);
       return null;
     }
 
@@ -284,6 +394,7 @@ export async function verifyFirebaseIdToken(
 
     const userRecord = data.users?.[0];
     if (!userRecord || !userRecord.localId || userRecord.disabled) {
+      tokenCache.delete(tokenHash);
       return null;
     }
 
@@ -293,13 +404,15 @@ export async function verifyFirebaseIdToken(
       emailVerified: Boolean(userRecord.emailVerified),
     };
 
-    tokenCache.set(tokenHash, {
-      user: verified,
-      expiresAt: now + 60_000,
-    });
-    if (tokenCache.size > 500) {
-      const oldestKey = tokenCache.keys().next().value;
-      if (oldestKey) tokenCache.delete(oldestKey);
+    if (!skipCache) {
+      tokenCache.set(tokenHash, {
+        user: verified,
+        expiresAt: now + TOKEN_CACHE_TTL_MS,
+      });
+      if (tokenCache.size > 500) {
+        const oldestKey = tokenCache.keys().next().value;
+        if (oldestKey) tokenCache.delete(oldestKey);
+      }
     }
 
     return verified;
