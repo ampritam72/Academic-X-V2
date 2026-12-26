@@ -95,92 +95,19 @@ export class SlidingWindowRateLimiter {
 }
 
 export class DistributedRateLimiter {
-  private readonly namespace: string;
-  private readonly maxRequests: number;
-  private readonly windowMs: number;
   private readonly fallback: SlidingWindowRateLimiter;
-  private readonly fetchFn: typeof fetch;
 
   constructor(
-    namespace: string,
+    _namespace: string,
     maxRequests: number,
     windowMs: number,
-    maxKeys = 5000,
-    fetchFn: typeof fetch = fetch
+    maxKeys = 5000
   ) {
-    this.namespace = namespace;
-    this.maxRequests = maxRequests;
-    this.windowMs = windowMs;
     this.fallback = new SlidingWindowRateLimiter(maxRequests, windowMs, maxKeys);
-    this.fetchFn = fetchFn;
   }
 
   async consume(key: string, now = Date.now()): Promise<RateLimitResult> {
-    const redisUrl = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
-    const redisToken = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
-    if (!redisUrl || !redisToken) {
-      return this.fallback.consume(key, now);
-    }
-
-    const bucket = Math.floor(now / this.windowMs);
-    const keyDigest = crypto.createHash('sha256').update(key).digest('hex').slice(0, 32);
-    const redisKey = `rl:${this.namespace}:${bucket}:${keyDigest}`;
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1500);
-
-    try {
-      const resp = await this.fetchFn(`${redisUrl}/pipeline`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${redisToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify([
-          ['INCR', redisKey],
-          ['PTTL', redisKey],
-        ]),
-        signal: controller.signal,
-      });
-
-      if (!resp.ok) {
-        return this.fallback.consume(key, now);
-      }
-
-      const results = (await resp.json()) as Array<{ result?: unknown; error?: string }>;
-      const count = Number(results?.[0]?.result);
-      let pttl = Number(results?.[1]?.result);
-
-      if (!Number.isFinite(count) || count <= 0) {
-        return this.fallback.consume(key, now);
-      }
-
-      if (!Number.isFinite(pttl) || pttl < 0) {
-        pttl = this.windowMs;
-        void this.fetchFn(`${redisUrl}/pexpire/${encodeURIComponent(redisKey)}/${this.windowMs}`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${redisToken}` },
-        }).catch(() => {});
-      }
-
-      if (count > this.maxRequests) {
-        return {
-          allowed: false,
-          remaining: 0,
-          retryAfterSeconds: Math.max(1, Math.ceil(pttl / 1000)),
-        };
-      }
-
-      return {
-        allowed: true,
-        remaining: Math.max(0, this.maxRequests - count),
-        retryAfterSeconds: 0,
-      };
-    } catch {
-      return this.fallback.consume(key, now);
-    } finally {
-      clearTimeout(timer);
-    }
+    return this.fallback.consume(key, now);
   }
 }
 

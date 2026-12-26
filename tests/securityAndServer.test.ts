@@ -43,41 +43,13 @@ describe('Server Security & Rate Limiting', () => {
     expect(limiter.consume('user-1', t0 + 60_001).allowed).toBe(true);
   });
 
-  it('supports distributed Redis rate limiting and gracefully falls back locally', async () => {
-    const origUrl = process.env.UPSTASH_REDIS_REST_URL;
-    const origToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-    try {
-      delete process.env.UPSTASH_REDIS_REST_URL;
-      delete process.env.UPSTASH_REDIS_REST_TOKEN;
-
-      const localFallback = new DistributedRateLimiter('test_ns', 2, 60_000);
-      expect((await localFallback.consume('u1', 1000)).allowed).toBe(true);
-      expect((await localFallback.consume('u1', 1100)).allowed).toBe(true);
-      expect((await localFallback.consume('u1', 1200)).allowed).toBe(false);
-
-      process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example.test';
-      process.env.UPSTASH_REDIS_REST_TOKEN = 'test-token';
-      let hitCount = 0;
-      const mockFetch = (async () => {
-        hitCount += 1;
-        return new Response(
-          JSON.stringify([{ result: hitCount }, { result: 45_000 }]),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }) as unknown as typeof fetch;
-
-      const distributed = new DistributedRateLimiter('test_ns', 2, 60_000, 100, mockFetch);
-      expect((await distributed.consume('u1', 2000)).allowed).toBe(true);
-      expect((await distributed.consume('u1', 2100)).allowed).toBe(true);
-      const denied = await distributed.consume('u1', 2200);
-      expect(denied.allowed).toBe(false);
-      expect(denied.retryAfterSeconds).toBe(45);
-    } finally {
-      if (origUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
-      else process.env.UPSTASH_REDIS_REST_URL = origUrl;
-      if (origToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
-      else process.env.UPSTASH_REDIS_REST_TOKEN = origToken;
-    }
+  it('enforces async in-memory rate limiting via DistributedRateLimiter', async () => {
+    const limiter = new DistributedRateLimiter('test_ns', 2, 60_000);
+    expect((await limiter.consume('u1', 1000)).allowed).toBe(true);
+    expect((await limiter.consume('u1', 1100)).allowed).toBe(true);
+    const denied = await limiter.consume('u1', 1200);
+    expect(denied.allowed).toBe(false);
+    expect(denied.retryAfterSeconds).toBeGreaterThanOrEqual(59);
   });
 
   it('rejects disabled Firebase users even when skipCache is enabled', async () => {

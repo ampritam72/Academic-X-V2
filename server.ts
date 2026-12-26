@@ -314,10 +314,6 @@ async function startServer() {
     const geminiKeyCount = getConfiguredGeminiKeyCount(creds);
     const geminiConfigured = geminiKeyCount > 0;
     const apifyConfigured = Boolean((process.env.APIFY_API_TOKEN || '').trim());
-    const redisConfigured = Boolean(
-      (process.env.UPSTASH_REDIS_REST_URL || '').trim() &&
-        (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim()
-    );
     res.json({
       status: 'ok',
       uptimeSeconds: Math.round(process.uptime()),
@@ -328,7 +324,6 @@ async function startServer() {
         geminiConfigured,
         geminiKeyCount,
         apifyConfigured,
-        redisConfigured,
       },
       timestamp: new Date().toISOString(),
     });
