@@ -677,7 +677,7 @@ export function NoticeBoard({ onBack }: NoticeBoardProps) {
                 <NoticeBoardSkeleton tab="assignments" count={3} />
               ) : (
                 [...assignments]
-                  .sort((a, b) => (isAssignmentDone(a) ? 1 : -1))
+                  .sort((a, b) => Number(isAssignmentDone(a)) - Number(isAssignmentDone(b)))
                   .map((asgn, idx) => {
                   const isDone = isAssignmentDone(asgn);
                   return (

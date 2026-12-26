@@ -187,11 +187,7 @@ const fbImageProxyLimiter = new SlidingWindowRateLimiter(120, 60 * 1000);
 const fbSyncCooldownByClub = new Map<string, number>();
 
 function getClientIp(req: Request): string {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) {
-    return fwd.split(',')[0].trim();
-  }
-  return req.socket.remoteAddress || 'unknown';
+  return req.ip || req.socket.remoteAddress || 'unknown';
 }
 
 
@@ -284,8 +280,10 @@ async function startServer() {
   });
 
   // Request ID & structured API access log
+  const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
   app.use((req: RequestWithContext, res: Response, next: NextFunction) => {
-    const reqId = (req.headers['x-request-id'] as string) || crypto.randomUUID();
+    const rawReqId = typeof req.headers['x-request-id'] === 'string' ? req.headers['x-request-id'].trim() : '';
+    const reqId = REQUEST_ID_RE.test(rawReqId) ? rawReqId : crypto.randomUUID();
     req.requestId = reqId;
     res.setHeader('X-Request-Id', reqId);
 
@@ -1486,32 +1484,51 @@ async function startServer() {
     }
 
     try {
-      const upstream = await fetchWithTimeout(
-        parsed.toString(),
-        {
-          method: 'GET',
-          redirect: 'follow',
-          headers: {
-            Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-            'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      let currentUrl = parsed;
+      let upstream: globalThis.Response | null = null;
+      const MAX_REDIRECTS = 3;
+
+      for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+        if (currentUrl.protocol !== 'https:' || !isAllowedFbImageProxyHost(currentUrl.hostname)) {
+          return res.status(403).end();
+        }
+        const attempt = await fetchWithTimeout(
+          currentUrl.toString(),
+          {
+            method: 'GET',
+            redirect: 'manual',
+            headers: {
+              Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+            },
           },
-        },
-        8000
-      );
+          8000
+        );
+
+        if (attempt.status >= 300 && attempt.status < 400) {
+          const location = attempt.headers.get('location');
+          if (!location || hop === MAX_REDIRECTS) {
+            return res.status(502).end();
+          }
+          try {
+            currentUrl = new URL(location, currentUrl);
+          } catch {
+            return res.status(502).end();
+          }
+          continue;
+        }
+
+        upstream = attempt;
+        break;
+      }
+
+      if (!upstream) {
+        return res.status(502).end();
+      }
 
       if (!upstream.ok) {
         return res.status(upstream.status === 404 ? 404 : 502).end();
-      }
-
-      // Ensure final redirected URL still belongs to an allowed Meta CDN host
-      try {
-        const finalParsed = new URL(upstream.url || parsed.toString());
-        if (finalParsed.protocol !== 'https:' || !isAllowedFbImageProxyHost(finalParsed.hostname)) {
-          return res.status(403).end();
-        }
-      } catch {
-        return res.status(502).end();
       }
 
       const contentType = (upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();

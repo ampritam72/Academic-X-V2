@@ -1085,12 +1085,6 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
                   {filteredHomeWorkspaces.map((ws) => {
                     const prog = computeRoadmapProgress(ws.roadmap);
                     const wsStatus = ws.status || 'active';
-                    const topRailClass =
-                      wsStatus === 'completed'
-                        ? 'border-t-emerald-500'
-                        : wsStatus === 'paused'
-                        ? 'border-t-amber-500'
-                        : 'border-t-[#1A64F0]';
                     const statusBadgeClass =
                       wsStatus === 'completed'
                         ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'

@@ -18,7 +18,6 @@ import {
   Calendar,
   BookOpen,
   HelpCircle,
-  Award,
   Cloud,
   GraduationCap,
   CalendarCheck,

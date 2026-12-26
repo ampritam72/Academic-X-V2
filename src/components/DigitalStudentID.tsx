@@ -211,18 +211,16 @@ export function DigitalStudentID({ user, onEdit }: DigitalStudentIDProps) {
         >
           <TiltCard maxTilt={4}>
             <div className="rounded-[22px] p-5 ax-hero-blue text-white relative overflow-hidden">
-              <svg
+              <img
+                src="/assets/aistudio/aa_f666e7be.png"
+                alt=""
                 aria-hidden="true"
-                viewBox="0 0 260 140"
-                fill="none"
-                className="pointer-events-none select-none absolute right-0 bottom-0 w-56 h-32 opacity-[0.14] text-white"
-              >
-                <rect x="28" y="48" width="46" height="92" fill="currentColor" />
-                <rect x="82" y="24" width="64" height="116" fill="currentColor" />
-                <rect x="154" y="42" width="52" height="98" fill="currentColor" />
-                <rect x="214" y="64" width="38" height="76" fill="currentColor" />
-                <rect x="74" y="18" width="80" height="6" fill="currentColor" />
-              </svg>
+                className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-[center_62%] opacity-[0.26] mix-blend-luminosity"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0E3DA8]/50 via-transparent to-[#051B5C]/60"
+              />
 
               <div className="relative z-10">
                 {/* Top Header Strip */}

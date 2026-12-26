@@ -9,7 +9,7 @@ import { extractDocumentContent } from '../utils/fileExtractor';
 import {
   ChevronLeft, ChevronRight, BookOpen, Calendar, Zap,
   FileText, Upload, FileUp, ClipboardList, PenTool,
-  Clock, Target, ArrowRight, CheckCircle2,
+  Clock, Target, CheckCircle2,
   Brain, Pen, FileQuestion, Send, Award, RotateCcw, Code, Presentation
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';

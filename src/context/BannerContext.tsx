@@ -77,14 +77,18 @@ const BannerContext = createContext<BannerContextValue>({
 });
 
 const LEGACY_DASHBOARD_BANNER_MAP: Record<string, string> = {
-  '/assets/images/banner_welcome.webp': '/assets/aistudio/banner_welcome_5fb1f001.png',
-  '/assets/images/banner_welcome.png': '/assets/aistudio/banner_welcome_5fb1f001.png',
-  '/assets/images/banner_future.webp': '/assets/aistudio/banner_future_86be9f86.png',
-  '/assets/images/banner_future.png': '/assets/aistudio/banner_future_86be9f86.png',
-  '/assets/images/banner_dashboard_qbank.webp': '/assets/aistudio/banner_dashboard_qbank_9fc33f6e.png',
-  '/assets/images/banner_dashboard_qbank.png': '/assets/aistudio/banner_dashboard_qbank_9fc33f6e.png',
-  '/assets/images/banner_dashboard_clubs.webp': '/assets/aistudio/banner_dashboard_clubs_48bb1a3d.png',
-  '/assets/images/banner_dashboard_clubs.png': '/assets/aistudio/banner_dashboard_clubs_48bb1a3d.png',
+  '/assets/images/banner_welcome.webp': '/assets/aistudio/Gemini_Generated_Image_8e99b02bbf74cf98_43ec909d.jpeg',
+  '/assets/images/banner_welcome.png': '/assets/aistudio/Gemini_Generated_Image_8e99b02bbf74cf98_43ec909d.jpeg',
+  '/assets/aistudio/banner_welcome_5fb1f001.png': '/assets/aistudio/Gemini_Generated_Image_8e99b02bbf74cf98_43ec909d.jpeg',
+  '/assets/images/banner_future.webp': '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f_a8fc5d42.jpeg',
+  '/assets/images/banner_future.png': '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f_a8fc5d42.jpeg',
+  '/assets/aistudio/banner_future_86be9f86.png': '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f_a8fc5d42.jpeg',
+  '/assets/images/banner_dashboard_qbank.webp': '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f__2__e68cf182.jpeg',
+  '/assets/images/banner_dashboard_qbank.png': '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f__2__e68cf182.jpeg',
+  '/assets/aistudio/banner_dashboard_qbank_9fc33f6e.png': '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f__2__e68cf182.jpeg',
+  '/assets/images/banner_dashboard_clubs.webp': '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f__1__77c3f024.jpeg',
+  '/assets/images/banner_dashboard_clubs.png': '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f__1__77c3f024.jpeg',
+  '/assets/aistudio/banner_dashboard_clubs_48bb1a3d.png': '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f__1__77c3f024.jpeg',
 };
 
 function normalizeBannerAssetPath(src: string): string {
@@ -163,15 +167,8 @@ export function BannerProvider({ children }: { children: React.ReactNode }) {
     [cloudBanners]
   );
 
-  const dashboardBanners = useMemo<FeatureBannerConfig[]>(() => {
-    const activeSlides = dashboardCloudDocs.filter((b) => b.active);
-    if (activeSlides.length === 0) {
-      return DASHBOARD_BANNERS;
-    }
-    return activeSlides.map((docData) =>
-      toFeatureBanner(docData, 'from-[#061332] via-[#0F2A66] to-[#1A64F0]')
-    );
-  }, [dashboardCloudDocs]);
+  // Permanent built-in Home carousel banners (cannot be overridden by stale cloud slides)
+  const dashboardBanners = DASHBOARD_BANNERS;
 
   const pageOverrideMap = useMemo(() => {
     const map: Partial<Record<PageBannerKey, CloudBannerDoc>> = {};
@@ -187,7 +184,7 @@ export function BannerProvider({ children }: { children: React.ReactNode }) {
     () => ({
       cloudBanners,
       dashboardBanners,
-      hasCloudDashboardBanners: dashboardCloudDocs.length > 0,
+      hasCloudDashboardBanners: false,
       getCloudPageOverride: (slotKey: PageBannerKey) => pageOverrideMap[slotKey],
       getPageBanner: (fallbackBanner: FeatureBannerConfig) => {
         const slotKey = PAGE_BANNER_ID_TO_SLOT[fallbackBanner.id];

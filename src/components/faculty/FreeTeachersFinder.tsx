@@ -11,7 +11,6 @@ import {
   CalendarDays,
   ChevronRight,
   Search,
-  BookOpen,
 } from 'lucide-react';
 import { FacultyAvatar } from './FacultyAvatar';
 import {

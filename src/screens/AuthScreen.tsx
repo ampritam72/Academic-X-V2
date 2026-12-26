@@ -538,8 +538,15 @@ export function AuthScreen() {
           </span>
         </button>
 
-        {/* Bottom Varendra University Caption */}
-        <div className="mt-auto pt-8 flex flex-col items-center text-center">
+        {/* Bottom Varendra University Campus Photo & Caption */}
+        <div className="mt-auto pt-6 flex flex-col items-center text-center">
+          <div className="w-full max-w-[296px] aspect-[16/7] rounded-2xl overflow-hidden border border-white/65 dark:border-white/15 shadow-[0_8px_22px_rgba(26,100,240,0.16)] dark:shadow-[0_10px_24px_rgba(0,0,0,0.45)] mb-2.5">
+            <img
+              src="/assets/aistudio/aa_f666e7be.png"
+              alt="Varendra University Campus"
+              className="w-full h-full object-cover object-[center_72%] select-none pointer-events-none"
+            />
+          </div>
           <p className="text-[13px] font-bold text-[#0F172A] dark:text-white leading-tight">
             Varendra University
           </p>

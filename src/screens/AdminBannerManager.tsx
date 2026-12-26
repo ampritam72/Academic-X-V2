@@ -8,33 +8,23 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronLeft,
   Image as ImageIcon,
-  Plus,
   Pencil,
-  Trash2,
   RotateCcw,
-  UploadCloud,
-  Eye,
-  EyeOff,
   X,
   LayoutGrid,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
-  addDoc,
-  collection,
   deleteDoc,
   doc,
   serverTimestamp,
   setDoc,
-  updateDoc,
-  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import {
   useBanners,
   PAGE_SLOT_LABELS,
-  type CloudBannerDoc,
 } from '../context/BannerContext';
 import {
   DASHBOARD_BANNERS,
@@ -79,12 +69,10 @@ const PAGE_SLOTS = Object.keys(PAGE_BANNERS) as PageBannerKey[];
 
 export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
   const { user } = useAuth();
-  const { cloudBanners, hasCloudDashboardBanners, getCloudPageOverride } = useBanners();
+  const { getCloudPageOverride } = useBanners();
   const isAdmin = Boolean(user?.roles?.includes('Admin'));
 
   const [tab, setTab] = useState<'dashboard' | 'pages'>('dashboard');
-  const [seeding, setSeeding] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Modal editor state
   const [editorOpen, setEditorOpen] = useState(false);
@@ -107,8 +95,6 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
     order: 1,
   });
 
-  const dashboardCloudSlides = cloudBanners.filter((b) => b.placement === 'dashboard');
-
   if (!isAdmin) {
     return (
       <div className="min-h-[100dvh] bg-transparent flex items-center justify-center p-6 text-center">
@@ -126,44 +112,6 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
       </div>
     );
   }
-
-  const openNewDashboardSlide = () => {
-    setEditingDocId(null);
-    setEditorPlacement('dashboard');
-    setEditorSlotKey('');
-    setForm({
-      imageSrc: '',
-      imageAlt: '',
-      fullBleedGraphic: false,
-      titleLine1: '',
-      titleAccent: '',
-      subtitle: '',
-      route: '/notices',
-      fallbackGradient: GRADIENT_PRESETS[0].value,
-      active: true,
-      order: dashboardCloudSlides.length + 1,
-    });
-    setEditorOpen(true);
-  };
-
-  const openEditDashboardSlide = (slide: CloudBannerDoc) => {
-    setEditingDocId(slide.id);
-    setEditorPlacement('dashboard');
-    setEditorSlotKey('');
-    setForm({
-      imageSrc: slide.imageSrc,
-      imageAlt: slide.imageAlt,
-      fullBleedGraphic: slide.fullBleedGraphic,
-      titleLine1: slide.titleLine1,
-      titleAccent: slide.titleAccent,
-      subtitle: slide.subtitle,
-      route: slide.route,
-      fallbackGradient: slide.fallbackGradient || GRADIENT_PRESETS[0].value,
-      active: slide.active,
-      order: slide.order,
-    });
-    setEditorOpen(true);
-  };
 
   const openEditPageSlot = (slotKey: PageBannerKey) => {
     const existing = getCloudPageOverride(slotKey);
@@ -215,52 +163,6 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
       showToast('Failed to process image.', 'error');
     } finally {
       setCompressing(false);
-    }
-  };
-
-  const handleSeedDefaultDashboard = async () => {
-    if (!user?.id || seeding) return;
-    setSeeding(true);
-    try {
-      const batch = writeBatch(db);
-      DASHBOARD_BANNERS.forEach((b, idx) => {
-        // Keep only portable URLs (/assets/...) or empty so built-in gradient works cleanly
-        const portableImg =
-          typeof b.imageSrc === 'string' && (b.imageSrc.startsWith('/assets/') || b.imageSrc.startsWith('https://'))
-            ? b.imageSrc
-            : '';
-        batch.set(doc(db, 'app_banners', `dash_default_${idx + 1}`), {
-          placement: 'dashboard',
-          slotKey: '',
-          imageSrc: portableImg,
-          imageAlt: b.imageAlt.slice(0, 140),
-          fullBleedGraphic: Boolean(b.fullBleedGraphic && portableImg),
-          titleLine1: (b.titleLine1 || '').slice(0, 80),
-          titleAccent: (b.titleAccent || '').slice(0, 80),
-          subtitle: (b.subtitle || '').slice(0, 180),
-          route: b.route || '',
-          fallbackGradient: b.fallbackGradient.slice(0, 120),
-          active: true,
-          order: idx + 1,
-          updatedBy: user.id,
-          updatedAt: serverTimestamp(),
-        });
-      });
-      await batch.commit();
-      await recordAuditLog({
-        actorUid: user.id,
-        actorName: user.fullName,
-        action: 'seed_app_banners',
-        targetType: 'app_banners',
-        targetId: 'dashboard_defaults',
-        details: 'Published default Home carousel slides to Firestore',
-      });
-      showToast('Default Home carousel slides published!', 'success');
-    } catch (err) {
-      console.error('Seed banners error:', err);
-      showToast('Failed to publish default slides.', 'error');
-    } finally {
-      setSeeding(false);
     }
   };
 
@@ -321,20 +223,6 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
           details: `Updated ${PAGE_SLOT_LABELS[editorSlotKey as PageBannerKey] || editorSlotKey} banner`,
         });
         showToast('Page banner updated live!', 'success');
-      } else if (editingDocId) {
-        await updateDoc(doc(db, 'app_banners', editingDocId), payload);
-        showToast('Carousel slide updated!', 'success');
-      } else {
-        const created = await addDoc(collection(db, 'app_banners'), payload);
-        await recordAuditLog({
-          actorUid: user.id,
-          actorName: user.fullName,
-          action: 'create_dashboard_banner',
-          targetType: 'app_banners',
-          targetId: created.id,
-          details: `Added Home carousel slide: ${imageAlt}`,
-        });
-        showToast('New Home carousel banner published!', 'success');
       }
       setEditorOpen(false);
     } catch (err) {
@@ -345,25 +233,10 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
     }
   };
 
-  const handleToggleActive = async (slide: CloudBannerDoc) => {
-    if (!user?.id) return;
-    try {
-      await updateDoc(doc(db, 'app_banners', slide.id), {
-        active: !slide.active,
-        updatedBy: user.id,
-        updatedAt: serverTimestamp(),
-      });
-      showToast(slide.active ? 'Banner hidden from users' : 'Banner is now live', 'info');
-    } catch {
-      showToast('Failed to update banner visibility.', 'error');
-    }
-  };
-
   const handleDeleteBanner = async (id: string, label: string) => {
     if (!user?.id) return;
     try {
       await deleteDoc(doc(db, 'app_banners', id));
-      setConfirmDeleteId(null);
       await recordAuditLog({
         actorUid: user.id,
         actorName: user.fullName,
@@ -411,15 +284,6 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
             </p>
           </div>
         </div>
-        {tab === 'dashboard' && (
-          <button
-            type="button"
-            onClick={openNewDashboardSlide}
-            className="px-3 py-2 rounded-[12px] bg-white hover:bg-[#EBF3FF] text-[#1A64F0] text-[11.5px] font-extrabold flex items-center gap-1 shadow-sm active:scale-95 transition-all shrink-0 cursor-pointer"
-          >
-            <Plus size={14} strokeWidth={2.6} /> Add Slide
-          </button>
-        )}
       </header>
 
       <div className="p-5 space-y-4">
@@ -434,7 +298,7 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
                 : 'text-[#475569] dark:text-slate-400'
             }`}
           >
-            <SlidersHorizontal size={14} /> Home Carousel ({hasCloudDashboardBanners ? dashboardCloudSlides.length : DASHBOARD_BANNERS.length})
+            <SlidersHorizontal size={14} /> Home Carousel ({DASHBOARD_BANNERS.length})
           </button>
           <button
             type="button"
@@ -451,120 +315,32 @@ export function AdminBannerManager({ onBack }: AdminBannerManagerProps) {
 
         {tab === 'dashboard' ? (
           <div className="space-y-3.5">
-            {!hasCloudDashboardBanners && (
-              <div className="clay-glass p-4 rounded-[20px] border border-[#BFD6FA] dark:border-blue-500/30 space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
-                    <ImageIcon size={17} />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-xs font-extrabold text-[#0F172A] dark:text-white">
-                      Using Built-In Home Carousel (4 Slides)
-                    </h3>
-                    <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5 leading-relaxed">
-                      Add your own live carousel slide or publish the starter slides to Firestore so you can customize, reorder, or hide any slide anytime.
-                    </p>
-                  </div>
+            <div className="clay-glass p-4 rounded-[20px] border border-[#BFD6FA] dark:border-blue-500/30">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#1A64F0] text-white flex items-center justify-center shrink-0 clay-icon-well">
+                  <ImageIcon size={17} />
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSeedDefaultDashboard}
-                    disabled={seeding}
-                    className="flex-1 py-2.5 rounded-xl bg-[#EBF3FF] dark:bg-slate-800 border border-[#D4E4FC] dark:border-slate-700 text-[#1A64F0] dark:text-[#60A5FA] text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  >
-                    <UploadCloud size={14} /> {seeding ? 'Publishing...' : 'Publish Starter Slides'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openNewDashboardSlide}
-                    className="flex-1 py-2.5 rounded-xl gradient-btn text-xs font-bold flex items-center justify-center gap-1.5"
-                  >
-                    <Plus size={14} /> Create Custom Slide
-                  </button>
+                <div className="min-w-0">
+                  <h3 className="text-xs font-extrabold text-[#0F172A] dark:text-white">
+                    Permanent Home Carousel (4 Slides)
+                  </h3>
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5 leading-relaxed">
+                    These 4 official Varendra University campus banners are locked as the permanent Home carousel and cannot be overwritten by older cloud slides.
+                  </p>
                 </div>
               </div>
-            )}
+            </div>
 
-            {hasCloudDashboardBanners ? (
-              dashboardCloudSlides.map((slide) => (
-                <div key={slide.id} className="clay-glass p-3.5 rounded-[22px] space-y-3">
-                  <PageFeatureBanner
-                    banner={{
-                      id: slide.id,
-                      imageSrc: slide.imageSrc,
-                      imageAlt: slide.imageAlt,
-                      fullBleedGraphic: slide.fullBleedGraphic,
-                      titleLine1: slide.titleLine1,
-                      titleAccent: slide.titleAccent,
-                      subtitle: slide.subtitle,
-                      fallbackGradient: slide.fallbackGradient,
-                    }}
-                  />
-                  <div className="flex items-center justify-between gap-2 px-1">
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-[#0F172A] dark:text-white truncate">
-                        #{slide.order} · {slide.titleLine1 || slide.imageAlt || 'Custom Slide'}
-                      </p>
-                      <p className="text-[10.5px] text-[#64748B] font-medium">
-                        {slide.active ? 'Live on Home' : 'Hidden'} · Route: {slide.route || 'None'}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleActive(slide)}
-                        className={`p-2 rounded-[10px] border text-xs ${
-                          slide.active
-                            ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-                            : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
-                        }`}
-                        title={slide.active ? 'Hide Slide' : 'Show Slide'}
-                      >
-                        {slide.active ? <Eye size={14} /> : <EyeOff size={14} />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openEditDashboardSlide(slide)}
-                        className="p-2 rounded-[10px] bg-[#EBF3FF] dark:bg-slate-800 border border-[#DCE8FA] dark:border-slate-700 text-[#1A64F0] dark:text-[#60A5FA]"
-                        title="Edit Slide"
-                      >
-                        <Pencil size={14} />
-                      </button>
-                      {confirmDeleteId === slide.id ? (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteBanner(slide.id, slide.imageAlt)}
-                          className="px-2.5 py-1.5 rounded-[10px] bg-rose-500 text-white text-[10px] font-bold"
-                        >
-                          Delete?
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(slide.id)}
-                          className="p-2 rounded-[10px] bg-rose-50 dark:bg-rose-500/10 text-rose-500"
-                          title="Delete Slide"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
+            <div className="space-y-3">
+              {DASHBOARD_BANNERS.map((b, i) => (
+                <div key={b.id} className="clay-glass p-3 rounded-[22px] space-y-2">
+                  <PageFeatureBanner banner={b} />
+                  <p className="text-[11px] font-bold text-[#64748B] dark:text-slate-400 px-1">
+                    Permanent Slide #{i + 1} · Target: {b.route || 'None'}
+                  </p>
                 </div>
-              ))
-            ) : (
-              <div className="space-y-3">
-                {DASHBOARD_BANNERS.map((b, i) => (
-                  <div key={b.id} className="clay-glass p-3 rounded-[22px] space-y-2 opacity-90">
-                    <PageFeatureBanner banner={b} />
-                    <p className="text-[11px] font-bold text-[#64748B] px-1">
-                      Built-in Slide #{i + 1} · Target: {b.route || 'None'}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
+              ))}
+            </div>
           </div>
         ) : (
           <div className="space-y-3.5">

@@ -437,7 +437,7 @@ export async function createSectionScheduleEvent(
 }
 
 export async function updateSectionScheduleEvent(
-  user: UserProfile,
+  _user: UserProfile,
   sourceId: string,
   input: CalendarEventInput
 ): Promise<void> {
