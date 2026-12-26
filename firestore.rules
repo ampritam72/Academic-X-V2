@@ -327,6 +327,50 @@ service cloud.firestore {
         && data.get('authorRole', '') is string && data.get('authorRole', '').size() <= 40;
     }
 
+    function isSafeFbCdnUrl(url, maxLen) {
+      return url is string
+        && url.size() <= maxLen
+        && (url == '' || url.matches('^https?://.*'));
+    }
+
+    function isValidClubFbPost(data, clubId) {
+      return data.keys().hasAll(['clubId', 'postUrl', 'publishedAtMs'])
+        && data.keys().hasOnly([
+          'clubId', 'clubName', 'clubLogoUrl', 'text', 'imageUrl', 'postUrl',
+          'publishedAt', 'publishedAtMs', 'reactionsCount', 'commentsCount',
+          'sharesCount', 'syncedAt'
+        ])
+        && data.clubId == clubId
+        && data.get('clubName', '') is string && data.get('clubName', '').size() <= 120
+        && isSafeFbCdnUrl(data.get('clubLogoUrl', ''), 2000)
+        && data.get('text', '') is string && data.get('text', '').size() <= 5000
+        && isSafeFbCdnUrl(data.get('imageUrl', ''), 2000)
+        && data.postUrl is string && data.postUrl.size() >= 8 && data.postUrl.size() <= 1500
+        && data.postUrl.matches('^https?://.*')
+        && data.get('publishedAt', '') is string && data.get('publishedAt', '').size() <= 64
+        && data.publishedAtMs is int && data.publishedAtMs >= 0
+        && data.get('reactionsCount', 0) is int && data.get('reactionsCount', 0) >= 0 && data.get('reactionsCount', 0) <= 100000000
+        && data.get('commentsCount', 0) is int && data.get('commentsCount', 0) >= 0 && data.get('commentsCount', 0) <= 100000000
+        && data.get('sharesCount', 0) is int && data.get('sharesCount', 0) >= 0 && data.get('sharesCount', 0) <= 100000000;
+    }
+
+    function isValidClubFbSyncMeta(data, clubId) {
+      return data.keys().hasAll(['clubId', 'lastSyncedAtMs', 'lastStatus', 'updatedBy'])
+        && data.keys().hasOnly([
+          'clubId', 'lastSyncedAtMs', 'lastPostDate', 'lastPostMs',
+          'sourceUrl', 'lastStatus', 'lastCount', 'updatedBy'
+        ])
+        && data.clubId == clubId
+        && data.lastSyncedAtMs is int && data.lastSyncedAtMs >= 0
+        && data.get('lastPostDate', '') is string && data.get('lastPostDate', '').size() <= 16
+        && (data.get('lastPostDate', '') == '' || data.get('lastPostDate', '').matches('^\\d{4}-\\d{2}-\\d{2}$'))
+        && data.get('lastPostMs', 0) is int && data.get('lastPostMs', 0) >= 0
+        && isSafeExternalUrl(data.get('sourceUrl', ''))
+        && data.lastStatus in ['ok', 'empty', 'error']
+        && data.get('lastCount', 0) is int && data.get('lastCount', 0) >= 0 && data.get('lastCount', 0) <= 100
+        && data.updatedBy == request.auth.uid;
+    }
+
     function isSingleUidListToggle(oldList, newList) {
       return (
         !(request.auth.uid in oldList) &&
@@ -1689,6 +1733,36 @@ service cloud.firestore {
             (isSignedIn() && selfToggleInterestedOnly())
           );
       }
+
+      match /fb_posts/{postId} {
+        allow get: if isSignedIn() && isValidId(clubId) && isValidId(postId);
+        allow list: if isSignedIn() && isValidId(clubId);
+
+        allow create, update: if isValidId(clubId)
+          && isValidId(postId)
+          && exists(/databases/$(database)/documents/clubs/$(clubId))
+          && (isAdmin() || isClubLeaderFor(clubId))
+          && isValidClubFbPost(incoming(), clubId);
+
+        allow delete: if isValidId(clubId)
+          && isValidId(postId)
+          && (isAdmin() || isClubLeaderFor(clubId));
+      }
+
+      match /fb_meta/{metaId} {
+        allow get: if isSignedIn() && isValidId(clubId) && isValidId(metaId);
+        allow list: if isSignedIn() && isValidId(clubId);
+
+        allow create, update: if isValidId(clubId)
+          && metaId == 'sync'
+          && exists(/databases/$(database)/documents/clubs/$(clubId))
+          && (isAdmin() || isClubLeaderFor(clubId))
+          && isValidClubFbSyncMeta(incoming(), clubId);
+
+        allow delete: if isValidId(clubId)
+          && isValidId(metaId)
+          && isAdmin();
+      }
     }
 
     // ---------- 9. Chats & Messages ----------
@@ -1997,7 +2071,7 @@ service cloud.firestore {
           'authorId', 'authorName', 'authorAvatar', 'authorBatch', 'authorRole',
           'category', 'title', 'content', 'imageUrl', 'contactInfo',
           'status', 'isPinned', 'likedBy', 'likeCount', 'commentCount',
-          'bestCommentId', 'createdAt', 'updatedAt'
+          'bestCommentId', 'lastCommentId', 'createdAt', 'updatedAt'
         ])
         && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
         && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
@@ -2016,7 +2090,8 @@ service cloud.firestore {
         && (data.get('likedBy', []).size() == 0 || data.get('likedBy', [])[0] is string)
         && data.likeCount is int && data.likeCount >= 0 && data.likeCount <= 100000
         && data.commentCount is int && data.commentCount >= 0 && data.commentCount <= 100000
-        && data.get('bestCommentId', '') is string && data.get('bestCommentId', '').size() <= 128;
+        && data.get('bestCommentId', '') is string && data.get('bestCommentId', '').size() <= 128
+        && data.get('lastCommentId', '') is string && data.get('lastCommentId', '').size() <= 128;
     }
 
     function selfToggleStudentPostLikeOnly() {
@@ -2036,12 +2111,20 @@ service cloud.firestore {
         && (addingSelf || removingSelf);
     }
 
-    function commentCounterStepOnly() {
-      return incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt'])
-        && (
-          incoming().commentCount == existing().commentCount + 1 ||
-          incoming().commentCount == existing().commentCount - 1
-        );
+    function commentCounterStepOnly(postId) {
+      let cid = incoming().get('lastCommentId', '');
+      let validCid = cid is string && cid.size() > 0 && isValidId(cid);
+      let commentPath = /databases/$(database)/documents/student_posts/$(postId)/comments/$(cid);
+      let addingOwnComment = incoming().commentCount == existing().commentCount + 1
+        && !exists(commentPath)
+        && existsAfter(commentPath)
+        && getAfter(commentPath).data.authorId == request.auth.uid;
+      let deletingComment = incoming().commentCount == existing().commentCount - 1
+        && exists(commentPath)
+        && !existsAfter(commentPath);
+      return incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'lastCommentId', 'updatedAt'])
+        && validCid
+        && (addingOwnComment || deletingComment);
     }
 
     function isValidStudentPostComment(data, postId) {
@@ -2093,7 +2176,7 @@ service cloud.firestore {
             ])
           ) ||
           selfToggleStudentPostLikeOnly() ||
-          commentCounterStepOnly()
+          commentCounterStepOnly(postId)
         );
 
       allow delete: if isValidId(postId) && (

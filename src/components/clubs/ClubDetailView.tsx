@@ -35,6 +35,7 @@ import {
   XCircle,
   Clock,
   Maximize2,
+  RefreshCw,
 } from 'lucide-react';
 import type {
   Club,
@@ -42,6 +43,8 @@ import type {
   ClubAnnouncementCategory,
   ClubApplication,
   ClubEvent,
+  ClubFbSyncMeta,
+  ClubFeedPost,
   ClubGalleryPhoto,
   ClubGalleryTag,
   ClubMember,
@@ -54,13 +57,17 @@ import {
   createClubAnnouncement,
   deleteClubAnnouncement,
   deleteClubGalleryPhoto,
+  FB_AUTO_SYNC_COOLDOWN_MS,
   fetchClubAnnouncements,
   fetchClubApplications,
+  fetchClubFbPosts,
+  fetchClubFbSyncMeta,
   fetchClubGallery,
   fetchClubMembers,
   fetchMyClubApplication,
   reviewClubApplication,
   submitClubApplication,
+  syncClubsFacebookPostsViaApify,
   toggleAnnouncementReactionInFirestore,
   updateClubAnnouncement,
   withdrawClubApplication,
@@ -72,6 +79,7 @@ import { ClubEventFormModal } from './ClubEventFormModal';
 import { ClubAnnouncementModal } from './ClubAnnouncementModal';
 import { ClubApplicationModal } from './ClubApplicationModal';
 import { ClubGalleryModal } from './ClubGalleryModal';
+import { ClubFeedCard, ClubFeedListSkeleton } from '../ClubFeedCard';
 import {
   ClubCoverGraphic,
   ClubCrest,
@@ -91,6 +99,8 @@ interface ClubDetailViewProps {
   isAdmin: boolean;
   canManage: boolean;
   isInFirestore: boolean;
+  initialTab?: DetailTab;
+  initialUpdatesSource?: 'notices' | 'facebook';
   onBack: () => void;
   onToggleJoin: (club: Club) => Promise<void>;
   onSaveClub: (club: Club, draft: Partial<Club>) => Promise<void>;
@@ -120,6 +130,8 @@ export function ClubDetailView({
   isAdmin,
   canManage,
   isInFirestore,
+  initialTab = 'overview',
+  initialUpdatesSource,
   onBack,
   onToggleJoin,
   onSaveClub,
@@ -127,9 +139,20 @@ export function ClubDetailView({
   onSelectEvent,
   onToggleEventInterested,
 }: ClubDetailViewProps) {
-  const [activeTab, setActiveTab] = useState<DetailTab>('overview');
+  const [activeTab, setActiveTab] = useState<DetailTab>(initialTab);
+  const [updatesSource, setUpdatesSource] = useState<'notices' | 'facebook'>(
+    initialUpdatesSource || 'notices'
+  );
+  const [autoPickedSourceClubId, setAutoPickedSourceClubId] = useState<string | null>(
+    initialUpdatesSource ? club.id : null
+  );
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [announcements, setAnnouncements] = useState<ClubAnnouncement[]>([]);
+  const [fbPosts, setFbPosts] = useState<ClubFeedPost[]>([]);
+  const [fbSyncMeta, setFbSyncMeta] = useState<ClubFbSyncMeta | null>(null);
+  const [syncingFb, setSyncingFb] = useState(false);
+  const [fbSyncNotice, setFbSyncNotice] = useState<string | null>(null);
+  const [autoSyncedFbClubId, setAutoSyncedFbClubId] = useState<string | null>(null);
   const [gallery, setGallery] = useState<ClubGalleryPhoto[]>([]);
   const [myApplication, setMyApplication] = useState<ClubApplication | null>(null);
   const [applications, setApplications] = useState<ClubApplication[]>([]);
@@ -160,14 +183,34 @@ export function ClubDetailView({
 
   useEffect(() => {
     setConfirmLeave(false);
-    setActiveTab('overview');
+    setActiveTab(initialTab || 'overview');
+    setUpdatesSource(initialUpdatesSource || 'notices');
+    setAutoPickedSourceClubId(initialUpdatesSource ? club.id : null);
+    setAutoSyncedFbClubId(null);
+    setFbSyncNotice(null);
     setMemberSearch('');
-  }, [club.id]);
+  }, [club.id, initialTab, initialUpdatesSource]);
+
+  // If a club has no internal notices yet but has a public Facebook page, default to showing its live Facebook feed
+  useEffect(() => {
+    if (loadingFeed || autoPickedSourceClubId === club.id) return;
+    if (!club.fbPageUrl) {
+      setUpdatesSource('notices');
+      setAutoPickedSourceClubId(club.id);
+      return;
+    }
+    if (announcements.length === 0) {
+      setUpdatesSource('facebook');
+    }
+    setAutoPickedSourceClubId(club.id);
+  }, [loadingFeed, club.id, club.fbPageUrl, announcements.length, autoPickedSourceClubId]);
 
   useEffect(() => {
     if (!isInFirestore) {
       setMembers([]);
       setAnnouncements([]);
+      setFbPosts([]);
+      setFbSyncMeta(null);
       setGallery([]);
       setMyApplication(null);
       setApplications([]);
@@ -179,14 +222,18 @@ export function ClubDetailView({
       fetchClubMembers(club.id),
       fetchClubAnnouncements(club.id),
       fetchClubGallery(club.id),
+      fetchClubFbPosts(club.id, 15),
+      fetchClubFbSyncMeta(club.id),
       user?.id ? fetchMyClubApplication(club.id, user.id) : Promise.resolve(null),
       canManage ? fetchClubApplications(club.id) : Promise.resolve([]),
     ])
-      .then(([mList, aList, gList, myApp, allApps]) => {
+      .then(([mList, aList, gList, fbList, fbMeta, myApp, allApps]) => {
         if (!active) return;
         setMembers(mList);
         setAnnouncements(aList);
         setGallery(gList);
+        setFbPosts(fbList);
+        setFbSyncMeta(fbMeta);
         setMyApplication(myApp);
         setApplications(allApps);
       })
@@ -197,6 +244,99 @@ export function ClubDetailView({
       active = false;
     };
   }, [club.id, isInFirestore, user?.id, canManage]);
+
+  const formatLastSyncedLabel = (ms?: number) => {
+    if (!ms || ms <= 0) return 'Never synced';
+    const diffMs = Date.now() - ms;
+    const mins = Math.floor(diffMs / 60_000);
+    if (mins < 1) return 'Synced just now';
+    if (mins < 60) return `Synced ${mins}m ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `Synced ${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `Synced ${days}d ago`;
+  };
+
+  const handleSyncFacebookNow = async (mode: 'auto' | 'manual') => {
+    if (!isAdmin || !isInFirestore || !club.fbPageUrl || !user?.id || syncingFb) return;
+    setSyncingFb(true);
+    if (mode === 'manual') setFbSyncNotice(null);
+
+    try {
+      const result = await syncClubsFacebookPostsViaApify({
+        clubs: [club],
+        mode,
+        uid: user.id,
+      });
+
+      if (result.errorCode === 'APIFY_NOT_CONFIGURED') {
+        if (mode === 'manual') {
+          setFbSyncNotice('Add APIFY_API_TOKEN in server environment settings to enable live Facebook syncing.');
+          showToast('Apify API token is not configured yet.', 'info');
+        }
+        return;
+      }
+
+      if (result.errorCode && result.errorMessage) {
+        if (mode === 'manual') {
+          setFbSyncNotice(result.errorMessage);
+          showToast(result.errorMessage, 'error');
+        }
+        return;
+      }
+
+      if (result.syncedClubs === 0 && result.skippedCooldown > 0) {
+        if (mode === 'manual') {
+          const waitMins = result.nextSyncAtMs
+            ? Math.max(1, Math.ceil((result.nextSyncAtMs - Date.now()) / 60_000))
+            : 30;
+          const msg = `Cooldown active to protect Apify credits. Try again in ${waitMins} min.`;
+          setFbSyncNotice(msg);
+          showToast(msg, 'info');
+        }
+        return;
+      }
+
+      const [freshPosts, freshMeta] = await Promise.all([
+        fetchClubFbPosts(club.id, 15),
+        fetchClubFbSyncMeta(club.id),
+      ]);
+      setFbPosts(freshPosts);
+      setFbSyncMeta(freshMeta);
+      setFbSyncNotice(null);
+      if (mode === 'manual') {
+        showToast(
+          result.savedPosts > 0
+            ? `Synced ${result.savedPosts} Facebook post${result.savedPosts === 1 ? '' : 's'}!`
+            : 'Checked Facebook — no new posts right now.',
+          'success'
+        );
+      }
+    } finally {
+      setSyncingFb(false);
+    }
+  };
+
+  // Silent 12-hour background auto-sync when an Admin views a club with a public Facebook page
+  useEffect(() => {
+    if (
+      loadingFeed ||
+      !isAdmin ||
+      !isInFirestore ||
+      !club.fbPageUrl ||
+      !user?.id ||
+      autoSyncedFbClubId === club.id ||
+      activeTab !== 'updates'
+    ) {
+      return;
+    }
+    const lastMs = fbSyncMeta?.lastSyncedAtMs || 0;
+    const isDue = lastMs === 0 || Date.now() - lastMs >= FB_AUTO_SYNC_COOLDOWN_MS;
+    setAutoSyncedFbClubId(club.id);
+    if (isDue) {
+      void handleSyncFacebookNow('auto');
+    }
+  }, [loadingFeed, isAdmin, isInFirestore, club.id, club.fbPageUrl, user?.id, fbSyncMeta, activeTab, autoSyncedFbClubId]);
 
   const liveMemberCount = Math.max(club.memberCount || 0, members.length, isJoined ? 1 : 0);
 
@@ -1070,30 +1210,197 @@ export function ClubDetailView({
               transition={{ duration: 0.18 }}
               className="space-y-3.5"
             >
-              <div className="flex items-center justify-between px-1">
+              <div className="flex items-center justify-between gap-2 px-1 flex-wrap">
                 <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-slate-400 flex items-center gap-1.5">
                   <Megaphone size={13} className="text-[#1A64F0]" /> Club Updates &amp; Notices
                 </h2>
-                {canManage && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingPost(null);
-                      setAnnouncementModalOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1A64F0] text-white text-[11px] font-extrabold cursor-pointer active:scale-95"
-                  >
-                    <PlusCircle size={13} /> Post Update
-                  </button>
-                )}
+                <div className="flex items-center gap-2">
+                  {canManage && !club.fbPageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditorInitialTab('links');
+                        setEditorOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-extrabold cursor-pointer active:scale-95"
+                    >
+                      <Globe size={12} /> Link FB Page
+                    </button>
+                  )}
+                  {canManage && updatesSource === 'notices' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPost(null);
+                        setAnnouncementModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#1A64F0] text-white text-[11px] font-extrabold cursor-pointer active:scale-95"
+                    >
+                      <PlusCircle size={13} /> Post Update
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {loadingFeed ? (
+              {club.fbPageUrl && (
+                <div
+                  role="tablist"
+                  aria-label="Club updates source"
+                  className="grid grid-cols-2 gap-1.5 p-1 rounded-[14px] bg-[#EBF3FF] dark:bg-[#0D162D] border border-[#DCE8FA] dark:border-[#1D3158]"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={updatesSource === 'notices'}
+                    onClick={() => setUpdatesSource('notices')}
+                    className={`py-2 px-3 rounded-[10px] text-[12px] font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      updatesSource === 'notices'
+                        ? 'bg-[#1A64F0] text-white shadow-sm'
+                        : 'text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
+                    }`}
+                  >
+                    <Megaphone size={13} />
+                    <span>Club Notices</span>
+                    {announcements.length > 0 && (
+                      <span
+                        className={`text-[10px] font-mono tabular-nums ${
+                          updatesSource === 'notices' ? 'text-white/90' : 'text-[#64748B] dark:text-slate-400'
+                        }`}
+                      >
+                        {announcements.length}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={updatesSource === 'facebook'}
+                    onClick={() => setUpdatesSource('facebook')}
+                    className={`py-2 px-3 rounded-[10px] text-[12px] font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      updatesSource === 'facebook'
+                        ? 'bg-[#1A64F0] text-white shadow-sm'
+                        : 'text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'
+                    }`}
+                  >
+                    <Globe size={13} />
+                    <span>Facebook Feed</span>
+                    {fbPosts.length > 0 && (
+                      <span
+                        className={`text-[10px] font-mono tabular-nums ${
+                          updatesSource === 'facebook' ? 'text-white/90' : 'text-[#64748B] dark:text-slate-400'
+                        }`}
+                      >
+                        {fbPosts.length}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              {club.fbPageUrl && updatesSource === 'facebook' ? (
+                <div className="space-y-3.5">
+                  {/* Compact Facebook Feed Control Header */}
+                  <div className="ax-card rounded-[16px] px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+                    <div className="min-w-0">
+                      <p className="text-[11.5px] font-extrabold text-[#0F172A] dark:text-white truncate">
+                        {isAdmin ? 'Cached Official Page Posts' : 'Official Facebook Page Posts'}
+                      </p>
+                      <p className="text-[10.5px] font-medium text-[#64748B] dark:text-slate-400 truncate">
+                        {isAdmin
+                          ? `${formatLastSyncedLabel(fbSyncMeta?.lastSyncedAtMs)} · Auto-checks every 12h`
+                          : formatLastSyncedLabel(fbSyncMeta?.lastSyncedAtMs)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {isAdmin && isInFirestore && (
+                        <button
+                          type="button"
+                          disabled={syncingFb}
+                          onClick={() => void handleSyncFacebookNow('manual')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EBF3FF] dark:bg-[#17264A] border border-[#DCE8FA] dark:border-[#233554] text-[#1A64F0] dark:text-[#60A5FA] text-[11px] font-extrabold cursor-pointer active:scale-95 disabled:opacity-60"
+                        >
+                          <RefreshCw size={12} className={syncingFb ? 'animate-spin' : ''} />
+                          <span>{syncingFb ? 'Syncing...' : 'Sync Now'}</span>
+                        </button>
+                      )}
+                      <a
+                        href={club.fbPageUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1A64F0] hover:bg-[#1554D1] text-white text-[11px] font-extrabold whitespace-nowrap"
+                      >
+                        <span>Open Page</span>
+                        <ExternalLink size={11} />
+                      </a>
+                    </div>
+                  </div>
+
+                  {fbSyncNotice && isAdmin && (
+                    <div className="rounded-[14px] px-3.5 py-2.5 bg-[#EBF3FF] dark:bg-[#101E3A] border border-[#1A64F0]/25 text-[11.5px] font-semibold text-[#1E3A8A] dark:text-[#93C5FD]">
+                      {fbSyncNotice}
+                    </div>
+                  )}
+
+                  {loadingFeed || (syncingFb && fbPosts.length === 0) ? (
+                    <ClubFeedListSkeleton count={2} />
+                  ) : fbPosts.length === 0 ? (
+                    <div className="ax-card rounded-[20px] p-7 text-center space-y-3">
+                      <div className="w-12 h-12 rounded-2xl bg-[#1A64F0] text-white flex items-center justify-center mx-auto clay-icon-well">
+                        <Globe size={22} />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-sm font-extrabold text-[#0F172A] dark:text-white">
+                          No Cached Facebook Posts Yet
+                        </p>
+                        <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
+                          {isAdmin
+                            ? 'Tap Sync Now to fetch the latest 10 public posts via Apify and cache them in Academic X.'
+                            : 'Public posts from this club page will appear here once updated by an admin.'}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-center gap-2 flex-wrap">
+                        {isAdmin && isInFirestore && (
+                          <button
+                            type="button"
+                            disabled={syncingFb}
+                            onClick={() => void handleSyncFacebookNow('manual')}
+                            className="gradient-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-60"
+                          >
+                            <RefreshCw size={13} className={syncingFb ? 'animate-spin' : ''} />
+                            {syncingFb ? 'Syncing...' : 'Sync Posts Now'}
+                          </button>
+                        )}
+                        <a
+                          href={club.fbPageUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EBF3FF] dark:bg-[#17264A] text-[#1A64F0] dark:text-[#60A5FA] text-xs font-extrabold"
+                        >
+                          Open on Facebook <ExternalLink size={12} />
+                        </a>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3.5">
+                      {fbPosts.map((fbPost) => (
+                        <ClubFeedCard
+                          key={fbPost.id}
+                          post={{
+                            ...fbPost,
+                            clubName: fbPost.clubName || club.name,
+                            clubLogoUrl: fbPost.clubLogoUrl || club.logoUrl,
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : loadingFeed ? (
                 <div className="ax-card rounded-[20px] p-6 text-center text-xs font-semibold text-[#64748B]">
                   Loading club updates...
                 </div>
               ) : announcements.length === 0 ? (
-                <div className="ax-card rounded-[20px] p-8 text-center space-y-2">
+                <div className="ax-card rounded-[20px] p-8 text-center space-y-2.5">
                   <div className="w-12 h-12 rounded-2xl bg-[#1A64F0] text-white flex items-center justify-center mx-auto clay-icon-well">
                     <Megaphone size={22} />
                   </div>

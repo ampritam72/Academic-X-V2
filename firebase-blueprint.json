@@ -282,6 +282,42 @@
       },
       "required": ["clubId", "title", "content", "category", "authorUid", "authorName"]
     },
+    "ClubFbPost": {
+      "title": "Club Cached Facebook Post",
+      "description": "Public Facebook Page post synced via Apify and cached in Firestore for native Academic X display",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "maxLength": 128 },
+        "clubName": { "type": "string", "maxLength": 120 },
+        "clubLogoUrl": { "type": "string", "maxLength": 2000 },
+        "text": { "type": "string", "maxLength": 5000 },
+        "imageUrl": { "type": "string", "maxLength": 2000 },
+        "postUrl": { "type": "string", "maxLength": 1500 },
+        "publishedAt": { "type": "string", "maxLength": 64 },
+        "publishedAtMs": { "type": "integer" },
+        "reactionsCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "sharesCount": { "type": "integer" },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clubId", "postUrl", "publishedAtMs"]
+    },
+    "ClubFbSyncMeta": {
+      "title": "Club Facebook Sync Metadata",
+      "description": "Tracks last Apify sync timestamp and newest post date for 12-hour cooldown and delta fetching",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "maxLength": 128 },
+        "lastSyncedAtMs": { "type": "integer" },
+        "lastPostDate": { "type": "string", "maxLength": 16 },
+        "lastPostMs": { "type": "integer" },
+        "sourceUrl": { "type": "string", "maxLength": 1000 },
+        "lastStatus": { "type": "string", "enum": ["ok", "empty", "error"] },
+        "lastCount": { "type": "integer" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["clubId", "lastSyncedAtMs", "lastStatus", "updatedBy"]
+    },
     "ClubGalleryPhoto": {
       "title": "Club Highlight Photo",
       "description": "Photo gallery item showcasing club workshops, achievements, and campus memories",
@@ -797,6 +833,7 @@
         "likedBy": { "type": "array" },
         "likeCount": { "type": "integer" },
         "commentCount": { "type": "integer" },
+        "lastCommentId": { "type": "string", "maxLength": 128 },
         "bestCommentId": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -1063,6 +1100,14 @@
     "/clubs/{clubId}/events/{eventId}": {
       "schema": "ClubEvent",
       "description": "Club activities and campus events"
+    },
+    "/clubs/{clubId}/fb_posts/{postId}": {
+      "schema": "ClubFbPost",
+      "description": "Cached public Facebook Page posts synced via Apify for native ClubFeedCard rendering"
+    },
+    "/clubs/{clubId}/fb_meta/{metaId}": {
+      "schema": "ClubFbSyncMeta",
+      "description": "Sync cooldown and delta-fetch cursor metadata for a club Facebook Page"
     },
     "/chats/{chatId}": {
       "schema": "Conversation",

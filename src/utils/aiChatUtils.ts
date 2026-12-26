@@ -167,15 +167,30 @@ export function filterAiThreads(threads: AiChatThread[], rawQuery: string): AiCh
   );
 }
 
+function compactOlderTurnText(text: string, maxChars: number): string {
+  const withoutBigCode = text.replace(/```[\s\S]*?```/g, '[code block omitted]');
+  const normalized = withoutBigCode.replace(/\s+/g, ' ').trim();
+  if (normalized.length <= maxChars) return normalized;
+  return `${normalized.slice(0, maxChars).trimEnd()}...`;
+}
+
 export function buildApiHistoryFromMessages(
   messages: AiChatMessage[],
-  maxTurns = 14
+  maxTurns = 8
 ): { role: 'user' | 'model'; parts: { text: string }[] }[] {
-  return messages
+  const valid = messages
     .filter((m) => !m.isError && !m.isStreaming && m.text.trim().length > 0)
-    .slice(-maxTurns)
-    .map((m) => ({
+    .slice(-maxTurns);
+
+  const recentThreshold = Math.max(0, valid.length - 4);
+  return valid.map((m, idx) => {
+    const isRecent = idx >= recentThreshold;
+    const text = isRecent
+      ? m.text.trim().replace(/\n{3,}/g, '\n\n').slice(0, 1600)
+      : compactOlderTurnText(m.text, 320);
+    return {
       role: m.sender === 'ai' ? 'model' : 'user',
-      parts: [{ text: m.text.slice(0, 3800) }],
-    }));
+      parts: [{ text }],
+    };
+  });
 }

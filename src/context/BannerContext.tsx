@@ -76,7 +76,20 @@ const BannerContext = createContext<BannerContextValue>({
   getCloudPageOverride: () => undefined,
 });
 
+const LEGACY_DASHBOARD_BANNER_MAP: Record<string, string> = {
+  '/assets/images/banner_welcome.webp': '/assets/aistudio/banner_welcome_5fb1f001.png',
+  '/assets/images/banner_welcome.png': '/assets/aistudio/banner_welcome_5fb1f001.png',
+  '/assets/images/banner_future.webp': '/assets/aistudio/banner_future_86be9f86.png',
+  '/assets/images/banner_future.png': '/assets/aistudio/banner_future_86be9f86.png',
+  '/assets/images/banner_dashboard_qbank.webp': '/assets/aistudio/banner_dashboard_qbank_9fc33f6e.png',
+  '/assets/images/banner_dashboard_qbank.png': '/assets/aistudio/banner_dashboard_qbank_9fc33f6e.png',
+  '/assets/images/banner_dashboard_clubs.webp': '/assets/aistudio/banner_dashboard_clubs_48bb1a3d.png',
+  '/assets/images/banner_dashboard_clubs.png': '/assets/aistudio/banner_dashboard_clubs_48bb1a3d.png',
+};
+
 function normalizeBannerAssetPath(src: string): string {
+  const mapped = LEGACY_DASHBOARD_BANNER_MAP[src.trim()];
+  if (mapped) return mapped;
   return src.replace(
     /^\/assets\/images\/(banner_[a-z0-9_]+)\.(png|jpe?g)$/i,
     '/assets/images/$1.webp'

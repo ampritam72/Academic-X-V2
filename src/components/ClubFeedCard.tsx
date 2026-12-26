@@ -8,8 +8,46 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { ExternalLink, ImageOff, Users } from 'lucide-react';
 import { ClubFeedPost } from '../types';
 import { SkeletonBone } from './SkeletonLoaders';
+import { getApiUrl } from '../utils/apiBase';
 
 export type { ClubFeedPost };
+
+const FB_HTML_HOSTS = new Set([
+  'facebook.com',
+  'www.facebook.com',
+  'm.facebook.com',
+  'web.facebook.com',
+  'fb.com',
+  'www.fb.com',
+  'fb.watch',
+  'l.facebook.com',
+  'lm.facebook.com',
+]);
+
+function isFbHtmlPageLink(rawUrl?: string): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return FB_HTML_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function isFbCdnHost(rawUrl?: string): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const host = new URL(rawUrl.trim()).hostname.toLowerCase();
+    return (
+      host.endsWith('.fbcdn.net') ||
+      host.endsWith('.fbsbx.com') ||
+      host === 'lookaside.fbsbx.com' ||
+      host === 'lookaside.instagram.com'
+    );
+  } catch {
+    return false;
+  }
+}
 
 export interface ClubFeedCardProps {
   /** Post metadata fetched from the club scraper or cache */
@@ -153,11 +191,27 @@ export function ClubFeedCard({
   const [isExpanded, setIsExpanded] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [usedProxy, setUsedProxy] = useState(false);
   const [logoError, setLogoError] = useState(false);
+
+  const normalizedImageUrl = useMemo(() => {
+    const raw = (post?.imageUrl || '').trim();
+    if (!raw || isFbHtmlPageLink(raw)) return '';
+    return getSafeExternalUrl(raw) || '';
+  }, [post?.imageUrl]);
+
+  const activeImageSrc = useMemo(() => {
+    if (!normalizedImageUrl) return '';
+    if (usedProxy && isFbCdnHost(normalizedImageUrl)) {
+      return getApiUrl(`/api/fb-image?url=${encodeURIComponent(normalizedImageUrl)}`);
+    }
+    return normalizedImageUrl;
+  }, [normalizedImageUrl, usedProxy]);
 
   useEffect(() => {
     setImageLoaded(false);
     setImageError(false);
+    setUsedProxy(false);
   }, [post?.imageUrl]);
 
   useEffect(() => {
@@ -258,8 +312,8 @@ export function ClubFeedCard({
             </div>
           </header>
 
-          {/* Post Media with Shimmer Decode State & Resilient Fallback */}
-          {post.imageUrl && (
+          {/* Post Media with Shimmer Decode State, Proxy Retry & Resilient Fallback */}
+          {activeImageSrc && (
             <div className="relative w-full aspect-[16/10] bg-[#EBF3FF] dark:bg-slate-800/80 overflow-hidden">
               {!imageLoaded && !imageError && (
                 <SkeletonBone className="absolute inset-0 w-full h-full rounded-none" />
@@ -274,7 +328,7 @@ export function ClubFeedCard({
                 </div>
               ) : (
                 <img
-                  src={post.imageUrl}
+                  src={activeImageSrc}
                   alt={
                     normalizedText
                       ? `${post.clubName || 'Club'} post visual: ${normalizedText.slice(0, 80)}`
@@ -284,6 +338,11 @@ export function ClubFeedCard({
                   referrerPolicy="no-referrer"
                   onLoad={() => setImageLoaded(true)}
                   onError={() => {
+                    if (!usedProxy && isFbCdnHost(normalizedImageUrl)) {
+                      setUsedProxy(true);
+                      setImageLoaded(false);
+                      return;
+                    }
                     setImageError(true);
                     setImageLoaded(true);
                   }}

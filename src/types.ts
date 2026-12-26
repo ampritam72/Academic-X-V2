@@ -203,8 +203,21 @@ export interface ClubFeedPost {
   imageUrl?: string;
   postUrl: string;
   publishedAt?: string;
+  publishedAtMs?: number;
   reactionsCount?: number;
   commentsCount?: number;
   sharesCount?: number;
 }
+
+export interface ClubFbSyncMeta {
+  clubId: string;
+  lastSyncedAtMs: number;
+  lastPostDate?: string;
+  lastPostMs?: number;
+  sourceUrl?: string;
+  lastStatus: 'ok' | 'empty' | 'error';
+  lastCount?: number;
+  updatedBy: string;
+}
+
 

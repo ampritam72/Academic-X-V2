@@ -292,4 +292,56 @@ describe('Academic X Firestore Security Rules', () => {
       updateDoc(doc(dbAdmin, 'auditLogs', 'log1'), { action: 'tampered' })
     );
   });
+
+  it('requires atomic comment creation/deletion to step student_posts commentCount', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'student_posts', 'post1'), {
+        authorId: 'studentA',
+        authorName: 'Student A',
+        category: 'Help',
+        title: 'Need notes',
+        content: 'Can anyone share lecture 4 notes?',
+        status: 'open',
+        isPinned: false,
+        likedBy: [],
+        likeCount: 0,
+        commentCount: 0,
+      });
+    });
+
+    const dbB = testEnv.authenticatedContext('studentB').firestore();
+    const postRef = doc(dbB, 'student_posts', 'post1');
+
+    // Forged standalone counter bump must fail
+    await assertFails(updateDoc(postRef, { commentCount: 1 }));
+    await assertFails(updateDoc(postRef, { commentCount: 1, lastCommentId: 'ghostComment' }));
+
+    // Atomic comment create + counter bump must succeed
+    const commentRef = doc(dbB, 'student_posts', 'post1', 'comments', 'c1');
+    const createBatch = writeBatch(dbB);
+    createBatch.set(commentRef, {
+      postId: 'post1',
+      authorId: 'studentB',
+      authorName: 'Student B',
+      text: 'Shared on Drive!',
+    });
+    createBatch.update(postRef, {
+      commentCount: 1,
+      lastCommentId: 'c1',
+    });
+    await assertSucceeds(createBatch.commit());
+
+    // Forged standalone decrement must fail
+    await assertFails(updateDoc(postRef, { commentCount: 0, lastCommentId: 'c1' }));
+
+    // Atomic comment delete + counter decrement must succeed
+    const deleteBatch = writeBatch(dbB);
+    deleteBatch.delete(commentRef);
+    deleteBatch.update(postRef, {
+      commentCount: 0,
+      lastCommentId: 'c1',
+    });
+    await assertSucceeds(deleteBatch.commit());
+  });
 });

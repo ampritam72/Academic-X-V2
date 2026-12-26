@@ -213,16 +213,15 @@ export function DigitalStudentID({ user, onEdit }: DigitalStudentIDProps) {
             <div className="rounded-[22px] p-5 ax-hero-blue text-white relative overflow-hidden">
               <svg
                 aria-hidden="true"
-                viewBox="0 0 220 90"
-                className="pointer-events-none absolute right-2 bottom-10 w-44 opacity-[0.09]"
+                viewBox="0 0 260 140"
                 fill="none"
+                className="pointer-events-none select-none absolute right-0 bottom-0 w-56 h-32 opacity-[0.14] text-white"
               >
-                <path
-                  d="M10 88V44L45 24L80 44V88M95 88V34L135 16L175 34V88M185 88V48H215V88"
-                  stroke="white"
-                  strokeWidth="3"
-                />
-                <path d="M25 88V58H65V88M112 88V50H158V88" stroke="white" strokeWidth="2" />
+                <rect x="28" y="48" width="46" height="92" fill="currentColor" />
+                <rect x="82" y="24" width="64" height="116" fill="currentColor" />
+                <rect x="154" y="42" width="52" height="98" fill="currentColor" />
+                <rect x="214" y="64" width="38" height="76" fill="currentColor" />
+                <rect x="74" y="18" width="80" height="6" fill="currentColor" />
               </svg>
 
               <div className="relative z-10">

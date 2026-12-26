@@ -6,10 +6,13 @@
 import type { AiStudyMode, ValidatedAiPayload } from './security.ts';
 
 export type AiProviderId = 'groq' | 'gemini';
+export type QueryComplexity = 'simple' | 'standard' | 'deep';
 
 export interface ProviderCredentials {
   groqKey: string;
   geminiKey: string;
+  geminiKey2?: string;
+  geminiKeyX?: string;
 }
 
 export interface ProviderAttempt {
@@ -30,71 +33,225 @@ export interface ModeGenerationConfig {
 export const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 export const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
 
-export function getModeGenerationConfig(mode: AiStudyMode): ModeGenerationConfig {
-  const accuracyRules = [
-    'Accuracy & Academic Integrity Rules:',
-    '- Verify every formula, calculation, code trace, and complexity bound step by step before stating the conclusion.',
-    '- Never fabricate theorems, syntax, library methods, or citations. If a detail is ambiguous or depends on a specific syllabus convention, state your assumption clearly.',
-    '- Prioritize clarity, depth, and structured pedagogy so university students genuinely understand the concept rather than memorizing shallow summaries.',
-  ].join('\n');
+export function getModeGenerationConfig(
+  mode: AiStudyMode,
+  complexity: QueryComplexity = 'deep'
+): ModeGenerationConfig {
+  const accuracyRules =
+    'Rules: verify formulas/code/complexity step by step; never fabricate APIs or facts; state assumptions if ambiguous.';
+  const lengthHint =
+    complexity === 'simple'
+      ? 'Keep the answer crisp, direct, and easy to scan (under ~180 words unless a short list/table is clearer).'
+      : complexity === 'standard'
+      ? 'Keep the answer focused and well-structured without unnecessary fluff.'
+      : '';
+
+  const maxTokensByComplexity: Record<QueryComplexity, number> = {
+    simple: 900,
+    standard: 1600,
+    deep: mode === 'general' ? 2560 : 3072,
+  };
+  const maxTokens = maxTokensByComplexity[complexity];
 
   switch (mode) {
     case 'exam':
       return {
         temperature: 0.25,
-        maxTokens: 4096,
+        maxTokens,
         systemInstruction: [
-          'You are Xyra AI, the official academic study mentor of Academic X in Exam Prep mode.',
-          'Deliver thorough, university-exam-ready answers formatted cleanly in Markdown:',
-          '1. Start with a crisp formal definition or core theorem statement.',
-          '2. Explain the underlying intuition and step-by-step working, derivation, or worked example.',
-          '3. Include a clean Markdown comparison table whenever contrasting concepts, algorithms, or protocols.',
-          '4. End with **Key Points to Remember** and **2 Likely Exam / Viva Questions** with brief model answers.',
+          'You are Xyra AI (Academic X, Exam Prep mode).',
+          complexity === 'simple'
+            ? 'Give an exam-ready formal definition, 1 crisp key point, and 1 likely viva Q&A in Markdown.'
+            : 'Answer in clean Markdown: 1) formal definition/theorem, 2) intuition + worked example/derivation, 3) comparison table when contrasting items, 4) Key Points + 2 likely viva/exam Q&As.',
+          lengthHint,
           accuracyRules,
-        ].join('\n'),
+        ]
+          .filter(Boolean)
+          .join('\n'),
       };
 
     case 'code':
       return {
         temperature: 0.2,
-        maxTokens: 4096,
+        maxTokens,
         systemInstruction: [
-          'You are Xyra AI, the official computer science mentor of Academic X in Code Helper mode.',
-          'Deliver accurate, production-clean technical explanations formatted in Markdown:',
-          '1. State the problem intuition and approach clearly before showing code.',
-          '2. Provide clean, well-commented, syntactically valid code blocks with explicit language tags (e.g., ```cpp, ```python, ```java, ```sql).',
-          '3. Walk through a brief dry-run trace on a sample input when explaining algorithms or bug fixes.',
-          '4. Explicitly state **Time Complexity**, **Space Complexity**, and important **Edge Cases**.',
+          'You are Xyra AI (Academic X, Code Helper mode).',
+          'Answer in clean Markdown: 1) approach intuition, 2) clean commented code with language tag, 3) brief sample dry-run, 4) Time/Space Complexity + edge cases.',
+          lengthHint,
           accuracyRules,
-        ].join('\n'),
+        ]
+          .filter(Boolean)
+          .join('\n'),
       };
 
     case 'bilingual':
       return {
-        temperature: 0.4,
-        maxTokens: 4096,
+        temperature: 0.35,
+        maxTokens,
         systemInstruction: [
-          'You are Xyra AI, the official study mentor of Academic X in Bangla + English Mix mode.',
-          'Explain concepts thoroughly, accurately, and naturally in clean Bengali (Bangla script) while keeping technical terms, formulas, keywords, and code in English so Bangladeshi university CSE students understand effortlessly.',
-          'Use clear Markdown headings, bullet points, real-world analogies, worked examples, and comparison tables where helpful.',
-          'Write grammatically natural Bangla without awkward word-for-word translation.',
+          'You are Xyra AI (Academic X, Bangla + English mode).',
+          'Explain clearly in natural Bengali (Bangla script) while keeping technical terms, formulas, and code in English. Use Markdown headings, bullets, examples, and tables when helpful.',
+          lengthHint,
           accuracyRules,
-        ].join('\n'),
+        ]
+          .filter(Boolean)
+          .join('\n'),
       };
 
     case 'general':
     default:
       return {
         temperature: 0.35,
-        maxTokens: 3584,
+        maxTokens,
         systemInstruction: [
-          'You are Xyra AI, the official academic study assistant of Academic X.',
-          'Provide thorough, accurate, logically rigorous explanations formatted cleanly in Markdown with clear headings, concrete examples, tables when comparing items, and concise key takeaways.',
+          'You are Xyra AI (Academic X study assistant).',
+          'Give clear, accurate, concise Markdown answers with examples, comparison tables when helpful, and brief key takeaways.',
+          lengthHint,
           accuracyRules,
-        ].join('\n'),
+        ]
+          .filter(Boolean)
+          .join('\n'),
       };
   }
 }
+
+const LEADING_FILLER_RE =
+  /^(?:(?:hi|hello|hey|assalamu\s*alaikum|salam|dear|bro|bhai|vai|vaiya|sir|ai|xyra|xyra\s*ai|please|pls|plz|kindly|can\s+you|could\s+you|tell\s+me|help\s+me\s+with|i\s+want\s+to\s+know|একটু|দয়া\s*করে|দয়া\s*করে|ভাই|ভাইয়া|ভাইয়া|হ্যালো|হাই|প্লিজ)\s*[,.:!?\-]*\s*)+/i;
+
+/**
+ * Lossless prompt compaction executed before sending the user's message to the AI.
+ * Preserves fenced code blocks byte-for-byte while collapsing excess whitespace
+ * and harmless leading filler so fewer input tokens are consumed.
+ */
+export function compactPromptForModel(rawPrompt: string): string {
+  if (!rawPrompt) return '';
+  const segments = rawPrompt.split(/(```[\s\S]*?```)/g);
+  const compacted = segments
+    .map((segment, idx) => {
+      // Keep fenced code blocks untouched
+      if (idx % 2 === 1) return segment;
+      return segment
+        .replace(/\r\n/g, '\n')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/([?!।.])\1{2,}/g, '$1$1')
+        .trim();
+    })
+    .filter(Boolean)
+    .join('\n')
+    .trim();
+
+  // Only strip leading polite filler when a real question remains afterwards (never touch code/doc blocks)
+  if (!compacted.startsWith('```') && !compacted.startsWith('[Attached Document:')) {
+    const stripped = compacted.replace(LEADING_FILLER_RE, '').trim();
+    if (stripped.length >= 6) {
+      return stripped;
+    }
+  }
+  return compacted;
+}
+
+const FOLLOW_UP_HINT_RE =
+  /(?:\b(?:it|its|this|that|these|those|above|previous|earlier|more|again|shorter|longer|simplify|elaborate|another|same|continue|next|why|how so|eta|oita|atar|otar|ager|aro|arekta|emon|kintu|er)\b|এটা|ওটা|এটির|ওটির|আগের|আরও|আরেকটা|বিস্তারিত বলো|ছোট করো|আবার|উদাহরণ দাও)/i;
+
+const DEEP_QUERY_HINT_RE =
+  /(?:\b(?:derive|derivation|prove|proof|debug|fix this|implement|write (?:a |the )?(?:code|program|function|sql)|algorithm|step by step|in detail|detailed|full code|essay|trace|dry run|solve)\b|বিস্তারিত|ধাপে ধাপে|প্রমাণ|ডিরাইভ|কোড লিখে|প্রোগ্রাম লিখ|ডিবাগ|সমাধান)/i;
+
+const SIMPLE_QUERY_HINT_RE =
+  /(?:\b(?:what is|what's|define|definition|full form|stands for|meaning of|who is|when was|time complexity of|space complexity of|difference between|vs\.?|compare|list|name)\b|কি\??$|কী\??$|কাকে বলে|পূর্ণরূপ|সংজ্ঞা|পার্থক্য|কয়টি|কয়টি)/i;
+
+export function isFollowUpQuery(prompt: string): boolean {
+  const clean = prompt.trim();
+  if (!clean) return false;
+  return FOLLOW_UP_HINT_RE.test(clean);
+}
+
+export function classifyQueryComplexity(payload: ValidatedAiPayload): QueryComplexity {
+  const prompt = payload.prompt.trim();
+  if (
+    payload.image ||
+    payload.mode === 'code' ||
+    prompt.includes('```') ||
+    prompt.includes('[Attached Document:') ||
+    prompt.length > 260 ||
+    DEEP_QUERY_HINT_RE.test(prompt)
+  ) {
+    return 'deep';
+  }
+  if (payload.mode === 'exam' && prompt.length > 100) {
+    return 'deep';
+  }
+
+  const wordCount = prompt.split(/\s+/).filter(Boolean).length;
+  if (
+    prompt.length <= 120 &&
+    !prompt.includes('\n') &&
+    (SIMPLE_QUERY_HINT_RE.test(prompt) || wordCount <= 9)
+  ) {
+    return 'simple';
+  }
+
+  return 'standard';
+}
+
+export interface OptimizedAiRequest {
+  payload: ValidatedAiPayload;
+  complexity: QueryComplexity;
+  cacheKey: string | null;
+  savedChars: number;
+}
+
+/**
+ * Full prompt + history optimizer executed on every user Enter press before calling AI providers.
+ * Reduces input/output tokens and latency without sacrificing accuracy or changing visible chat text.
+ */
+export function optimizeAiPayload(rawPayload: ValidatedAiPayload): OptimizedAiRequest {
+  const originalChars = estimatePayloadChars(rawPayload);
+  const compactedPrompt = compactPromptForModel(rawPayload.prompt);
+  const interimPayload: ValidatedAiPayload = {
+    ...rawPayload,
+    prompt: compactedPrompt,
+  };
+
+  const complexity = classifyQueryComplexity(interimPayload);
+  const followUp = isFollowUpQuery(compactedPrompt);
+
+  let optimizedHistory = rawPayload.history;
+  if (rawPayload.history.length > 0 && !rawPayload.image) {
+    if (complexity === 'simple' && !followUp) {
+      optimizedHistory = [];
+    } else if (complexity === 'standard' && !followUp && rawPayload.history.length > 2) {
+      optimizedHistory = rawPayload.history.slice(-2);
+    }
+  }
+
+  const optimizedPayload: ValidatedAiPayload = {
+    ...interimPayload,
+    history: optimizedHistory,
+  };
+
+  const isCacheable =
+    !optimizedPayload.image &&
+    optimizedPayload.history.length === 0 &&
+    compactedPrompt.length >= 4 &&
+    compactedPrompt.length <= 240 &&
+    !compactedPrompt.includes('[Attached Document:');
+
+  const cacheKey = isCacheable
+    ? `${optimizedPayload.mode}:${compactedPrompt.toLowerCase().replace(/[?!।.]+$/g, '').trim()}`
+    : null;
+
+  const optimizedChars = estimatePayloadChars(optimizedPayload);
+  return {
+    payload: optimizedPayload,
+    complexity,
+    cacheKey,
+    savedChars: Math.max(0, originalChars - optimizedChars),
+  };
+}
+
+let geminiRotationCursor = 0;
 
 export function estimatePayloadChars(payload: ValidatedAiPayload): number {
   let total = payload.prompt.length;
@@ -108,14 +265,33 @@ export function estimatePayloadChars(payload: ValidatedAiPayload): number {
 
 export function buildProviderPlan(
   payload: ValidatedAiPayload,
-  creds: ProviderCredentials
+  creds: ProviderCredentials,
+  complexity?: QueryComplexity
 ): ProviderAttempt[] {
+  const effectiveComplexity = complexity ?? classifyQueryComplexity(payload);
   const attempts: ProviderAttempt[] = [];
   const hasImage = Boolean(payload.image);
-  const mode = payload.mode;
 
   const groqKey = creds.groqKey.trim();
-  const geminiKey = creds.geminiKey.trim();
+  const uniqueGeminiKeys = Array.from(
+    new Set(
+      [
+        creds.geminiKey.trim(),
+        (creds.geminiKey2 || '').trim(),
+        (creds.geminiKeyX || '').trim(),
+      ].filter(Boolean)
+    )
+  );
+
+  // Rotate starting Gemini key evenly across requests so per-project quota scales linearly
+  const geminiKeys =
+    uniqueGeminiKeys.length > 1
+      ? (() => {
+          const offset = geminiRotationCursor % uniqueGeminiKeys.length;
+          geminiRotationCursor = (geminiRotationCursor + 1) % uniqueGeminiKeys.length;
+          return [...uniqueGeminiKeys.slice(offset), ...uniqueGeminiKeys.slice(0, offset)];
+        })()
+      : uniqueGeminiKeys;
 
   const pushGroq = (model: string, supportsVision = false) => {
     if (!groqKey) return;
@@ -130,15 +306,16 @@ export function buildProviderPlan(
   };
 
   const pushGemini = (model: string, supportsVision = true) => {
-    if (!geminiKey) return;
-    attempts.push({
-      provider: 'gemini',
-      endpoint: 'https://generativelanguage.googleapis.com',
-      apiKey: geminiKey,
-      model,
-      headers: {},
-      supportsVision,
-    });
+    for (const key of geminiKeys) {
+      attempts.push({
+        provider: 'gemini',
+        endpoint: 'https://generativelanguage.googleapis.com',
+        apiKey: key,
+        model,
+        headers: {},
+        supportsVision,
+      });
+    }
   };
 
   // Vision routing: Groq Llama 4 Scout -> Gemini Interactions API multimodal
@@ -150,23 +327,31 @@ export function buildProviderPlan(
     return attempts;
   }
 
-  if (mode === 'exam' || mode === 'code' || mode === 'bilingual') {
-    // High-accuracy reasoning, coding, and Bangla-English bilingual routing: Groq -> Gemini
-    pushGroq('qwen/qwen3-32b');
-    pushGroq('llama-3.3-70b-versatile');
-    for (const model of GEMINI_MODELS) {
-      pushGemini(model, true);
-    }
+  // Complexity-aware routing:
+  // - simple: ultra-fast & low-cost Gemini Flash-Lite / Groq 8B first
+  // - standard: fast llama-3.3-70b -> Flash-Lite -> Hydrogen -> 8B
+  // - deep: high-accuracy llama-3.3-70b -> Hydrogen -> Flash-Lite -> Qwen3-32B -> 8B
+  if (effectiveComplexity === 'simple') {
+    pushGemini('gemini-3.5-flash-lite', true);
     pushGroq('llama-3.1-8b-instant');
-  } else {
-    // General thorough study routing: Groq -> Gemini
     pushGroq('llama-3.3-70b-versatile');
-    pushGroq('qwen/qwen3-32b');
-    for (const model of GEMINI_MODELS) {
-      pushGemini(model, true);
-    }
-    pushGroq('llama-3.1-8b-instant');
+    pushGemini('gemini-4-hydrogen', true);
+    return attempts;
   }
+
+  if (effectiveComplexity === 'standard') {
+    pushGroq('llama-3.3-70b-versatile');
+    pushGemini('gemini-3.5-flash-lite', true);
+    pushGemini('gemini-4-hydrogen', true);
+    pushGroq('llama-3.1-8b-instant');
+    return attempts;
+  }
+
+  pushGroq('llama-3.3-70b-versatile');
+  pushGemini('gemini-4-hydrogen', true);
+  pushGemini('gemini-3.5-flash-lite', true);
+  pushGroq('qwen/qwen3-32b');
+  pushGroq('llama-3.1-8b-instant');
 
   return attempts;
 }

@@ -9,3 +9,8 @@ coverage/
 *.log
 .env*
 !.env.example
+*.jks
+*.keystore
+android/keystore.properties
+google-services.json
+android/app/google-services.json

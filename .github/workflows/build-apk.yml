@@ -1,9 +1,18 @@
-name: Build Academic X Android APK
+name: Build Academic X Android Release APK
 
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'APK build type'
+        required: true
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - debug
 
 permissions:
   contents: read
@@ -13,10 +22,33 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://ais-pre-lwqb64ntqomrh2nusyrxsk-113423018580.asia-east1.run.app' }}
+      BUILD_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type || 'release' }}
+      ANDROID_VERSION_CODE: ${{ vars.ANDROID_VERSION_CODE || github.run_number }}
+      ANDROID_VERSION_NAME: ${{ vars.ANDROID_VERSION_NAME || '1.0.0' }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+
+      - name: Validate release signing secrets
+        if: env.BUILD_TYPE == 'release'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          MISSING=()
+          [ -z "$ANDROID_KEYSTORE_BASE64" ] && MISSING+=("ANDROID_KEYSTORE_BASE64")
+          [ -z "$ANDROID_KEYSTORE_PASSWORD" ] && MISSING+=("ANDROID_KEYSTORE_PASSWORD")
+          [ -z "$ANDROID_KEY_ALIAS" ] && MISSING+=("ANDROID_KEY_ALIAS")
+          [ -z "$ANDROID_KEY_PASSWORD" ] && MISSING+=("ANDROID_KEY_PASSWORD")
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            echo "::error::Missing required GitHub Secrets for signed release APK: ${MISSING[*]}"
+            echo "Add them under Repository Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          echo "All required release signing secrets are configured."
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v5
@@ -62,12 +94,7 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" "${PKGS[@]}" >/dev/null || true
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --legacy-peer-deps || npm install --legacy-peer-deps
-          else
-            npm install --legacy-peer-deps
-          fi
+        run: npm install --legacy-peer-deps
 
       - name: Build web bundle (dist/) with bundled banners & assets
         run: npx vite build
@@ -94,16 +121,17 @@ jobs:
           fi
 
           # Inject default_web_client_id from firebase-applet-config.json for Credential Manager
-          WEB_CLIENT_ID="$(node -p "try{require('./firebase-applet-config.json').oAuthClientId||''}catch{''}")"
           STRINGS_XML="android/app/src/main/res/values/strings.xml"
-          if [ -n "$WEB_CLIENT_ID" ] && [ -f "$STRINGS_XML" ]; then
+          if [ -f "$STRINGS_XML" ]; then
             node -e "
               const fs = require('fs');
+              let id = '';
+              try { id = require('./firebase-applet-config.json').oAuthClientId || ''; } catch {}
+              if (!id) process.exit(0);
               const p = '$STRINGS_XML';
-              const id = '$WEB_CLIENT_ID';
               let s = fs.readFileSync(p, 'utf8');
               if (s.includes('default_web_client_id')) {
-                s = s.replace(/<string name=\"default_web_client_id\">.*?<\/string>/, '<string name=\"default_web_client_id\" translatable=\"false\">' + id + '</string>');
+                s = s.replace(/<string name=\"default_web_client_id\"[^>]*>.*?<\/string>/, '<string name=\"default_web_client_id\" translatable=\"false\">' + id + '</string>');
               } else {
                 s = s.replace('</resources>', '    <string name=\"default_web_client_id\" translatable=\"false\">' + id + '</string>\n</resources>');
               }
@@ -111,7 +139,7 @@ jobs:
             "
           fi
 
-          # Optional: wire google-services.json if provided in repo or GOOGLE_SERVICES_JSON secret
+          # Wire google-services.json if provided in GOOGLE_SERVICES_JSON secret or repo
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
           elif [ -f google-services.json ]; then
@@ -139,59 +167,191 @@ jobs:
                 }
               }
             "
+          elif [ "$BUILD_TYPE" = "release" ]; then
+            echo "::warning::GOOGLE_SERVICES_JSON secret not found. Native Google Sign-In may fail in release APK until google-services.json is configured."
           fi
 
-      - name: Apply Academic X app icon to Android mipmaps
+      - name: Configure release signing & versioning in Gradle
+        if: env.BUILD_TYPE == 'release'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/academicx-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+          node <<'EOF'
+          const fs = require('fs');
+          const p = 'android/app/build.gradle';
+          let s = fs.readFileSync(p, 'utf8');
+
+          const vCode = parseInt(process.env.ANDROID_VERSION_CODE || '1', 10);
+          const vName = String(process.env.ANDROID_VERSION_NAME || '1.0.0').replace(/["\\]/g, '');
+          if (Number.isInteger(vCode) && vCode > 0) {
+            s = s.replace(/versionCode\s+\d+/, 'versionCode ' + vCode);
+          }
+          if (vName) {
+            s = s.replace(/versionName\s+"[^"]*"/, 'versionName "' + vName + '"');
+          }
+
+          if (!s.includes('signingConfigs.release')) {
+            const signingBlock = [
+              '    signingConfigs {',
+              '        release {',
+              '            if (System.getenv("ANDROID_KEYSTORE_PATH")) {',
+              '                storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))',
+              '                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")',
+              '                keyAlias System.getenv("ANDROID_KEY_ALIAS")',
+              '                keyPassword System.getenv("ANDROID_KEY_PASSWORD")',
+              '            }',
+              '        }',
+              '    }',
+              '    buildTypes {',
+            ].join('\n');
+
+            if (!/buildTypes\s*\{/.test(s)) {
+              throw new Error('Could not find buildTypes block in android/app/build.gradle');
+            }
+            s = s.replace(/buildTypes\s*\{/, signingBlock);
+
+            if (!/buildTypes\s*\{[\s\S]*?release\s*\{/.test(s)) {
+              throw new Error('Could not find release buildType in android/app/build.gradle');
+            }
+            s = s.replace(/(buildTypes\s*\{[\s\S]*?release\s*\{)/, '$1\n            signingConfig signingConfigs.release');
+          }
+
+          if (!s.includes('signingConfig signingConfigs.release')) {
+            throw new Error('Failed to wire signingConfig signingConfigs.release into android/app/build.gradle');
+          }
+          fs.writeFileSync(p, s);
+          EOF
+          echo "Configured release signing (versionCode=$ANDROID_VERSION_CODE, versionName=$ANDROID_VERSION_NAME)."
+
+      - name: Apply Academic X app icon & splash to Android resources
         run: |
           SRC="public/pwa-512x512.png"
           [ -f "$SRC" ] || SRC="public/assets/images/logo.png"
           FG_SRC="public/pwa-maskable-512x512.png"
           [ -f "$FG_SRC" ] || FG_SRC="$SRC"
 
+          if [ ! -f "$SRC" ]; then
+            echo "::error::Academic X icon source not found ($SRC)"
+            exit 1
+          fi
+
+          if ! command -v magick >/dev/null 2>&1 && ! command -v convert >/dev/null 2>&1; then
+            echo "ImageMagick not pre-installed — installing imagemagick..."
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq imagemagick
+          fi
+
+          TOOL=""
+          IDENTIFY_TOOL=""
+          if command -v magick >/dev/null 2>&1; then
+            TOOL="magick"
+            IDENTIFY_TOOL="magick identify"
+          elif command -v convert >/dev/null 2>&1; then
+            TOOL="convert"
+            IDENTIFY_TOOL="identify"
+          else
+            echo "::error::ImageMagick (magick/convert) failed to install."
+            exit 1
+          fi
+
           BG_XML="android/app/src/main/res/values/ic_launcher_background.xml"
-          if [ -f "$BG_XML" ]; then
-            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#05091B</color>\n</resources>\n' > "$BG_XML"
-          fi
+          mkdir -p "$(dirname "$BG_XML")"
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#060029</color>\n</resources>\n' > "$BG_XML"
 
-          if [ -f "$SRC" ]; then
-            TOOL=""
-            if command -v magick >/dev/null 2>&1; then TOOL="magick";
-            elif command -v convert >/dev/null 2>&1; then TOOL="convert"; fi
-            if [ -n "$TOOL" ]; then
-              declare -A SIZES=( ["mdpi"]=48 ["hdpi"]=72 ["xhdpi"]=96 ["xxhdpi"]=144 ["xxxhdpi"]=192 )
-              declare -A FG_SIZES=( ["mdpi"]=108 ["hdpi"]=162 ["xhdpi"]=216 ["xxhdpi"]=324 ["xxxhdpi"]=432 )
-              for D in "${!SIZES[@]}"; do
-                SZ="${SIZES[$D]}"
-                FG_SZ="${FG_SIZES[$D]}"
-                DIR="android/app/src/main/res/mipmap-$D"
-                mkdir -p "$DIR"
-                $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher.png" || true
-                $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher_round.png" || true
-                $TOOL "$FG_SRC" -resize "${FG_SZ}x${FG_SZ}" -gravity center -background "#05091B" -extent "${FG_SZ}x${FG_SZ}" "$DIR/ic_launcher_foreground.png" || true
-              done
-            fi
-          fi
+          declare -A SIZES=( ["mdpi"]=48 ["hdpi"]=72 ["xhdpi"]=96 ["xxhdpi"]=144 ["xxxhdpi"]=192 )
+          declare -A FG_SIZES=( ["mdpi"]=108 ["hdpi"]=162 ["xhdpi"]=216 ["xxhdpi"]=324 ["xxxhdpi"]=432 )
+          for D in "${!SIZES[@]}"; do
+            SZ="${SIZES[$D]}"
+            FG_SZ="${FG_SIZES[$D]}"
+            INNER_SZ=$((FG_SZ * 82 / 100))
+            DIR="android/app/src/main/res/mipmap-$D"
+            mkdir -p "$DIR"
+            $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher.png"
+            $TOOL "$SRC" -resize "${SZ}x${SZ}" "$DIR/ic_launcher_round.png"
+            $TOOL "$FG_SRC" -resize "${INNER_SZ}x${INNER_SZ}" -gravity center -background "#060029" -extent "${FG_SZ}x${FG_SZ}" "$DIR/ic_launcher_foreground.png"
+          done
 
-      - name: Build debug APK with Gradle
+          # Replace default Capacitor splash screens with Academic X branded splash
+          SPLASH_COUNT=0
+          while IFS= read -r SPLASH_FILE; do
+            DIM="$($IDENTIFY_TOOL -format '%wx%h' "$SPLASH_FILE" 2>/dev/null || echo '1280x1280')"
+            W="${DIM%x*}"
+            H="${DIM#*x}"
+            MIN_DIM=$((W < H ? W : H))
+            LOGO_DIM=$((MIN_DIM * 42 / 100))
+            [ "$LOGO_DIM" -lt 128 ] && LOGO_DIM=128
+            $TOOL "$FG_SRC" -resize "${LOGO_DIM}x${LOGO_DIM}" -gravity center -background "#060029" -extent "${W}x${H}" "$SPLASH_FILE"
+            SPLASH_COUNT=$((SPLASH_COUNT + 1))
+          done < <(find android/app/src/main/res -name "splash.png" -type f)
+
+          echo "Applied Academic X icon across 5 mipmap densities and $SPLASH_COUNT splash screens using $TOOL."
+
+      - name: Build Signed Release APK with Gradle
+        if: env.BUILD_TYPE == 'release'
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Build Debug APK with Gradle
+        if: env.BUILD_TYPE == 'debug'
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Print APK SHA-1 fingerprint to summary
+      - name: Verify APK signature & print fingerprints to summary
         run: |
-          KEYSTORE="$HOME/.android/debug.keystore"
-          if [ -f "$KEYSTORE" ]; then
-            SHA1="$(keytool -list -v -keystore "$KEYSTORE" -alias androiddebugkey -storepass android -keypass android 2>/dev/null | grep -i 'SHA1:' | awk '{print $2}' || true)"
-            if [ -n "$SHA1" ]; then
-              echo "### Academic X APK Signing Info" >> "$GITHUB_STEP_SUMMARY"
-              echo "- **Package Name:** \`com.academicx.vucse\`" >> "$GITHUB_STEP_SUMMARY"
-              echo "- **Debug SHA-1:** \`$SHA1\`" >> "$GITHUB_STEP_SUMMARY"
-              echo "Debug SHA-1: $SHA1"
-            fi
+          if [ "$BUILD_TYPE" = "release" ]; then
+            APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          else
+            APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
           fi
 
-      - name: Upload Academic X APK artifact
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::Expected APK not found at $APK_PATH"
+            exit 1
+          fi
+
+          APKSIGNER="$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          echo "### Academic X APK Build Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Build Type:** \`$BUILD_TYPE\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Package Name:** \`com.academicx.vucse\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Version:** \`$ANDROID_VERSION_NAME ($ANDROID_VERSION_CODE)\`" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "$APKSIGNER" ]; then
+            CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK_PATH")"
+            SHA256="$(echo "$CERT_INFO" | grep -i 'SHA-256 digest:' | head -n 1 | awk '{print $NF}')"
+            SHA1="$(echo "$CERT_INFO" | grep -i 'SHA-1 digest:' | head -n 1 | awk '{print $NF}')"
+            echo "APK signature verified successfully."
+            [ -n "$SHA1" ] && echo "- **SHA-1:** \`$SHA1\`" >> "$GITHUB_STEP_SUMMARY"
+            [ -n "$SHA256" ] && echo "- **SHA-256:** \`$SHA256\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Clean up temporary signing files
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/academicx-release.jks" android/app/google-services.json
+
+      - name: Upload Signed Release APK artifact
+        if: env.BUILD_TYPE == 'release'
+        uses: actions/upload-artifact@v6
+        with:
+          name: Academic-X-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+
+      - name: Upload Debug APK artifact
+        if: env.BUILD_TYPE == 'debug'
         uses: actions/upload-artifact@v6
         with:
           name: Academic-X-debug-apk

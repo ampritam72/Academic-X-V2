@@ -19,6 +19,7 @@ import {
   UserPlus,
   X,
   UploadCloud,
+  RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { setupSectionConfigs } from '../lib/chatService';
@@ -27,6 +28,11 @@ import {
   getCommonDataSourceState,
   publishCommonDataToFirestore,
 } from '../services/commonAcademicSyncService';
+import {
+  fetchClubsAndEvents,
+  seedStarterClubsToFirestore,
+  syncClubsFacebookPostsViaApify,
+} from '../services/clubService';
 import { UserRole } from '../types';
 import { useState, useEffect, useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -56,6 +62,8 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
   const [chatSuccess, setChatSuccess] = useState(false);
   const [isAddingUser, setIsAddingUser] = useState(false);
   const [isPublishingCommon, setIsPublishingCommon] = useState(false);
+  const [isSyncingClubFb, setIsSyncingClubFb] = useState(false);
+  const [clubFbSyncBadge, setClubFbSyncBadge] = useState<string>('Ready');
   const [commonSynced, setCommonSynced] = useState(
     () =>
       getCommonDataSourceState().facultySource === 'cloud' &&
@@ -208,6 +216,59 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
       showToast('Failed to setup section chats', 'error');
     } finally {
       setIsInitializingChats(false);
+    }
+  };
+
+  const handleSyncAllClubFbFeeds = async () => {
+    if (!user?.id || isSyncingClubFb) return;
+    setIsSyncingClubFb(true);
+    setClubFbSyncBadge('Syncing...');
+    try {
+      await seedStarterClubsToFirestore(user.id, user.fullName || 'Admin');
+      const snap = await fetchClubsAndEvents(true);
+      const clubsWithFb = snap.clubs.filter(
+        (c) => snap.firestoreIds.has(c.id) && Boolean((c.fbPageUrl || '').trim())
+      );
+      if (clubsWithFb.length === 0) {
+        setClubFbSyncBadge('No Links');
+        showToast('No clubs with public Facebook Page URLs found.', 'info');
+        return;
+      }
+
+      const result = await syncClubsFacebookPostsViaApify({
+        clubs: clubsWithFb,
+        mode: 'manual',
+        uid: user.id,
+      });
+
+      if (result.errorCode && result.errorMessage) {
+        setClubFbSyncBadge('Error');
+        showToast(result.errorMessage, 'error');
+        return;
+      }
+
+      if (result.syncedClubs === 0 && result.skippedCooldown > 0) {
+        const waitMins = result.nextSyncAtMs
+          ? Math.max(1, Math.ceil((result.nextSyncAtMs - Date.now()) / 60_000))
+          : 30;
+        setClubFbSyncBadge(`${waitMins}m Wait`);
+        showToast(`Cooldown active (${result.skippedCooldown} clubs). Try again in ${waitMins} min.`, 'info');
+        return;
+      }
+
+      setClubFbSyncBadge(result.savedPosts > 0 ? `${result.savedPosts} Posts` : 'Checked');
+      showToast(
+        result.savedPosts > 0
+          ? `Synced ${result.savedPosts} posts across ${result.syncedClubs} clubs!`
+          : `Checked ${result.syncedClubs} clubs — no new posts right now.`,
+        'success'
+      );
+    } catch (err) {
+      console.error('Admin club FB sync failed:', err);
+      setClubFbSyncBadge('Error');
+      showToast('Failed to sync club Facebook feeds.', 'error');
+    } finally {
+      setIsSyncingClubFb(false);
     }
   };
 
@@ -366,6 +427,22 @@ export function AdminDashboard({ onBack, onNavigate }: AdminDashboardProps) {
                   subtitle="71 faculty, 9 officers & Summer 2026 routine"
                   badge={commonSynced ? 'Synced' : 'Pending'}
                   onClick={handlePublishCommonData}
+                />
+                <ActionItem
+                  icon={
+                    <RefreshCw
+                      className={`text-[#1A64F0] ${isSyncingClubFb ? 'animate-spin' : ''}`}
+                      size={18}
+                    />
+                  }
+                  label={
+                    isSyncingClubFb
+                      ? 'Syncing Club Facebook Feeds...'
+                      : 'Sync Club Facebook Feeds'
+                  }
+                  subtitle="Fetch latest posts for all 10 clubs via Apify (Admin only)"
+                  badge={clubFbSyncBadge}
+                  onClick={handleSyncAllClubFbFeeds}
                 />
               </div>
             </section>

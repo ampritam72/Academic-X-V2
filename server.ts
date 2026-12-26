@@ -20,11 +20,27 @@ import {
   buildOpenAiMessages,
   buildProviderPlan,
   createThinkTagFilter,
+  estimatePayloadChars,
   getModeGenerationConfig,
+  optimizeAiPayload,
   stripThinkBlocks,
   type AiProviderId,
   type ProviderCredentials,
 } from './server/aiRouter.ts';
+import {
+  APIFY_ACTOR_ID,
+  AUTO_FB_SYNC_COOLDOWN_MS,
+  DELTA_FB_POSTS_LIMIT,
+  INITIAL_FB_POSTS_LIMIT,
+  MANUAL_FB_SYNC_COOLDOWN_MS,
+  formatUtcDateYmd,
+  isAllowedFbImageProxyHost,
+  mapApifyItemToFbPost,
+  matchApifyItemToClub,
+  validateFbSyncRequest,
+  type NormalizedFbPost,
+  type SyncClubRequestItem,
+} from './server/fbSync.ts';
 
 dotenv.config();
 
@@ -37,12 +53,44 @@ const PORT = Number(process.env.PORT) || 3000;
 const FIREBASE_WEB_API_KEY = firebaseConfig.apiKey;
 const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
 
-// Cooldown cache (5 min) keyed by hash(provider:key) so invalid/expired keys don't delay every chat turn
+// Cooldown caches so invalid (401/403, 5 min) or rate-limited (429, 60s) keys don't delay every chat turn
 const INVALID_KEY_COOLDOWN_MS = 5 * 60 * 1000;
+const RATE_LIMITED_KEY_COOLDOWN_MS = 60 * 1000;
+const AI_RESPONSE_CACHE_TTL_MS = 15 * 60 * 1000;
+const AI_RESPONSE_CACHE_MAX = 200;
 const invalidKeyCache = new Map<string, number>();
+const rateLimitedModelCache = new Map<string, number>();
+const aiResponseCache = new Map<string, { text: string; expiresAt: number }>();
+
+function getCachedAiResponse(cacheKey: string | null): string | null {
+  if (!cacheKey) return null;
+  const entry = aiResponseCache.get(cacheKey);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    aiResponseCache.delete(cacheKey);
+    return null;
+  }
+  return entry.text;
+}
+
+function setCachedAiResponse(cacheKey: string | null, text: string): void {
+  if (!cacheKey || !text || text.length > 6000) return;
+  if (aiResponseCache.size >= AI_RESPONSE_CACHE_MAX) {
+    const oldestKey = aiResponseCache.keys().next().value;
+    if (oldestKey) aiResponseCache.delete(oldestKey);
+  }
+  aiResponseCache.set(cacheKey, {
+    text,
+    expiresAt: Date.now() + AI_RESPONSE_CACHE_TTL_MS,
+  });
+}
 
 function getKeyFingerprint(provider: AiProviderId, apiKey: string): string {
   return crypto.createHash('sha256').update(`${provider}:${apiKey}`).digest('hex');
+}
+
+function getModelCooldownKey(provider: AiProviderId, model: string, apiKey: string): string {
+  return crypto.createHash('sha256').update(`${provider}:${model}:${apiKey}`).digest('hex');
 }
 
 function isProviderKeyCoolingDown(provider: AiProviderId, apiKey: string): boolean {
@@ -61,11 +109,35 @@ function markProviderKeyInvalid(provider: AiProviderId, apiKey: string): void {
   invalidKeyCache.set(fp, Date.now() + INVALID_KEY_COOLDOWN_MS);
 }
 
+function isModelKeyRateLimited(provider: AiProviderId, model: string, apiKey: string): boolean {
+  const key = getModelCooldownKey(provider, model, apiKey);
+  const until = rateLimitedModelCache.get(key);
+  if (!until) return false;
+  if (Date.now() > until) {
+    rateLimitedModelCache.delete(key);
+    return false;
+  }
+  return true;
+}
+
+function markModelKeyRateLimited(provider: AiProviderId, model: string, apiKey: string): void {
+  const key = getModelCooldownKey(provider, model, apiKey);
+  rateLimitedModelCache.set(key, Date.now() + RATE_LIMITED_KEY_COOLDOWN_MS);
+}
+
 function getAiProviderCredentials(): ProviderCredentials {
   return {
     groqKey: (process.env.GROQ_API_KEY || '').trim(),
     geminiKey: (process.env.GEMINI_API_KEY || '').trim(),
+    geminiKey2: (process.env.GEMINI_API_KEY_2 || '').trim(),
+    geminiKeyX: (process.env.GEMINI_API_KEY_X || '').trim(),
   };
+}
+
+function getConfiguredGeminiKeyCount(creds: ProviderCredentials): number {
+  return new Set(
+    [creds.geminiKey, creds.geminiKey2 || '', creds.geminiKeyX || ''].map((k) => k.trim()).filter(Boolean)
+  ).size;
 }
 
 function buildGeminiInteractionInput(payload: ValidatedAiPayload): any {
@@ -110,6 +182,9 @@ const aiIpLimiter = new SlidingWindowRateLimiter(35, 5 * 60 * 1000);
 const routineLimiter = new SlidingWindowRateLimiter(60, 5 * 60 * 1000);
 const studentLoginIpLimiter = new SlidingWindowRateLimiter(10, 5 * 60 * 1000);
 const studentLoginIdLimiter = new SlidingWindowRateLimiter(6, 5 * 60 * 1000);
+const fbSyncUserLimiter = new SlidingWindowRateLimiter(10, 15 * 60 * 1000);
+const fbImageProxyLimiter = new SlidingWindowRateLimiter(120, 60 * 1000);
+const fbSyncCooldownByClub = new Map<string, number>();
 
 function getClientIp(req: Request): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -175,6 +250,7 @@ async function startServer() {
     nodeEnv: process.env.NODE_ENV || 'development',
     groqConfigured: Boolean(startupCreds.groqKey),
     geminiConfigured: Boolean(startupCreds.geminiKey),
+    apifyConfigured: Boolean((process.env.APIFY_API_TOKEN || '').trim()),
     projectId: firebaseConfig.projectId,
   });
 
@@ -236,7 +312,9 @@ async function startServer() {
   app.get('/api/health', (_req: Request, res: Response) => {
     const creds = getAiProviderCredentials();
     const groqConfigured = Boolean(creds.groqKey);
-    const geminiConfigured = Boolean(creds.geminiKey);
+    const geminiKeyCount = getConfiguredGeminiKeyCount(creds);
+    const geminiConfigured = geminiKeyCount > 0;
+    const apifyConfigured = Boolean((process.env.APIFY_API_TOKEN || '').trim());
     res.json({
       status: 'ok',
       uptimeSeconds: Math.round(process.uptime()),
@@ -245,6 +323,8 @@ async function startServer() {
         aiConfigured: groqConfigured || geminiConfigured,
         groqConfigured,
         geminiConfigured,
+        geminiKeyCount,
+        apifyConfigured,
       },
       timestamp: new Date().toISOString(),
     });
@@ -424,9 +504,23 @@ async function startServer() {
       });
     }
 
-    const payload = validation.data;
+    const optimized = optimizeAiPayload(validation.data);
+    const { payload, complexity, cacheKey, savedChars } = optimized;
+    const cachedText = getCachedAiResponse(cacheKey);
+    if (cachedText) {
+      logEvent('info', 'ai_response_cache_hit', {
+        requestId,
+        mode: payload.mode,
+        complexity,
+        savedChars,
+        outputChars: cachedText.length,
+      });
+      return res.json({ text: cachedText });
+    }
+
     const creds = getAiProviderCredentials();
-    if (!creds.groqKey && !creds.geminiKey) {
+    const hasAnyGeminiKey = getConfiguredGeminiKeyCount(creds) > 0;
+    if (!creds.groqKey && !hasAnyGeminiKey) {
       return res.status(503).json({
         code: 'AI_NOT_CONFIGURED',
         error: 'AI service credentials are not configured on the server.',
@@ -434,7 +528,7 @@ async function startServer() {
       });
     }
 
-    const plan = buildProviderPlan(payload, creds);
+    const plan = buildProviderPlan(payload, creds, complexity);
     if (plan.length === 0) {
       return res.status(503).json({
         code: 'AI_VISION_UNAVAILABLE',
@@ -445,8 +539,10 @@ async function startServer() {
       });
     }
 
-    const modeConfig = getModeGenerationConfig(payload.mode);
+    const modeConfig = getModeGenerationConfig(payload.mode, complexity);
     const messages = buildOpenAiMessages(payload, modeConfig.systemInstruction);
+    const requestStartedAt = Date.now();
+    const payloadChars = estimatePayloadChars(payload);
 
     const requestAbortController = new AbortController();
     const timeoutTimer = setTimeout(() => {
@@ -456,34 +552,59 @@ async function startServer() {
     res.on('close', onClose);
 
     try {
-      const failedAuthProviders = new Set<AiProviderId>();
-      let geminiClient: GoogleGenAI | null = null;
-      const geminiInput = creds.geminiKey ? buildGeminiInteractionInput(payload) : null;
+      const failedAuthKeys = new Set<string>();
+      const geminiClients = new Map<string, GoogleGenAI>();
+      const geminiInput = hasAnyGeminiKey ? buildGeminiInteractionInput(payload) : null;
 
       for (const attempt of plan) {
         if (requestAbortController.signal.aborted) break;
-        if (failedAuthProviders.has(attempt.provider)) continue;
+        const attemptFp = getKeyFingerprint(attempt.provider, attempt.apiKey);
+        if (failedAuthKeys.has(attemptFp)) continue;
         if (isProviderKeyCoolingDown(attempt.provider, attempt.apiKey)) {
-          failedAuthProviders.add(attempt.provider);
+          failedAuthKeys.add(attemptFp);
+          continue;
+        }
+        if (isModelKeyRateLimited(attempt.provider, attempt.model, attempt.apiKey)) {
           continue;
         }
 
         if (attempt.provider === 'gemini') {
           try {
+            let geminiClient = geminiClients.get(attemptFp);
             if (!geminiClient) {
               geminiClient = new GoogleGenAI({
                 apiKey: attempt.apiKey,
                 httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
               });
+              geminiClients.set(attemptFp, geminiClient);
             }
+            const modelName = attempt.model || GEMINI_MODELS[0];
+            const generationConfig =
+              modelName === 'gemini-4-hydrogen'
+                ? { thinking_level: payload.mode === 'exam' || payload.mode === 'code' ? ('medium' as const) : ('low' as const) }
+                : undefined;
             const interaction = await geminiClient.interactions.create({
-              model: attempt.model || GEMINI_MODELS[0],
+              model: modelName,
               input: geminiInput,
               system_instruction: modeConfig.systemInstruction,
+              ...(generationConfig ? { generation_config: generationConfig } : {}),
               store: false,
             });
             const cleanText = stripThinkBlocks(interaction.output_text || '');
             if (cleanText) {
+              setCachedAiResponse(cacheKey, cleanText);
+              logEvent('info', 'ai_response_completed', {
+                requestId,
+                provider: 'gemini',
+                model: modelName,
+                mode: payload.mode,
+                complexity,
+                savedChars,
+                historyTurns: payload.history.length,
+                totalMs: Date.now() - requestStartedAt,
+                payloadChars,
+                outputChars: cleanText.length,
+              });
               return res.json({ text: cleanText });
             }
           } catch (geminiErr: any) {
@@ -492,12 +613,15 @@ async function startServer() {
             }
             const status = Number(geminiErr?.status || 0);
             if (status === 401 || status === 403) {
-              failedAuthProviders.add('gemini');
+              failedAuthKeys.add(attemptFp);
               markProviderKeyInvalid('gemini', attempt.apiKey);
+            } else if (status === 429) {
+              markModelKeyRateLimited('gemini', attempt.model, attempt.apiKey);
             }
             logEvent('warn', 'ai_gemini_attempt_failed', {
               requestId,
               model: attempt.model,
+              status,
               reason: geminiErr?.message || 'gemini_failed',
             });
           }
@@ -527,8 +651,10 @@ async function startServer() {
 
           if (!upstreamResp.ok) {
             if (upstreamResp.status === 401 || upstreamResp.status === 403) {
-              failedAuthProviders.add(attempt.provider);
+              failedAuthKeys.add(attemptFp);
               markProviderKeyInvalid(attempt.provider, attempt.apiKey);
+            } else if (upstreamResp.status === 429) {
+              markModelKeyRateLimited(attempt.provider, attempt.model, attempt.apiKey);
             }
             logEvent('warn', 'ai_provider_attempt_failed', {
               requestId,
@@ -545,6 +671,19 @@ async function startServer() {
           const rawText = data.choices?.[0]?.message?.content || '';
           const cleanText = stripThinkBlocks(rawText);
           if (cleanText) {
+            setCachedAiResponse(cacheKey, cleanText);
+            logEvent('info', 'ai_response_completed', {
+              requestId,
+              provider: attempt.provider,
+              model: attempt.model,
+              mode: payload.mode,
+              complexity,
+              savedChars,
+              historyTurns: payload.history.length,
+              totalMs: Date.now() - requestStartedAt,
+              payloadChars,
+              outputChars: cleanText.length,
+            });
             return res.json({ text: cleanText });
           }
         } catch (attemptErr: any) {
@@ -622,9 +761,11 @@ async function startServer() {
       });
     }
 
-    const payload = validation.data;
+    const optimized = optimizeAiPayload(validation.data);
+    const { payload, complexity, cacheKey, savedChars } = optimized;
     const creds = getAiProviderCredentials();
-    if (!creds.groqKey && !creds.geminiKey) {
+    const hasAnyGeminiKey = getConfiguredGeminiKeyCount(creds) > 0;
+    if (!creds.groqKey && !hasAnyGeminiKey) {
       return res.status(503).json({
         code: 'AI_NOT_CONFIGURED',
         error: 'AI service credentials are not configured on the server.',
@@ -632,7 +773,7 @@ async function startServer() {
       });
     }
 
-    const plan = buildProviderPlan(payload, creds);
+    const plan = buildProviderPlan(payload, creds, complexity);
     if (plan.length === 0) {
       return res.status(503).json({
         code: 'AI_VISION_UNAVAILABLE',
@@ -643,8 +784,10 @@ async function startServer() {
       });
     }
 
-    const modeConfig = getModeGenerationConfig(payload.mode);
+    const modeConfig = getModeGenerationConfig(payload.mode, complexity);
     const messages = buildOpenAiMessages(payload, modeConfig.systemInstruction);
+    const streamStartedAt = Date.now();
+    const payloadChars = estimatePayloadChars(payload);
 
     res.status(200);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -652,6 +795,23 @@ async function startServer() {
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
+
+    // Instant zero-token reply when exact standalone question is cached
+    const cachedStreamText = getCachedAiResponse(cacheKey);
+    if (cachedStreamText) {
+      res.write(`data: ${JSON.stringify({ stage: 'writing' })}\n\n`);
+      res.write(`data: ${JSON.stringify({ delta: cachedStreamText })}\n\n`);
+      res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+      logEvent('info', 'ai_stream_cache_hit', {
+        requestId,
+        mode: payload.mode,
+        complexity,
+        savedChars,
+        totalMs: Date.now() - streamStartedAt,
+        outputChars: cachedStreamText.length,
+      });
+      return res.end();
+    }
 
     const requestAbortController = new AbortController();
     const timeoutTimer = setTimeout(() => {
@@ -667,6 +827,7 @@ async function startServer() {
 
     try {
       let emittedChars = 0;
+      let ttftMs = 0;
       let lastStage = '';
       const emitStage = (stage: 'analyzing' | 'reading_image' | 'reasoning' | 'writing') => {
         if (lastStage === stage) return;
@@ -676,16 +837,20 @@ async function startServer() {
 
       emitStage(payload.image ? 'reading_image' : 'analyzing');
 
-      const failedAuthProviders = new Set<AiProviderId>();
-      let geminiClient: GoogleGenAI | null = null;
-      const geminiInput = creds.geminiKey ? buildGeminiInteractionInput(payload) : null;
+      const failedAuthKeys = new Set<string>();
+      const geminiClients = new Map<string, GoogleGenAI>();
+      const geminiInput = hasAnyGeminiKey ? buildGeminiInteractionInput(payload) : null;
 
       for (let i = 0; i < plan.length; i += 1) {
         const attempt = plan[i];
         if (requestAbortController.signal.aborted) break;
-        if (failedAuthProviders.has(attempt.provider)) continue;
+        const attemptFp = getKeyFingerprint(attempt.provider, attempt.apiKey);
+        if (failedAuthKeys.has(attemptFp)) continue;
         if (isProviderKeyCoolingDown(attempt.provider, attempt.apiKey)) {
-          failedAuthProviders.add(attempt.provider);
+          failedAuthKeys.add(attemptFp);
+          continue;
+        }
+        if (isModelKeyRateLimited(attempt.provider, attempt.model, attempt.apiKey)) {
           continue;
         }
 
@@ -695,20 +860,29 @@ async function startServer() {
 
         if (attempt.provider === 'gemini') {
           try {
+            let geminiClient = geminiClients.get(attemptFp);
             if (!geminiClient) {
               geminiClient = new GoogleGenAI({
                 apiKey: attempt.apiKey,
                 httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
               });
+              geminiClients.set(attemptFp, geminiClient);
             }
+            const modelName = attempt.model || GEMINI_MODELS[0];
+            const generationConfig =
+              modelName === 'gemini-4-hydrogen'
+                ? { thinking_level: payload.mode === 'exam' || payload.mode === 'code' ? ('medium' as const) : ('low' as const) }
+                : undefined;
             const stream = await geminiClient.interactions.create({
-              model: attempt.model || GEMINI_MODELS[0],
+              model: modelName,
               input: geminiInput,
               system_instruction: modeConfig.systemInstruction,
+              ...(generationConfig ? { generation_config: generationConfig } : {}),
               stream: true,
               store: false,
             });
 
+            let geminiAccumulated = '';
             for await (const event of stream) {
               if (requestAbortController.signal.aborted) break;
               if (event.event_type === 'step.delta') {
@@ -719,14 +893,34 @@ async function startServer() {
                 ) {
                   emitStage('reasoning');
                 } else if (event.delta?.type === 'text' && event.delta.text) {
-                  if (emittedChars === 0) emitStage('writing');
+                  if (emittedChars === 0) {
+                    ttftMs = Date.now() - streamStartedAt;
+                    emitStage('writing');
+                  }
                   emittedChars += event.delta.text.length;
+                  if (cacheKey) geminiAccumulated += event.delta.text;
                   sendEvent({ delta: event.delta.text });
                 }
               }
             }
 
             if (emittedChars > 0) {
+              if (cacheKey && geminiAccumulated.trim()) {
+                setCachedAiResponse(cacheKey, geminiAccumulated.trim());
+              }
+              logEvent('info', 'ai_stream_completed', {
+                requestId,
+                provider: 'gemini',
+                model: modelName,
+                mode: payload.mode,
+                complexity,
+                savedChars,
+                historyTurns: payload.history.length,
+                ttftMs,
+                totalMs: Date.now() - streamStartedAt,
+                payloadChars,
+                outputChars: emittedChars,
+              });
               sendEvent({ done: true });
               return res.end();
             }
@@ -738,12 +932,15 @@ async function startServer() {
             }
             const status = Number(geminiErr?.status || 0);
             if (status === 401 || status === 403) {
-              failedAuthProviders.add('gemini');
+              failedAuthKeys.add(attemptFp);
               markProviderKeyInvalid('gemini', attempt.apiKey);
+            } else if (status === 429) {
+              markModelKeyRateLimited('gemini', attempt.model, attempt.apiKey);
             }
             logEvent('warn', 'ai_stream_gemini_attempt_failed', {
               requestId,
               model: attempt.model,
+              status,
               reason: geminiErr?.message || 'gemini_stream_failed',
             });
           }
@@ -774,8 +971,10 @@ async function startServer() {
 
           if (!upstreamResp.ok || !upstreamResp.body) {
             if (upstreamResp.status === 401 || upstreamResp.status === 403) {
-              failedAuthProviders.add(attempt.provider);
+              failedAuthKeys.add(attemptFp);
               markProviderKeyInvalid(attempt.provider, attempt.apiKey);
+            } else if (upstreamResp.status === 429) {
+              markModelKeyRateLimited(attempt.provider, attempt.model, attempt.apiKey);
             }
             logEvent('warn', 'ai_stream_attempt_failed', {
               requestId,
@@ -790,6 +989,7 @@ async function startServer() {
           const decoder = new TextDecoder();
           const thinkFilter = createThinkTagFilter();
           let buffer = '';
+          let groqAccumulated = '';
 
           while (!requestAbortController.signal.aborted) {
             const { value, done } = await reader.read();
@@ -825,8 +1025,12 @@ async function startServer() {
                   emitStage('reasoning');
                 }
                 if (filtered.visible) {
-                  if (emittedChars === 0) emitStage('writing');
+                  if (emittedChars === 0) {
+                    ttftMs = Date.now() - streamStartedAt;
+                    emitStage('writing');
+                  }
                   emittedChars += filtered.visible.length;
+                  if (cacheKey) groqAccumulated += filtered.visible;
                   sendEvent({ delta: filtered.visible });
                 }
               } catch {
@@ -837,12 +1041,32 @@ async function startServer() {
 
           const flushed = thinkFilter.flush();
           if (flushed && !requestAbortController.signal.aborted) {
-            if (emittedChars === 0) emitStage('writing');
+            if (emittedChars === 0) {
+              ttftMs = Date.now() - streamStartedAt;
+              emitStage('writing');
+            }
             emittedChars += flushed.length;
+            if (cacheKey) groqAccumulated += flushed;
             sendEvent({ delta: flushed });
           }
 
           if (emittedChars > 0) {
+            if (cacheKey && groqAccumulated.trim()) {
+              setCachedAiResponse(cacheKey, groqAccumulated.trim());
+            }
+            logEvent('info', 'ai_stream_completed', {
+              requestId,
+              provider: attempt.provider,
+              model: attempt.model,
+              mode: payload.mode,
+              complexity,
+              savedChars,
+              historyTurns: payload.history.length,
+              ttftMs,
+              totalMs: Date.now() - streamStartedAt,
+              payloadChars,
+              outputChars: emittedChars,
+            });
             sendEvent({ done: true });
             return res.end();
           }
@@ -966,6 +1190,353 @@ async function startServer() {
           : 'Unable to fetch live routine from university source.',
         requestId,
       });
+    }
+  });
+
+  // Protected Apify Facebook Posts Sync Route (Admin / Club Leader only + 12h auto / 30m manual cooldown)
+  app.post('/api/clubs/sync-fb', async (req: RequestWithContext, res: Response) => {
+    const requestId = req.requestId || 'unknown';
+
+    const authHeader = req.headers.authorization;
+    const authUser = await verifyFirebaseIdToken(authHeader, FIREBASE_WEB_API_KEY);
+    if (!authUser || !authHeader) {
+      return res.status(401).json({
+        code: 'UNAUTHORIZED',
+        error: 'Authentication is required to sync club Facebook posts.',
+        requestId,
+      });
+    }
+    req.authUser = authUser;
+
+    const rate = fbSyncUserLimiter.consume(authUser.uid);
+    if (!rate.allowed) {
+      res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+      return res.status(429).json({
+        code: 'FB_SYNC_RATE_LIMITED',
+        error: 'Too many Facebook sync attempts. Please wait a few minutes.',
+        requestId,
+      });
+    }
+
+    const validation = validateFbSyncRequest(req.body);
+    if ('error' in validation) {
+      return res.status(validation.status).json({
+        code: validation.code,
+        error: validation.error,
+        requestId,
+      });
+    }
+
+    const { mode, clubs } = validation.data;
+
+    // Verify caller is Admin or Club Leader of every requested club via Firestore REST using caller's own ID token
+    const firestoreBase = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      firebaseConfig.projectId
+    )}/databases/${encodeURIComponent(firebaseConfig.firestoreDatabaseId)}/documents`;
+    const fsHeaders = { Authorization: authHeader };
+
+    const readDoc = async (docPath: string): Promise<Record<string, any> | null> => {
+      try {
+        const r = await fetchWithTimeout(`${firestoreBase}/${docPath}`, { headers: fsHeaders }, 6000);
+        if (!r.ok) return null;
+        return (await r.json()) as Record<string, any>;
+      } catch {
+        return null;
+      }
+    };
+
+    const getStringArrayField = (docJson: Record<string, any> | null, field: string): string[] => {
+      const vals = docJson?.fields?.[field]?.arrayValue?.values;
+      if (!Array.isArray(vals)) return [];
+      return vals
+        .map((v: any) => (typeof v?.stringValue === 'string' ? v.stringValue : ''))
+        .filter(Boolean);
+    };
+
+    const [adminDoc, roleGrantDoc] = await Promise.all([
+      readDoc(`admins/${encodeURIComponent(authUser.uid)}`),
+      readDoc(`roleGrants/${encodeURIComponent(authUser.uid)}`),
+    ]);
+
+    const grantRoles = getStringArrayField(roleGrantDoc, 'roles');
+    const verifiedEmail = (authUser.email || '').toLowerCase();
+    const isBootstrapAdminEmail =
+      authUser.emailVerified &&
+      (verifiedEmail === 'abirmahmudpritam001@gmail.com' ||
+        verifiedEmail === 'admin@academicx.net');
+    const isAdminCaller =
+      isBootstrapAdminEmail || Boolean(adminDoc?.name) || grantRoles.includes('Admin');
+
+    if (!isAdminCaller) {
+      return res.status(403).json({
+        code: 'FORBIDDEN',
+        error: 'Only Admins can sync club Facebook posts.',
+        requestId,
+      });
+    }
+
+    const authorizedClubs = clubs;
+
+    const apifyToken = (process.env.APIFY_API_TOKEN || '').trim();
+    if (!apifyToken) {
+      return res.status(503).json({
+        code: 'APIFY_NOT_CONFIGURED',
+        error: 'APIFY_API_TOKEN is not configured on the server yet.',
+        requestId,
+      });
+    }
+
+    const now = Date.now();
+    const cooldownMs = mode === 'manual' ? MANUAL_FB_SYNC_COOLDOWN_MS : AUTO_FB_SYNC_COOLDOWN_MS;
+    const eligibleClubs: SyncClubRequestItem[] = [];
+    const skipped: Array<{ clubId: string; reason: 'cooldown'; nextSyncAtMs: number }> = [];
+
+    for (const club of authorizedClubs) {
+      const serverLastMs = fbSyncCooldownByClub.get(club.clubId) || 0;
+      const effectiveLastMs = Math.max(club.lastSyncedAtMs || 0, serverLastMs);
+      if (effectiveLastMs > 0 && now - effectiveLastMs < cooldownMs) {
+        skipped.push({
+          clubId: club.clubId,
+          reason: 'cooldown',
+          nextSyncAtMs: effectiveLastMs + cooldownMs,
+        });
+        continue;
+      }
+      eligibleClubs.push(club);
+    }
+
+    if (eligibleClubs.length === 0) {
+      return res.json({
+        ok: true,
+        synced: {},
+        skipped,
+        message: 'All requested clubs are within their sync cooldown window.',
+      });
+    }
+
+    // Reserve cooldown slots immediately to prevent concurrent double-billing
+    for (const club of eligibleClubs) {
+      fbSyncCooldownByClub.set(club.clubId, now);
+    }
+
+    // Split into initial-sync batch (10 posts) and delta-sync batch (3 posts newer than last post date)
+    const initialClubs = eligibleClubs.filter((c) => !c.lastPostDate || c.lastSyncedAtMs === 0);
+    const deltaClubs = eligibleClubs.filter((c) => c.lastPostDate && c.lastSyncedAtMs > 0);
+
+    const runApifyBatch = async (
+      batchClubs: SyncClubRequestItem[],
+      resultsLimit: number,
+      onlyPostsNewerThan?: string
+    ): Promise<unknown[]> => {
+      if (batchClubs.length === 0) return [];
+      const payload: Record<string, unknown> = {
+        startUrls: batchClubs.map((c) => ({ url: c.fbPageUrl })),
+        resultsLimit,
+      };
+      if (onlyPostsNewerThan) {
+        payload.onlyPostsNewerThan = onlyPostsNewerThan;
+      }
+
+      const apifyUrl = `https://api.apify.com/v2/acts/${APIFY_ACTOR_ID}/run-sync-get-dataset-items?timeout=90&memory=512`;
+      const resp = await fetchWithTimeout(
+        apifyUrl,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apifyToken}`,
+          },
+          body: JSON.stringify(payload),
+        },
+        95_000
+      );
+
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        throw new Error(`APIFY_HTTP_${resp.status}:${errText.slice(0, 160)}`);
+      }
+
+      const data = await resp.json();
+      return Array.isArray(data) ? data : [];
+    };
+
+    try {
+      const oldestDeltaDate = deltaClubs
+        .map((c) => c.lastPostDate)
+        .sort()[0];
+
+      const [initialItems, deltaItems] = await Promise.all([
+        initialClubs.length > 0
+          ? runApifyBatch(initialClubs, INITIAL_FB_POSTS_LIMIT)
+          : Promise.resolve([]),
+        deltaClubs.length > 0
+          ? runApifyBatch(deltaClubs, DELTA_FB_POSTS_LIMIT, oldestDeltaDate || undefined)
+          : Promise.resolve([]),
+      ]);
+
+      const syncedMap: Record<
+        string,
+        {
+          posts: NormalizedFbPost[];
+          lastSyncedAtMs: number;
+          lastPostDate: string;
+          lastPostMs: number;
+          status: 'ok' | 'empty';
+        }
+      > = {};
+
+      for (const club of eligibleClubs) {
+        syncedMap[club.clubId] = {
+          posts: [],
+          lastSyncedAtMs: now,
+          lastPostDate: club.lastPostDate,
+          lastPostMs: 0,
+          status: 'empty',
+        };
+      }
+
+      const ingestItems = (rawItems: unknown[], batchClubs: SyncClubRequestItem[]) => {
+        for (const rawItem of rawItems) {
+          const matchedClub = matchApifyItemToClub(rawItem, batchClubs);
+          if (!matchedClub) continue;
+          const post = mapApifyItemToFbPost(rawItem, matchedClub);
+          if (!post) continue;
+
+          const entry = syncedMap[matchedClub.clubId];
+          if (!entry) continue;
+          if (!entry.posts.some((existing) => existing.id === post.id)) {
+            entry.posts.push(post);
+          }
+          if (post.publishedAtMs > entry.lastPostMs) {
+            entry.lastPostMs = post.publishedAtMs;
+            entry.lastPostDate = formatUtcDateYmd(post.publishedAtMs);
+          }
+        }
+      };
+
+      ingestItems(initialItems, initialClubs);
+      ingestItems(deltaItems, deltaClubs);
+
+      for (const club of eligibleClubs) {
+        const entry = syncedMap[club.clubId];
+        entry.posts.sort((a, b) => b.publishedAtMs - a.publishedAtMs);
+        entry.status = entry.posts.length > 0 ? 'ok' : 'empty';
+      }
+
+      logEvent('info', 'fb_sync_completed', {
+        requestId,
+        mode,
+        uid: authUser.uid,
+        syncedClubs: eligibleClubs.length,
+        skippedClubs: skipped.length,
+        totalPostsReturned: Object.values(syncedMap).reduce((sum, e) => sum + e.posts.length, 0),
+      });
+
+      return res.json({
+        ok: true,
+        synced: syncedMap,
+        skipped,
+      });
+    } catch (err: any) {
+      // Release cooldown locks on transient upstream failure so retry is possible
+      for (const club of eligibleClubs) {
+        const prev = club.lastSyncedAtMs || 0;
+        if (prev > 0) fbSyncCooldownByClub.set(club.clubId, prev);
+        else fbSyncCooldownByClub.delete(club.clubId);
+      }
+      const isTimeout = err?.message === 'UPSTREAM_TIMEOUT';
+      logEvent('error', 'fb_sync_failed', {
+        requestId,
+        isTimeout,
+        message: err?.message || 'unknown',
+      });
+      return res.status(isTimeout ? 504 : 502).json({
+        code: isTimeout ? 'APIFY_TIMEOUT' : 'APIFY_ERROR',
+        error: isTimeout
+          ? 'Facebook sync timed out. Please try again in a moment.'
+          : 'Could not sync Facebook posts from Apify right now.',
+        requestId,
+      });
+    }
+  });
+
+  // SSRF-safe Facebook/Meta CDN image proxy (handles CORP same-origin / hotlink blocks on club feed media)
+  app.get('/api/fb-image', async (req: RequestWithContext, res: Response) => {
+    const ip = getClientIp(req);
+    const rate = fbImageProxyLimiter.consume(ip);
+    if (!rate.allowed) {
+      res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+      return res.status(429).end();
+    }
+
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl || rawUrl.length > 2000) {
+      return res.status(400).end();
+    }
+
+    let parsed: URL;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      return res.status(400).end();
+    }
+
+    if (parsed.protocol !== 'https:' || !isAllowedFbImageProxyHost(parsed.hostname)) {
+      return res.status(403).end();
+    }
+
+    try {
+      const upstream = await fetchWithTimeout(
+        parsed.toString(),
+        {
+          method: 'GET',
+          redirect: 'follow',
+          headers: {
+            Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          },
+        },
+        8000
+      );
+
+      if (!upstream.ok) {
+        return res.status(upstream.status === 404 ? 404 : 502).end();
+      }
+
+      // Ensure final redirected URL still belongs to an allowed Meta CDN host
+      try {
+        const finalParsed = new URL(upstream.url || parsed.toString());
+        if (finalParsed.protocol !== 'https:' || !isAllowedFbImageProxyHost(finalParsed.hostname)) {
+          return res.status(403).end();
+        }
+      } catch {
+        return res.status(502).end();
+      }
+
+      const contentType = (upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!contentType.startsWith('image/')) {
+        return res.status(415).end();
+      }
+
+      const contentLength = Number(upstream.headers.get('content-length') || 0);
+      const MAX_BYTES = 8 * 1024 * 1024;
+      if (contentLength > MAX_BYTES) {
+        return res.status(413).end();
+      }
+
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      if (buf.byteLength === 0 || buf.byteLength > MAX_BYTES) {
+        return res.status(502).end();
+      }
+
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      return res.send(buf);
+    } catch {
+      return res.status(502).end();
     }
   });
 

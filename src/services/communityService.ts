@@ -241,6 +241,7 @@ export async function addStudentPostComment(
   batch.set(commentRef, payload);
   batch.update(postRef, {
     commentCount: increment(1),
+    lastCommentId: commentRef.id,
     updatedAt: serverTimestamp(),
   });
   await batch.commit();
@@ -257,6 +258,7 @@ export async function deleteStudentPostComment(postId: string, commentId: string
   batch.delete(doc(db, 'student_posts', postId, 'comments', commentId));
   batch.update(doc(db, 'student_posts', postId), {
     commentCount: increment(-1),
+    lastCommentId: commentId,
     updatedAt: serverTimestamp(),
   });
   await batch.commit();

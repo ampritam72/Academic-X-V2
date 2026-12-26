@@ -21,9 +21,10 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { db, handleFirestoreError } from '../lib/firebase';
+import { auth, db, handleFirestoreError } from '../lib/firebase';
 import { getCacheData, setCacheData } from '../lib/cacheDB';
 import { recordAuditLog } from '../lib/roleService';
+import { getApiUrl } from '../utils/apiBase';
 import type {
   Club,
   ClubAnnouncement,
@@ -33,6 +34,8 @@ import type {
   ClubApplicationStatus,
   ClubEvent,
   ClubEventCategory,
+  ClubFbSyncMeta,
+  ClubFeedPost,
   ClubGalleryPhoto,
   ClubGalleryTag,
   ClubMember,
@@ -47,8 +50,8 @@ import {
   sanitizeCommitteeMembers,
 } from '../utils/clubUtils';
 
-export const CLUBS_CACHE_KEY = 'clubzone_clubs_v3';
-export const CLUBS_IDS_CACHE_KEY = 'clubzone_firestore_ids_v2';
+export const CLUBS_CACHE_KEY = 'clubzone_clubs_v4';
+export const CLUBS_IDS_CACHE_KEY = 'clubzone_firestore_ids_v3';
 export const EVENTS_CACHE_KEY = 'clubzone_events_v2';
 
 export interface ClubsSyncSnapshot {
@@ -92,7 +95,24 @@ export async function fetchClubsAndEvents(forceRefresh = false): Promise<ClubsSy
     clubsData.forEach((cloudClub) => {
       const index = mergedClubs.findIndex((c) => c.id === cloudClub.id);
       if (index !== -1) {
-        mergedClubs[index] = { ...mergedClubs[index], ...cloudClub };
+        const starter = mergedClubs[index];
+        const isLegacyVuwDc =
+          cloudClub.id === '1' &&
+          (cloudClub.name || '').trim().toLowerCase() === 'web development club (vuwdc)';
+        mergedClubs[index] = {
+          ...starter,
+          ...cloudClub,
+          fbPageUrl: (cloudClub.fbPageUrl || '').trim() || starter.fbPageUrl || '',
+          ...(isLegacyVuwDc
+            ? {
+                name: starter.name,
+                description: starter.description,
+                about: starter.about,
+                category: starter.category,
+                tags: starter.tags,
+              }
+            : {}),
+        };
       } else {
         mergedClubs.push(cloudClub);
       }
@@ -249,16 +269,45 @@ export async function ensureClubInFirestore(club: Club, isAdmin: boolean): Promi
 
 export async function seedStarterClubsToFirestore(actorUid: string, actorName: string): Promise<number> {
   const existingSnap = await getDocs(query(collection(db, 'clubs'), limit(40)));
-  const existingIds = new Set(existingSnap.docs.map((d) => d.id));
-  const missing = INITIAL_CLUBS.filter((c) => !existingIds.has(c.id));
-  if (missing.length === 0) return 0;
+  const existingMap = new Map<string, Record<string, any>>();
+  existingSnap.docs.forEach((d) => existingMap.set(d.id, d.data() as Record<string, any>));
 
   const batch = writeBatch(db);
-  for (const club of missing) {
-    const payload = buildFirestoreClubPayload(club, club, true);
-    payload.memberCount = 0;
-    batch.set(doc(db, 'clubs', club.id), payload);
+  let changeCount = 0;
+
+  for (const club of INITIAL_CLUBS) {
+    const existing = existingMap.get(club.id);
+    if (!existing) {
+      const payload = buildFirestoreClubPayload(club, club, true);
+      payload.memberCount = 0;
+      batch.set(doc(db, 'clubs', club.id), payload);
+      changeCount += 1;
+      continue;
+    }
+
+    const patch: Record<string, any> = {};
+    if (!(String(existing.fbPageUrl || '').trim()) && club.fbPageUrl) {
+      patch.fbPageUrl = club.fbPageUrl;
+    }
+    if (
+      club.id === '1' &&
+      String(existing.name || '').trim().toLowerCase() === 'web development club (vuwdc)'
+    ) {
+      patch.name = club.name;
+      patch.description = club.description;
+      patch.about = club.about || club.description;
+      patch.category = club.category || 'Technology';
+      patch.tags = club.tags || [];
+    }
+
+    if (Object.keys(patch).length > 0) {
+      patch.updatedAt = serverTimestamp();
+      batch.update(doc(db, 'clubs', club.id), patch);
+      changeCount += 1;
+    }
   }
+
+  if (changeCount === 0) return 0;
   await batch.commit();
 
   await recordAuditLog({
@@ -267,10 +316,10 @@ export async function seedStarterClubsToFirestore(actorUid: string, actorName: s
     action: 'clubs_starter_seeded',
     targetType: 'club',
     targetId: 'starter_clubs',
-    details: `Synced ${missing.length} official VU clubs to Firestore`,
+    details: `Synced/updated ${changeCount} official VU clubs in Firestore`,
   });
 
-  return missing.length;
+  return changeCount;
 }
 
 export async function createNewClub(input: {
@@ -980,3 +1029,321 @@ export async function fetchJoinedClubsRecentUpdates(
     })
     .slice(0, 6);
 }
+
+// ---------- Cached Facebook Page Posts (Apify + Firestore) ----------
+
+export const FB_AUTO_SYNC_COOLDOWN_MS = 12 * 60 * 60 * 1000; // 12 hours
+export const FB_MANUAL_SYNC_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes (Admin only)
+
+const FB_POSTS_CACHE_PREFIX = 'clubzone_fb_posts_v1_';
+
+function isSafeHttpOnlyUrl(raw: unknown, maxLen = 2000): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > maxLen) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
+export async function fetchClubFbPosts(
+  clubId: string,
+  maxCount = 15
+): Promise<ClubFeedPost[]> {
+  const safeLimit = Math.max(1, Math.min(30, Math.floor(maxCount)));
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, 'clubs', clubId, 'fb_posts'),
+        orderBy('publishedAtMs', 'desc'),
+        limit(safeLimit)
+      )
+    );
+    const items = snap.docs.map((d) => ({
+      id: d.id,
+      clubId,
+      ...(d.data() as Omit<ClubFeedPost, 'id' | 'clubId'>),
+    }));
+    void setCacheData(`${FB_POSTS_CACHE_PREFIX}${clubId}`, items);
+    return items;
+  } catch {
+    try {
+      const snap = await getDocs(query(collection(db, 'clubs', clubId, 'fb_posts'), limit(safeLimit)));
+      const items = snap.docs
+        .map((d) => ({
+          id: d.id,
+          clubId,
+          ...(d.data() as Omit<ClubFeedPost, 'id' | 'clubId'>),
+        }))
+        .sort((a, b) => (b.publishedAtMs || 0) - (a.publishedAtMs || 0));
+      void setCacheData(`${FB_POSTS_CACHE_PREFIX}${clubId}`, items);
+      return items;
+    } catch {
+      const cached = await getCacheData<ClubFeedPost[]>(`${FB_POSTS_CACHE_PREFIX}${clubId}`);
+      return cached || [];
+    }
+  }
+}
+
+export async function fetchClubFbSyncMeta(clubId: string): Promise<ClubFbSyncMeta | null> {
+  try {
+    const snap = await getDoc(doc(db, 'clubs', clubId, 'fb_meta', 'sync'));
+    if (!snap.exists()) return null;
+    return snap.data() as ClubFbSyncMeta;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchJoinedClubsRecentFbPosts(
+  clubIds: string[],
+  perClubLimit = 2
+): Promise<ClubFeedPost[]> {
+  const bounded = clubIds.slice(0, 6);
+  if (bounded.length === 0) return [];
+  const results = await Promise.allSettled(
+    bounded.map((clubId) => fetchClubFbPosts(clubId, perClubLimit))
+  );
+  const combined: ClubFeedPost[] = [];
+  for (const res of results) {
+    if (res.status === 'fulfilled') combined.push(...res.value);
+  }
+  return combined
+    .sort((a, b) => (b.publishedAtMs || 0) - (a.publishedAtMs || 0))
+    .slice(0, 6);
+}
+
+export interface FbSyncClientResult {
+  syncedClubs: number;
+  savedPosts: number;
+  skippedCooldown: number;
+  nextSyncAtMs?: number;
+  errorCode?: string;
+  errorMessage?: string;
+}
+
+export async function syncClubsFacebookPostsViaApify(params: {
+  clubs: Club[];
+  mode: 'auto' | 'manual';
+  uid: string;
+}): Promise<FbSyncClientResult> {
+  const { clubs, mode, uid } = params;
+  const candidateClubs = clubs.filter((c) => {
+    const raw = (c.fbPageUrl || '').trim();
+    if (!raw || !/^https?:\/\//i.test(raw)) return false;
+    const lower = raw.toLowerCase();
+    return (
+      (lower.includes('facebook.com') || lower.includes('fb.com')) &&
+      !lower.includes('/groups/') &&
+      !lower.includes('/share/')
+    );
+  });
+
+  if (candidateClubs.length === 0) {
+    return {
+      syncedClubs: 0,
+      savedPosts: 0,
+      skippedCooldown: 0,
+      errorCode: 'NO_VALID_FB_PAGES',
+      errorMessage: 'No valid public Facebook Page URLs found. Groups and /share/ links are skipped.',
+    };
+  }
+
+  const now = Date.now();
+  const cooldownMs = mode === 'manual' ? FB_MANUAL_SYNC_COOLDOWN_MS : FB_AUTO_SYNC_COOLDOWN_MS;
+  const metaResults = await Promise.allSettled(
+    candidateClubs.slice(0, 15).map(async (club) => ({
+      club,
+      meta: await fetchClubFbSyncMeta(club.id),
+    }))
+  );
+
+  const dueClubs: Array<{
+    clubId: string;
+    clubName: string;
+    clubLogoUrl: string;
+    fbPageUrl: string;
+    lastSyncedAtMs: number;
+    lastPostDate: string;
+    prevMeta: ClubFbSyncMeta | null;
+  }> = [];
+
+  let skippedCooldown = 0;
+  let earliestNextSyncAtMs: number | undefined;
+
+  for (const res of metaResults) {
+    if (res.status !== 'fulfilled') continue;
+    const { club, meta } = res.value;
+    const lastMs = meta?.lastSyncedAtMs || 0;
+    if (lastMs > 0 && now - lastMs < cooldownMs) {
+      skippedCooldown += 1;
+      const nextMs = lastMs + cooldownMs;
+      if (!earliestNextSyncAtMs || nextMs < earliestNextSyncAtMs) {
+        earliestNextSyncAtMs = nextMs;
+      }
+      continue;
+    }
+    dueClubs.push({
+      clubId: club.id,
+      clubName: (club.name || '').slice(0, 120),
+      clubLogoUrl: isSafeHttpOnlyUrl(club.logoUrl, 2000),
+      fbPageUrl: (club.fbPageUrl || '').trim(),
+      lastSyncedAtMs: lastMs,
+      lastPostDate: meta?.lastPostDate && /^\d{4}-\d{2}-\d{2}$/.test(meta.lastPostDate)
+        ? meta.lastPostDate
+        : '',
+      prevMeta: meta,
+    });
+  }
+
+  if (dueClubs.length === 0) {
+    return {
+      syncedClubs: 0,
+      savedPosts: 0,
+      skippedCooldown,
+      nextSyncAtMs: earliestNextSyncAtMs,
+    };
+  }
+
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    return {
+      syncedClubs: 0,
+      savedPosts: 0,
+      skippedCooldown,
+      errorCode: 'UNAUTHORIZED',
+      errorMessage: 'Please sign in to sync Facebook posts.',
+    };
+  }
+
+  const idToken = await currentUser.getIdToken();
+  const response = await fetch(getApiUrl('/api/clubs/sync-fb'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      mode,
+      clubs: dueClubs.map(({ prevMeta: _prev, ...payload }) => payload),
+    }),
+  });
+
+  let body: any = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  if (!response.ok || !body?.ok) {
+    return {
+      syncedClubs: 0,
+      savedPosts: 0,
+      skippedCooldown,
+      errorCode: body?.code || `HTTP_${response.status}`,
+      errorMessage: body?.error || 'Could not sync Facebook posts right now.',
+    };
+  }
+
+  const syncedEntries = (body.synced || {}) as Record<
+    string,
+    {
+      posts?: ClubFeedPost[];
+      lastSyncedAtMs?: number;
+      lastPostDate?: string;
+      lastPostMs?: number;
+      status?: 'ok' | 'empty';
+    }
+  >;
+
+  const serverSkipped = Array.isArray(body.skipped) ? body.skipped : [];
+  skippedCooldown += serverSkipped.length;
+  for (const s of serverSkipped) {
+    if (typeof s?.nextSyncAtMs === 'number') {
+      if (!earliestNextSyncAtMs || s.nextSyncAtMs < earliestNextSyncAtMs) {
+        earliestNextSyncAtMs = s.nextSyncAtMs;
+      }
+    }
+  }
+
+  let savedPosts = 0;
+  let syncedClubs = 0;
+
+  for (const reqClub of dueClubs) {
+    const entry = syncedEntries[reqClub.clubId];
+    if (!entry) continue;
+
+    const posts = Array.isArray(entry.posts) ? entry.posts.slice(0, 15) : [];
+    const batch = writeBatch(db);
+
+    for (const post of posts) {
+      const safePostId = (post.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 100);
+      const safePostUrl = isSafeHttpOnlyUrl(post.postUrl, 1500);
+      if (!safePostId || !safePostUrl) continue;
+
+      const publishedAtMs =
+        typeof post.publishedAtMs === 'number' && Number.isFinite(post.publishedAtMs) && post.publishedAtMs >= 0
+          ? Math.floor(post.publishedAtMs)
+          : Date.now();
+
+      batch.set(
+        doc(db, 'clubs', reqClub.clubId, 'fb_posts', safePostId),
+        {
+          clubId: reqClub.clubId,
+          clubName: (post.clubName || reqClub.clubName || '').slice(0, 120),
+          clubLogoUrl: isSafeHttpOnlyUrl(post.clubLogoUrl || reqClub.clubLogoUrl, 2000),
+          text: String(post.text || '').slice(0, 5000),
+          imageUrl: isSafeHttpOnlyUrl(post.imageUrl, 2000),
+          postUrl: safePostUrl,
+          publishedAt: String(post.publishedAt || new Date(publishedAtMs).toISOString()).slice(0, 64),
+          publishedAtMs,
+          reactionsCount: Math.max(0, Math.min(100_000_000, Math.floor(Number(post.reactionsCount) || 0))),
+          commentsCount: Math.max(0, Math.min(100_000_000, Math.floor(Number(post.commentsCount) || 0))),
+          sharesCount: Math.max(0, Math.min(100_000_000, Math.floor(Number(post.sharesCount) || 0))),
+          syncedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      savedPosts += 1;
+    }
+
+    const nextLastPostMs = Math.max(
+      reqClub.prevMeta?.lastPostMs || 0,
+      Math.floor(Number(entry.lastPostMs) || 0)
+    );
+    const nextLastPostDate =
+      entry.lastPostDate && /^\d{4}-\d{2}-\d{2}$/.test(entry.lastPostDate)
+        ? entry.lastPostDate
+        : reqClub.lastPostDate || '';
+
+    batch.set(doc(db, 'clubs', reqClub.clubId, 'fb_meta', 'sync'), {
+      clubId: reqClub.clubId,
+      lastSyncedAtMs: Math.floor(Number(entry.lastSyncedAtMs) || now),
+      lastPostDate: nextLastPostDate,
+      lastPostMs: nextLastPostMs,
+      sourceUrl: isSafeHttpOnlyUrl(reqClub.fbPageUrl, 1000),
+      lastStatus: entry.status === 'ok' ? 'ok' : 'empty',
+      lastCount: Math.min(100, posts.length),
+      updatedBy: uid,
+    });
+
+    try {
+      await batch.commit();
+      syncedClubs += 1;
+    } catch (error) {
+      handleFirestoreError(error, 'write', `clubs/${reqClub.clubId}/fb_posts`);
+    }
+  }
+
+  return {
+    syncedClubs,
+    savedPosts,
+    skippedCooldown,
+    nextSyncAtMs: earliestNextSyncAtMs,
+  };
+}
+

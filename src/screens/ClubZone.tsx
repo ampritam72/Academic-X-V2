@@ -29,7 +29,7 @@ import { deleteDoc, doc } from 'firebase/firestore';
 import { db, handleFirestoreError } from '../lib/firebase';
 import { recordAuditLog } from '../lib/roleService';
 import { useAuth } from '../context/AuthContext';
-import type { Club, ClubAnnouncement, ClubEvent } from '../types';
+import type { Club, ClubAnnouncement, ClubEvent, ClubFeedPost } from '../types';
 import {
   CLUB_CATEGORIES,
   CLUB_EVENT_CATEGORIES,
@@ -47,9 +47,11 @@ import {
   createNewClub,
   deleteClubEventInFirestore,
   fetchClubsAndEvents,
+  fetchJoinedClubsRecentFbPosts,
   fetchJoinedClubsRecentUpdates,
   saveClubProfile,
   seedStarterClubsToFirestore,
+  syncClubsFacebookPostsViaApify,
   toggleClubEventInterestInFirestore,
   toggleClubMembershipInFirestore,
   updateCachedClubs,
@@ -91,6 +93,8 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
   const [sortBy, setSortBy] = useState<ClubSortOption>('popular');
 
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
+  const [selectedClubTargetTab, setSelectedClubTargetTab] = useState<'overview' | 'updates'>('overview');
+  const [selectedClubTargetSource, setSelectedClubTargetSource] = useState<'notices' | 'facebook' | undefined>(undefined);
   const [selectedEventRef, setSelectedEventRef] = useState<{ clubId: string; eventId: string } | null>(null);
   const [editingEvent, setEditingEvent] = useState<ClubEvent | null>(null);
 
@@ -99,6 +103,7 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
   const [firestoreClubIds, setFirestoreClubIds] = useState<Set<string>>(new Set());
   const [eventsMap, setEventsMap] = useState<Record<string, ClubEvent[]>>({});
   const [joinedUpdates, setJoinedUpdates] = useState<ClubAnnouncement[]>([]);
+  const [joinedFbPosts, setJoinedFbPosts] = useState<ClubFeedPost[]>([]);
   const [joiningClubId, setJoiningClubId] = useState<string | null>(null);
 
   // Admin menu & modals
@@ -108,6 +113,7 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
   const [creatingClub, setCreatingClub] = useState(false);
   const [cloudLoaded, setCloudLoaded] = useState(false);
   const autoSeededRef = React.useRef(false);
+  const autoSyncedFbBatchRef = React.useRef(false);
 
   const [newClubForm, setNewClubForm] = useState({
     name: '',
@@ -134,15 +140,23 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
     void syncClubsAndEvents(false);
   }, []);
 
-  // Silently ensure all official starter clubs exist in Firestore when an Admin opens Club Zone
+  // Silently ensure all official starter clubs, CSE ACC rename & official FB URLs exist in Firestore when an Admin opens Club Zone
   useEffect(() => {
     if (!cloudLoaded || !isAdmin || !user?.id || autoSeededRef.current) return;
+    const syncFlagKey = 'ax_clubs_official_sync_v4';
     const hasMissingStarter = INITIAL_CLUBS.some((c) => !firestoreClubIds.has(c.id));
-    if (!hasMissingStarter) return;
+    let alreadySyncedThisSession = false;
+    try {
+      alreadySyncedThisSession = sessionStorage.getItem(syncFlagKey) === '1';
+    } catch {}
+    if (!hasMissingStarter && alreadySyncedThisSession) return;
     autoSeededRef.current = true;
     void seedStarterClubsToFirestore(user.id, user.fullName || 'Admin')
-      .then((added) => {
-        if (added > 0) void syncClubsAndEvents(true);
+      .then((updated) => {
+        try {
+          sessionStorage.setItem(syncFlagKey, '1');
+        } catch {}
+        if (updated > 0) void syncClubsAndEvents(true);
       })
       .catch(() => {
         // Non-fatal silent background sync
@@ -155,21 +169,89 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
     }
   }, [user?.myClubs]);
 
-  // Load recent announcements from the student's joined Firestore clubs for "My Club Feed"
+  // Load recent announcements & cached Facebook posts from joined Firestore clubs for "Latest From Your Clubs"
   useEffect(() => {
     const joinedCloudIds = myClubIds.filter((id) => firestoreClubIds.has(id));
     if (joinedCloudIds.length === 0) {
       setJoinedUpdates([]);
+      setJoinedFbPosts([]);
       return;
     }
     let active = true;
-    void fetchJoinedClubsRecentUpdates(joinedCloudIds).then((items) => {
-      if (active) setJoinedUpdates(items);
+    void Promise.all([
+      fetchJoinedClubsRecentUpdates(joinedCloudIds),
+      fetchJoinedClubsRecentFbPosts(joinedCloudIds, 2),
+    ]).then(([notices, fbPosts]) => {
+      if (!active) return;
+      setJoinedUpdates(notices);
+      setJoinedFbPosts(fbPosts);
     });
     return () => {
       active = false;
     };
   }, [myClubIds, firestoreClubIds]);
+
+  // Silent 12-hour batched Apify Facebook sync when an Admin opens Club Zone
+  useEffect(() => {
+    if (!cloudLoaded || !isAdmin || !user?.id || autoSyncedFbBatchRef.current) return;
+    const clubsWithFb = clubs.filter((c) => firestoreClubIds.has(c.id) && Boolean(c.fbPageUrl));
+    if (clubsWithFb.length === 0) return;
+    autoSyncedFbBatchRef.current = true;
+    void syncClubsFacebookPostsViaApify({
+      clubs: clubsWithFb,
+      mode: 'auto',
+      uid: user.id,
+    }).then((result) => {
+      if (result.savedPosts > 0) {
+        const joinedCloudIds = myClubIds.filter((id) => firestoreClubIds.has(id));
+        if (joinedCloudIds.length > 0) {
+          void fetchJoinedClubsRecentFbPosts(joinedCloudIds, 2).then(setJoinedFbPosts);
+        }
+      }
+    });
+  }, [cloudLoaded, isAdmin, user?.id, clubs, firestoreClubIds, myClubIds]);
+
+  const mixedLatestFeed = useMemo(() => {
+    type FeedItem =
+      | { kind: 'notice'; id: string; clubId: string; clubName: string; label: string; title: string; pinned: boolean; ts: number }
+      | { kind: 'fb'; id: string; clubId: string; clubName: string; label: string; title: string; pinned: boolean; ts: number };
+
+    const items: FeedItem[] = [];
+    for (const post of joinedUpdates) {
+      const ts = typeof post.createdAt?.toMillis === 'function' ? post.createdAt.toMillis() : 0;
+      items.push({
+        kind: 'notice',
+        id: `notice-${post.clubId}-${post.id}`,
+        clubId: post.clubId,
+        clubName: post.clubName || 'Club Update',
+        label: post.category,
+        title: post.title,
+        pinned: Boolean(post.pinned),
+        ts,
+      });
+    }
+    for (const fb of joinedFbPosts) {
+      if (!fb.clubId) continue;
+      const snippet = (fb.text || '').trim().replace(/\s+/g, ' ');
+      items.push({
+        kind: 'fb',
+        id: `fb-${fb.clubId}-${fb.id}`,
+        clubId: fb.clubId,
+        clubName: fb.clubName || 'Club Facebook',
+        label: 'Facebook',
+        title: snippet ? snippet.slice(0, 96) : 'Shared a new photo or update on Facebook',
+        pinned: false,
+        ts: fb.publishedAtMs || 0,
+      });
+    }
+    return items
+      .sort((a, b) => {
+        const pinDiff = Number(b.pinned) - Number(a.pinned);
+        if (pinDiff !== 0) return pinDiff;
+        return b.ts - a.ts;
+      })
+      .slice(0, 5);
+  }, [joinedUpdates, joinedFbPosts]);
 
   const allEvents = useMemo(() => {
     const merged = new Map<string, ClubEvent>();
@@ -499,7 +581,13 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
         isAdmin={isAdmin}
         canManage={canManageClub}
         isInFirestore={isInCloud}
-        onBack={() => setSelectedClubId(null)}
+        initialTab={selectedClubTargetTab}
+        initialUpdatesSource={selectedClubTargetSource}
+        onBack={() => {
+          setSelectedClubId(null);
+          setSelectedClubTargetTab('overview');
+          setSelectedClubTargetSource(undefined);
+        }}
         onToggleJoin={handleToggleJoinClub}
         onSaveClub={handleSaveClubProfile}
         onCreateEvent={handleCreateClubEvent}
@@ -1008,10 +1096,10 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className="space-y-4"
             >
-              {/* Latest From Your Clubs Feed */}
+              {/* Latest From Your Clubs Feed (Club Notices + Cached Facebook Posts) */}
               {!normalizedQuery &&
                 selectedCategory === 'All' &&
-                (joinedUpdates.length > 0 || joinedUpcomingEvents.length > 0) && (
+                (mixedLatestFeed.length > 0 || joinedUpcomingEvents.length > 0) && (
                   <section className="ax-card rounded-[20px] p-4 space-y-3 border-l-4 border-l-[#1A64F0]">
                     <div className="flex items-center justify-between">
                       <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA] flex items-center gap-1.5">
@@ -1050,25 +1138,29 @@ export function ClubZone({ onBack: _onBack }: ClubZoneProps) {
                         );
                       })}
 
-                      {joinedUpdates.slice(0, 3).map((post) => (
+                      {mixedLatestFeed.map((item) => (
                         <button
-                          key={`feed-post-${post.clubId}-${post.id}`}
+                          key={item.id}
                           type="button"
-                          onClick={() => setSelectedClubId(post.clubId)}
+                          onClick={() => {
+                            setSelectedClubTargetTab('updates');
+                            setSelectedClubTargetSource(item.kind === 'fb' ? 'facebook' : 'notices');
+                            setSelectedClubId(item.clubId);
+                          }}
                           className="w-full p-2.5 rounded-xl bg-[#F5F8FF] dark:bg-[#0D162D] border border-[#DCE8FA] dark:border-[#1D3158] hover:border-[#1A64F0]/50 transition-colors flex items-start justify-between gap-2.5 text-left cursor-pointer"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              {post.pinned && <Pin size={10} className="text-[#1A64F0] shrink-0" />}
+                              {item.pinned && <Pin size={10} className="text-[#1A64F0] shrink-0" />}
                               <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1A64F0] dark:text-[#60A5FA] truncate">
-                                {post.clubName || 'Club Update'}
+                                {item.clubName}
                               </span>
                               <span className="text-[10px] font-bold text-[#64748B] dark:text-slate-400">
-                                · {post.category}
+                                · {item.label}
                               </span>
                             </div>
                             <p className="text-[12.5px] font-extrabold text-[#0F172A] dark:text-white line-clamp-1 mt-0.5">
-                              {post.title}
+                              {item.title}
                             </p>
                           </div>
                           <ChevronRight size={15} className="text-[#94A3B8] shrink-0 mt-1" />

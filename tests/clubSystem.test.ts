@@ -28,8 +28,8 @@ describe('Club System Utilities', () => {
     const starter = INITIAL_CLUBS[0];
     const metaDefault = getClubMeta(starter);
     expect(metaDefault.category).toBe('Technology');
-    expect(metaDefault.tags).toContain('Web Dev');
-    expect(metaDefault.monogram).toBe('WDC');
+    expect(metaDefault.tags).toContain('Applied Computing');
+    expect(metaDefault.monogram).toBe('ACC');
 
     const custom: Club = {
       ...starter,

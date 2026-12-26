@@ -538,50 +538,8 @@ export function AuthScreen() {
           </span>
         </button>
 
-        {/* Bottom Varendra University Architectural Illustration & Caption */}
-        <div className="mt-auto pt-6 flex flex-col items-center text-center">
-          <svg
-            className="w-44 h-16 text-[#1A64F0] dark:text-[#60A5FA] opacity-85 mb-1.5"
-            viewBox="0 0 220 76"
-            fill="none"
-          >
-            {/* Central Dome & Pediment */}
-            <path
-              d="M110 6V14M92 26L110 14L128 26H92Z"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <rect x="88" y="26" width="44" height="44" stroke="currentColor" strokeWidth="1.8" />
-            <rect x="44" y="36" width="44" height="34" stroke="currentColor" strokeWidth="1.8" />
-            <rect x="132" y="36" width="44" height="34" stroke="currentColor" strokeWidth="1.8" />
-            {/* Arched Windows & Columns */}
-            <line x1="97" y1="26" x2="97" y2="70" stroke="currentColor" strokeWidth="1.4" />
-            <line x1="123" y1="26" x2="123" y2="70" stroke="currentColor" strokeWidth="1.4" />
-            <path
-              d="M104 70V54C104 50.5 116 50.5 116 54V70"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            />
-            <rect x="105" y="33" width="10" height="10" rx="2" stroke="currentColor" strokeWidth="1.4" />
-            {/* Left Wing Windows */}
-            <rect x="52" y="43" width="7" height="10" rx="3.5" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="64" y="43" width="7" height="10" rx="3.5" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="75" y="43" width="7" height="10" rx="3.5" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="52" y="57" width="7" height="9" rx="1" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="64" y="57" width="7" height="9" rx="1" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="75" y="57" width="7" height="9" rx="1" stroke="currentColor" strokeWidth="1.4" />
-            {/* Right Wing Windows */}
-            <rect x="138" y="43" width="7" height="10" rx="3.5" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="149" y="43" width="7" height="10" rx="3.5" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="161" y="43" width="7" height="10" rx="3.5" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="138" y="57" width="7" height="9" rx="1" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="149" y="57" width="7" height="9" rx="1" stroke="currentColor" strokeWidth="1.4" />
-            <rect x="161" y="57" width="7" height="9" rx="1" stroke="currentColor" strokeWidth="1.4" />
-            {/* Base Line */}
-            <line x1="28" y1="70" x2="192" y2="70" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+        {/* Bottom Varendra University Caption */}
+        <div className="mt-auto pt-8 flex flex-col items-center text-center">
           <p className="text-[13px] font-bold text-[#0F172A] dark:text-white leading-tight">
             Varendra University
           </p>
