@@ -20,6 +20,10 @@ import {
   resolveTeacherFromRoutine,
 } from '../src/services/facultyService';
 import { SUMMER_2026_ROUTINE } from '../src/data/summer2026Routine';
+import {
+  mergeFacultyWithBundled,
+  mergeOfficerWithBundled,
+} from '../src/services/commonAcademicSyncService';
 
 describe('VU CSE Faculty Directory & Dataset', () => {
   test('loads all 71 faculty (61 Regular, 10 Adjunct), 511 publications, and 9 officers', () => {
@@ -82,6 +86,56 @@ describe('VU CSE Faculty Directory & Dataset', () => {
     expect(email).toContain('Test Student');
     expect(email).toContain('231311001');
     expect(email).toContain(prof!.name);
+  });
+
+  test('maps verified phone numbers and lab assignments accurately without extra contacts', () => {
+    const faculty = getAllFaculty();
+    const withPhone = faculty.filter((f) => f.phone);
+    expect(withPhone.length).toBe(50);
+    expect(withPhone.filter((f) => f.faculty_type === 'Regular').length).toBe(46);
+    expect(withPhone.filter((f) => f.faculty_type === 'Adjunct').length).toBe(4);
+
+    // Dual-number entry preserved
+    const azmain = getFacultyById('ahmed-al-azmain');
+    expect(azmain?.phones).toEqual(['+8801765388951', '+8801701072498']);
+
+    // CSE Md. Ruhul Amin keeps CSE phone, never EEE Mohd Ruhul Ameen's number
+    const ruhul = getFacultyById('md-ruhul-amin');
+    expect(ruhul?.phone).toBe('+8801313529302');
+
+    // Lab officers with phones & lab assignments
+    const officers = getAllOfficers();
+    const officersWithLabs = officers.filter((o) => o.labs && o.labs.length > 0);
+    expect(officersWithLabs.length).toBe(5);
+    expect(officersWithLabs.reduce((sum, o) => sum + (o.labs?.length || 0), 0)).toBe(8);
+
+    const tareq = officers.find((o) => o.id === 'md-tareq-ben-musha');
+    expect(tareq?.phone).toBe('+8801793873350');
+    expect(tareq?.labs?.map((l) => l.shortName)).toEqual(['CNL', 'DMSL']);
+
+    const arif = officers.find((o) => o.id === 'md-arif-hossen');
+    expect(arif?.labs?.find((l) => l.shortName === 'BCL')?.fullName).toBe('Basic Computing Lab');
+    expect(arif?.labs?.map((l) => l.shortName)).toEqual(['BCL', 'MIL']);
+
+    const joy = officers.find((o) => o.id === 'md-ashraf-ali-joy');
+    expect(joy?.labs?.map((l) => l.shortName)).toEqual(['DSAL', 'DSCAL']);
+
+    // Older cloud records missing phone/phones/labs keep bundled verified values
+    const bundledShamim = getFacultyById('shamim-ahmad')!;
+    const staleCloudShamim = { ...bundledShamim };
+    delete staleCloudShamim.phone;
+    delete staleCloudShamim.phones;
+    const mergedShamim = mergeFacultyWithBundled(staleCloudShamim, bundledShamim);
+    expect(mergedShamim.phone).toBe('+8801730406518');
+    expect(mergedShamim.phones).toEqual(['+8801730406518']);
+
+    const staleCloudTareq = { ...tareq! };
+    delete staleCloudTareq.phone;
+    delete staleCloudTareq.phones;
+    delete staleCloudTareq.labs;
+    const mergedTareq = mergeOfficerWithBundled(staleCloudTareq, tareq!);
+    expect(mergedTareq.phone).toBe('+8801793873350');
+    expect(mergedTareq.labs?.map((l) => l.shortName)).toEqual(['CNL', 'DMSL']);
   });
 });
 

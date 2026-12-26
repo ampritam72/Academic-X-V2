@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Search,
   Mail,
+  Phone,
   Copy,
   GraduationCap,
   X,
@@ -21,6 +22,7 @@ import {
   BookOpen,
   Cloud,
   Bookmark,
+  FlaskConical,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { showToast } from '../components/Toast';
@@ -111,7 +113,8 @@ export function CampusDirectory({
       if (categoryFilter === 'shortlist' && !shortlistedIds.includes(f.id)) return false;
       if (selectedField && !(f.research_fields || []).includes(selectedField)) return false;
       if (!q) return true;
-      return `${f.name} ${f.designation} ${f.degree} ${f.email} ${(f.research_fields || []).join(' ')}`
+      const phones = (f.phones?.length ? f.phones : f.phone ? [f.phone] : []).join(' ');
+      return `${f.name} ${f.designation} ${f.degree} ${f.email} ${phones} ${(f.research_fields || []).join(' ')}`
         .toLowerCase()
         .includes(q);
     });
@@ -120,11 +123,13 @@ export function CampusDirectory({
   const filteredOfficers = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return officersList;
-    return officersList.filter((o) =>
-      `${o.name} ${o.designation} ${o.degree} ${o.email} ${(o.officer_roles || []).join(' ')}`
+    return officersList.filter((o) => {
+      const phones = (o.phones?.length ? o.phones : o.phone ? [o.phone] : []).join(' ');
+      const labs = (o.labs || []).map((l) => `${l.shortName} ${l.fullName} ${l.room}`).join(' ');
+      return `${o.name} ${o.designation} ${o.degree} ${o.email} ${phones} ${labs} ${(o.officer_roles || []).join(' ')}`
         .toLowerCase()
-        .includes(q)
-    );
+        .includes(q);
+    });
   }, [officersList, search]);
 
   const handlePublishCommonData = async () => {
@@ -390,6 +395,7 @@ export function CampusDirectory({
                         photoUrl={f.photo_url}
                         hasRealPhoto={f.has_real_photo}
                         size="lg"
+                        previewable={false}
                       />
 
                       <div className="flex-1 min-w-0">
@@ -418,6 +424,15 @@ export function CampusDirectory({
                             <span className="opacity-75 font-medium"> · {live.detail}</span>
                           ) : null}
                         </p>
+
+                        {f.phone && (
+                          <p className="text-[10.5px] font-semibold text-[#475569] dark:text-slate-300 mt-1 flex items-center gap-1 tabular-nums truncate">
+                            <Phone size={10} className="text-[#1A64F0] dark:text-[#60A5FA] shrink-0" />
+                            <span className="truncate">
+                              {f.phones && f.phones.length > 1 ? f.phones.join(', ') : f.phone}
+                            </span>
+                          </p>
+                        )}
 
                         <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-[#EDF3FC] dark:border-[#1B2B4C] text-[10.5px] font-semibold text-[#64748B] dark:text-slate-400">
                           <span className="truncate flex items-center gap-1">
@@ -463,30 +478,115 @@ export function CampusDirectory({
               filteredOfficers.map((o) => (
                 <article
                   key={o.id}
-                  className="ax-card clay-hover rounded-[20px] p-4 space-y-3"
+                  className="ax-card clay-hover rounded-[20px] overflow-hidden"
                 >
-                  <div className="flex items-start gap-3.5">
-                    <FacultyAvatar
-                      name={o.name}
-                      photoUrl={o.photo_url}
-                      hasRealPhoto={o.has_real_photo}
-                      size="lg"
+                  <div className="ax-hero-blue relative overflow-hidden p-4 text-white border-0 shadow-none">
+                    <img
+                      src="/assets/aistudio/aa_f666e7be.png"
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-[center_62%] opacity-[0.26] mix-blend-luminosity"
                     />
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-[14px] font-extrabold text-[#0F172A] dark:text-white leading-snug">
-                        {o.name}
-                      </h3>
-                      <p className="text-[11.5px] font-bold text-[#1A64F0] dark:text-[#60A5FA] mt-0.5">
-                        {o.designation}
-                        {o.officer_roles?.length ? ` · ${o.officer_roles.join(', ')}` : ''}
-                      </p>
-                      {o.degree && (
-                        <p className="text-[11px] font-medium text-[#64748B] dark:text-slate-400 mt-1 line-clamp-2">
-                          {o.degree}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0E3DA8]/50 via-transparent to-[#051B5C]/60"
+                    />
+                    <div className="relative z-10 flex items-start gap-3.5">
+                      <FacultyAvatar
+                        name={o.name}
+                        photoUrl={o.photo_url}
+                        hasRealPhoto={o.has_real_photo}
+                        size="lg"
+                        variant="brand"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-[14.5px] font-extrabold text-white leading-snug">
+                          {o.name}
+                        </h3>
+                        <p className="text-[11.5px] font-bold text-blue-100 mt-0.5">
+                          {o.designation}
+                          {o.officer_roles?.length ? ` · ${o.officer_roles.join(', ')}` : ''}
                         </p>
-                      )}
+                        {o.degree && (
+                          <p className="text-[11px] font-medium text-blue-50/90 mt-1 line-clamp-2">
+                            {o.degree}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
+
+                  <div className="p-4 space-y-3">
+                  {o.labs && o.labs.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#64748B] dark:text-slate-400 flex items-center gap-1">
+                        <FlaskConical size={11} className="text-[#1A64F0] dark:text-[#60A5FA]" />
+                        Assigned Lab{o.labs.length > 1 ? 's' : ''}
+                      </p>
+                      <div className="space-y-1.5">
+                        {o.labs.map((lab) => (
+                          <div
+                            key={`${o.id}-${lab.shortName}`}
+                            className="flex items-center justify-between gap-2 px-3 py-2 rounded-[11px] bg-[#F5F8FF] dark:bg-[#0D162D] border border-[#E6EEF9] dark:border-[#1E2E52]"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-[11.5px] font-bold text-[#0F172A] dark:text-white truncate">
+                                <span className="text-[#1A64F0] dark:text-[#60A5FA]">{lab.shortName}</span>
+                                {' · '}
+                                {lab.fullName}
+                              </p>
+                            </div>
+                            <span className="text-[10.5px] font-bold text-[#475569] dark:text-slate-300 shrink-0 tabular-nums">
+                              {lab.room}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {(() => {
+                    const phoneList =
+                      o.phones && o.phones.length > 0
+                        ? o.phones
+                        : o.phone
+                          ? [o.phone]
+                          : [];
+                    if (phoneList.length === 0) return null;
+                    return (
+                      <div className="space-y-1.5 pt-2.5 border-t border-[#EDF3FC] dark:border-[#1B2B4C]">
+                        {phoneList.map((phoneNumber) => (
+                          <div
+                            key={phoneNumber}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <Phone size={13} className="text-[#1A64F0] dark:text-[#60A5FA] shrink-0" />
+                              <span className="text-[11.5px] font-semibold text-[#334155] dark:text-slate-300 truncate tabular-nums">
+                                {phoneNumber}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => copyText(phoneNumber, 'phone number')}
+                                className="p-1 rounded-md bg-[#EBF3FF] dark:bg-[#192B52] text-[#1A64F0] dark:text-[#60A5FA] cursor-pointer"
+                                title="Copy phone number"
+                              >
+                                <Copy size={11} />
+                              </button>
+                              <a
+                                href={`tel:${phoneNumber.replace(/[^+\d]/g, '')}`}
+                                className="px-2 py-1 rounded-md bg-[#1A64F0] text-white text-[10.5px] font-bold"
+                              >
+                                Call
+                              </a>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#EDF3FC] dark:border-[#1B2B4C]">
                     {o.email ? (
@@ -518,6 +618,7 @@ export function CampusDirectory({
                         VU Profile <ExternalLink size={11} />
                       </a>
                     )}
+                  </div>
                   </div>
                 </article>
               ))

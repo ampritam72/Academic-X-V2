@@ -160,10 +160,10 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-transparent flex flex-col items-center justify-between pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] relative overflow-hidden transition-colors duration-300">
+    <div className="min-h-[100dvh] bg-transparent flex flex-col items-center justify-between pt-[calc(1rem+env(safe-area-inset-top,0px))] relative overflow-x-hidden transition-colors duration-300">
       {/* Subtle Top & Bottom Wave Accents */}
       <svg
-        className="absolute bottom-0 left-0 w-full h-56 pointer-events-none opacity-80 dark:opacity-20"
+        className="absolute bottom-0 left-0 w-full h-56 pointer-events-none opacity-60 dark:opacity-15"
         viewBox="0 0 440 220"
         fill="none"
         preserveAspectRatio="none"
@@ -180,7 +180,7 @@ export function AuthScreen() {
         </defs>
       </svg>
 
-      <div className="w-full max-w-[400px] relative z-10 flex flex-col flex-1">
+      <div className="w-full max-w-[400px] relative z-10 flex flex-col px-[max(1.25rem,env(safe-area-inset-left,0px))]">
         {/* Top Bar: Light/Dark Theme Switcher */}
         <div className="flex items-center justify-end pt-1 mb-5">
 
@@ -565,21 +565,22 @@ export function AuthScreen() {
             Continue with Google
           </span>
         </button>
+      </div>
 
-        {/* Bottom Varendra University Campus Photo & Caption */}
-        <div className="mt-auto pt-6 flex flex-col items-center text-center">
-          <div className="w-full max-w-[296px] aspect-[16/7] rounded-2xl overflow-hidden border border-white/65 dark:border-white/15 shadow-[0_8px_22px_rgba(26,100,240,0.16)] dark:shadow-[0_10px_24px_rgba(0,0,0,0.45)] mb-2.5">
-            <img
-              src="/assets/aistudio/aa_f666e7be.png"
-              alt="Varendra University Campus"
-              className="w-full h-full object-cover object-[center_72%] select-none pointer-events-none"
-            />
-          </div>
-          <p className="text-[13px] font-bold text-[#0F172A] dark:text-white leading-tight">
+      {/* Full-Bleed Blended Varendra University Campus Footer */}
+      <div className="relative w-full mt-auto pt-2 shrink-0 select-none overflow-hidden">
+        <div className="relative w-full h-[210px] sm:h-[245px]">
+          <img
+            src="/assets/images/vu_campus_auth.webp"
+            alt="Varendra University Campus"
+            className="w-full h-full object-cover object-[center_58%] pointer-events-none [mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.45)_20%,black_48%,black_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.45)_20%,black_48%,black_100%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/55 via-slate-950/20 to-transparent"
+          />
+          <p className="absolute inset-x-0 bottom-[max(0.85rem,env(safe-area-inset-bottom,0px))] text-center text-[13.5px] font-bold tracking-wide text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]">
             Varendra University
-          </p>
-          <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400">
-            Department of CSE
           </p>
         </div>
       </div>

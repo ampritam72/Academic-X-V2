@@ -63,6 +63,61 @@ export function getCommonDataSourceState(): CommonDataSourceState {
   return currentSourceState;
 }
 
+export function mergeFacultyWithBundled(
+  remote: FacultyProfile,
+  bundled?: FacultyProfile
+): FacultyProfile {
+  if (!bundled) return remote;
+  const remotePhones = remote.phones?.filter(Boolean);
+  const phones =
+    remotePhones && remotePhones.length > 0
+      ? remotePhones
+      : remote.phone
+        ? [remote.phone]
+        : bundled.phones?.length
+          ? bundled.phones
+          : bundled.phone
+            ? [bundled.phone]
+            : undefined;
+  const phone = remote.phone || phones?.[0] || bundled.phone;
+  return {
+    ...remote,
+    ...(phone ? { phone } : {}),
+    ...(phones?.length ? { phones } : {}),
+  };
+}
+
+export function mergeOfficerWithBundled(
+  remote: DepartmentOfficer,
+  bundled?: DepartmentOfficer
+): DepartmentOfficer {
+  if (!bundled) return remote;
+  const remotePhones = remote.phones?.filter(Boolean);
+  const phones =
+    remotePhones && remotePhones.length > 0
+      ? remotePhones
+      : remote.phone
+        ? [remote.phone]
+        : bundled.phones?.length
+          ? bundled.phones
+          : bundled.phone
+            ? [bundled.phone]
+            : undefined;
+  const phone = remote.phone || phones?.[0] || bundled.phone;
+  const labs =
+    remote.labs && remote.labs.length > 0
+      ? remote.labs
+      : bundled.labs?.length
+        ? bundled.labs
+        : undefined;
+  return {
+    ...remote,
+    ...(phone ? { phone } : {}),
+    ...(phones?.length ? { phones } : {}),
+    ...(labs ? { labs } : {}),
+  };
+}
+
 /**
  * Hydrates shared VU CSE faculty directory, officers, and official Summer 2026 routine
  * from Firestore with instant offline-first fallback to bundled datasets.
@@ -88,9 +143,11 @@ export async function hydrateCommonAcademicData(options?: {
     ]);
 
     if (!facSnap.empty) {
+      const bundledById = new Map(getBundledFacultyList().map((f) => [f.id, f]));
       const list: FacultyProfile[] = facSnap.docs.map((d) => {
         const raw = d.data() as Omit<FacultyProfile, 'id'>;
-        return { ...raw, id: d.id };
+        const bundled = bundledById.get(d.id);
+        return mergeFacultyWithBundled({ ...raw, id: d.id }, bundled);
       });
       list.sort((a, b) => {
         const rank = (f: FacultyProfile) => {
@@ -114,10 +171,12 @@ export async function hydrateCommonAcademicData(options?: {
     }
 
     if (!offSnap.empty) {
-      const list: DepartmentOfficer[] = offSnap.docs.map((d) => ({
-        ...(d.data() as Omit<DepartmentOfficer, 'id'>),
-        id: d.id,
-      }));
+      const bundledById = new Map(getBundledOfficersList().map((o) => [o.id, o]));
+      const list: DepartmentOfficer[] = offSnap.docs.map((d) => {
+        const raw = d.data() as Omit<DepartmentOfficer, 'id'>;
+        const bundled = bundledById.get(d.id);
+        return mergeOfficerWithBundled({ ...raw, id: d.id }, bundled);
+      });
       list.sort((a, b) => a.name.localeCompare(b.name));
       applyRemoteOfficers(list);
       officersSource = 'cloud';
@@ -180,6 +239,10 @@ function sanitizeFacultyPayload(f: FacultyProfile, actorUid: string) {
     designation: String(f.designation || '').trim().slice(0, 120),
     degree: String(f.degree || '').trim().slice(0, 300),
     email: String(f.email || '').trim().slice(0, 160),
+    ...(f.phone ? { phone: String(f.phone).trim().slice(0, 30) } : {}),
+    ...(f.phones?.length
+      ? { phones: f.phones.slice(0, 5).map((p) => String(p).trim().slice(0, 30)).filter(Boolean) }
+      : {}),
     status: f.status === 'On Study Leave' ? 'On Study Leave' : 'Active',
     has_real_photo: Boolean(f.has_real_photo),
     local_photo_file: String(f.local_photo_file || '').slice(0, 200),
@@ -216,6 +279,19 @@ function sanitizeOfficerPayload(o: DepartmentOfficer, actorUid: string) {
     degree: String(o.degree || '').trim().slice(0, 300),
     email: String(o.email || '').trim().slice(0, 160),
     emails: (o.emails || []).slice(0, 5).map((e) => String(e).slice(0, 160)),
+    ...(o.phone ? { phone: String(o.phone).trim().slice(0, 30) } : {}),
+    ...(o.phones?.length
+      ? { phones: o.phones.slice(0, 5).map((p) => String(p).trim().slice(0, 30)).filter(Boolean) }
+      : {}),
+    ...(o.labs?.length
+      ? {
+          labs: o.labs.slice(0, 10).map((lab) => ({
+            shortName: String(lab.shortName || '').trim().slice(0, 20),
+            fullName: String(lab.fullName || '').trim().slice(0, 120),
+            room: String(lab.room || '').trim().slice(0, 40),
+          })),
+        }
+      : {}),
     status: String(o.status || 'Active').slice(0, 40),
     has_real_photo: Boolean(o.has_real_photo),
     local_photo_file: String(o.local_photo_file || '').slice(0, 200),

@@ -89,41 +89,54 @@ export function TeacherQuickPopup({
               className="ax-modal-card w-full max-w-[380px] rounded-[24px] overflow-hidden"
             >
               {/* Brand Blue Header */}
-              <div className="ax-brand-header relative px-5 py-4.5 text-white">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close"
-                  className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
-                >
-                  <X size={16} />
-                </button>
+              <div className="ax-brand-header relative overflow-hidden px-5 py-4.5 text-white">
+                <img
+                  src="/assets/aistudio/aa_f666e7be.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-[center_62%] opacity-[0.26] mix-blend-luminosity"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0E3DA8]/50 via-transparent to-[#051B5C]/60"
+                />
 
-                <div className="flex items-center gap-3.5 pr-8">
-                  <FacultyAvatar
-                    name={details.profile.name}
-                    photoUrl={details.profile.photo_url}
-                    hasRealPhoto={details.profile.has_real_photo}
-                    size="lg"
-                    variant="brand"
-                  />
-                  <div className="min-w-0">
-                    <h2
-                      id="teacher-quick-popup-title"
-                      className="text-[16px] font-extrabold leading-snug tracking-tight"
-                    >
-                      {details.profile.name}
-                    </h2>
-                    <p className="text-[12px] font-semibold text-blue-100 mt-0.5 truncate">
-                      {details.profile.designation}
-                    </p>
-                    <p className="text-[11px] font-medium text-blue-100/80 mt-0.5">
-                      {details.profile.isExternal
-                        ? 'Visiting Faculty'
-                        : `${details.profile.faculty_type}${
-                            details.profile.status === 'On Study Leave' ? ' · Study Leave' : ''
-                          }`}
-                    </p>
+                <div className="relative z-10">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Close"
+                    className="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+                  >
+                    <X size={16} />
+                  </button>
+
+                  <div className="flex items-center gap-3.5 pr-8">
+                    <FacultyAvatar
+                      name={details.profile.name}
+                      photoUrl={details.profile.photo_url}
+                      hasRealPhoto={details.profile.has_real_photo}
+                      size="lg"
+                      variant="brand"
+                    />
+                    <div className="min-w-0">
+                      <h2
+                        id="teacher-quick-popup-title"
+                        className="text-[16px] font-extrabold leading-snug tracking-tight"
+                      >
+                        {details.profile.name}
+                      </h2>
+                      <p className="text-[12px] font-semibold text-blue-100 mt-0.5 truncate">
+                        {details.profile.designation}
+                      </p>
+                      <p className="text-[11px] font-medium text-blue-100/80 mt-0.5">
+                        {details.profile.isExternal
+                          ? 'Visiting Faculty'
+                          : `${details.profile.faculty_type}${
+                              details.profile.status === 'On Study Leave' ? ' · Study Leave' : ''
+                            }`}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>

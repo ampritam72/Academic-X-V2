@@ -23,6 +23,8 @@ export interface FacultyProfile {
   designation: string;
   degree: string;
   email: string;
+  phone?: string;
+  phones?: string[];
   status: FacultyStatus;
   has_real_photo: boolean;
   local_photo_file: string;
@@ -44,6 +46,12 @@ export interface FacultyProfile {
   routineName?: string;
 }
 
+export interface OfficerLabAssignment {
+  shortName: string;
+  fullName: string;
+  room: string;
+}
+
 export interface DepartmentOfficer {
   id: string;
   category: 'Officer';
@@ -53,6 +61,9 @@ export interface DepartmentOfficer {
   degree: string;
   email: string;
   emails: string[];
+  phone?: string;
+  phones?: string[];
+  labs?: OfficerLabAssignment[];
   status: string;
   has_real_photo: boolean;
   local_photo_file: string;

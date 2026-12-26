@@ -1939,7 +1939,7 @@ service cloud.firestore {
           'has_real_photo', 'local_photo_file', 'photo_url', 'profile_url',
           'publication_section_url', 'google_scholar', 'orcid', 'research_fields',
           'top_research_fields', 'field_counts', 'field_source', 'publication_count',
-          'publication_types', 'publications', 'updatedBy', 'updatedAt'
+          'publication_types', 'publications', 'phone', 'phones', 'updatedBy', 'updatedAt'
         ])
         && data.get('category', 'Faculty') == 'Faculty'
         && data.faculty_type in ['Regular', 'Adjunct']
@@ -1947,6 +1947,9 @@ service cloud.firestore {
         && data.designation is string && data.designation.size() >= 1 && data.designation.size() <= 120
         && data.get('degree', '') is string && data.get('degree', '').size() <= 300
         && data.get('email', '') is string && data.get('email', '').size() <= 160
+        && data.get('phone', '') is string && data.get('phone', '').size() <= 30
+        && data.get('phones', []) is list && data.get('phones', []).size() <= 5
+        && (data.get('phones', []).size() == 0 || (data.get('phones', [])[0] is string && data.get('phones', [])[0].size() <= 30))
         && data.status in ['Active', 'On Study Leave']
         && data.get('has_real_photo', false) is bool
         && data.get('local_photo_file', '') is string && data.get('local_photo_file', '').size() <= 200
@@ -1979,6 +1982,7 @@ service cloud.firestore {
       return data.keys().hasAll(['category', 'name', 'designation'])
         && data.keys().hasOnly([
           'category', 'officer_roles', 'name', 'designation', 'degree', 'email', 'emails',
+          'phone', 'phones', 'labs',
           'status', 'has_real_photo', 'local_photo_file', 'photo_url', 'profile_url',
           'updatedBy', 'updatedAt'
         ])
@@ -1991,6 +1995,18 @@ service cloud.firestore {
         && data.get('email', '') is string && data.get('email', '').size() <= 160
         && data.get('emails', []) is list && data.get('emails', []).size() <= 5
         && (data.get('emails', []).size() == 0 || data.get('emails', [])[0] is string)
+        && data.get('phone', '') is string && data.get('phone', '').size() <= 30
+        && data.get('phones', []) is list && data.get('phones', []).size() <= 5
+        && (data.get('phones', []).size() == 0 || (data.get('phones', [])[0] is string && data.get('phones', [])[0].size() <= 30))
+        && data.get('labs', []) is list && data.get('labs', []).size() <= 10
+        && (data.get('labs', []).size() == 0 || (
+          data.get('labs', [])[0] is map
+          && data.get('labs', [])[0].keys().hasAll(['shortName', 'fullName', 'room'])
+          && data.get('labs', [])[0].keys().hasOnly(['shortName', 'fullName', 'room'])
+          && data.get('labs', [])[0].shortName is string && data.get('labs', [])[0].shortName.size() <= 20
+          && data.get('labs', [])[0].fullName is string && data.get('labs', [])[0].fullName.size() <= 120
+          && data.get('labs', [])[0].room is string && data.get('labs', [])[0].room.size() <= 40
+        ))
         && data.get('status', 'Active') is string && data.get('status', 'Active').size() <= 40
         && data.get('has_real_photo', false) is bool
         && data.get('local_photo_file', '') is string && data.get('local_photo_file', '').size() <= 200

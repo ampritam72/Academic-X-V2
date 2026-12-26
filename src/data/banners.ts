@@ -24,7 +24,7 @@ export interface FeatureBannerConfig {
 export const DASHBOARD_BANNERS: FeatureBannerConfig[] = [
   {
     id: 'welcome-academic-x',
-    imageSrc: '/assets/aistudio/Gemini_Generated_Image_8e99b02bbf74cf98_43ec909d.jpeg',
+    imageSrc: '/assets/images/banner_welcome.webp',
     imageAlt: 'Welcome to Academic X — Plan smarter. Study better. Achieve more.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -33,7 +33,7 @@ export const DASHBOARD_BANNERS: FeatureBannerConfig[] = [
   },
   {
     id: 'future-starts-today',
-    imageSrc: '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f_a8fc5d42.jpeg',
+    imageSrc: '/assets/images/banner_future.webp',
     imageAlt: 'Your Future Starts Today — Small steps. Consistent effort. Big results.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -42,7 +42,7 @@ export const DASHBOARD_BANNERS: FeatureBannerConfig[] = [
   },
   {
     id: 'question-bank-slide',
-    imageSrc: '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f__2__e68cf182.jpeg',
+    imageSrc: '/assets/images/banner_dashboard_qbank.webp',
     imageAlt: 'CSE Exam Question Bank — 1st–8th Sem · Spring & Summer · Mid & Final.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',
@@ -51,7 +51,7 @@ export const DASHBOARD_BANNERS: FeatureBannerConfig[] = [
   },
   {
     id: 'campus-clubs-slide',
-    imageSrc: '/assets/aistudio/Gemini_Generated_Image_9831737fbc6b430f__1__77c3f024.jpeg',
+    imageSrc: '/assets/images/banner_dashboard_clubs.webp',
     imageAlt: 'Campus Clubs & Tech Events — Contests, workshops & student chapters.',
     fullBleedGraphic: true,
     aspectRatio: '16/9',

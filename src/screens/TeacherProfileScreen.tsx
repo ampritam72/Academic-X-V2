@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronLeft,
   Mail,
+  Phone,
   Copy,
   ExternalLink,
   Bookmark,
@@ -163,76 +164,89 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
   return (
     <div className="min-h-[100dvh] bg-transparent safe-bottom-scroll transition-colors">
       {/* Brand-Blue Hero Profile Header */}
-      <header className="px-5 safe-top-header pb-6 ax-brand-header text-white relative">
-        <div className="flex items-center justify-between gap-3 mb-5">
-          <button
-            type="button"
-            onClick={onBack}
-            className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer"
-            aria-label="Go back"
-          >
-            <ChevronLeft size={20} strokeWidth={2.2} />
-          </button>
-          <button
-            type="button"
-            onClick={handleToggleShortlist}
-            className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer"
-            aria-label={isShortlisted ? 'Remove from shortlist' : 'Save to thesis shortlist'}
-            title={isShortlisted ? 'Saved' : 'Save'}
-          >
-            {isShortlisted ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
-          </button>
-        </div>
+      <header className="px-5 safe-top-header pb-6 ax-brand-header text-white relative overflow-hidden">
+        <img
+          src="/assets/aistudio/aa_f666e7be.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-[center_62%] opacity-[0.26] mix-blend-luminosity"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0E3DA8]/50 via-transparent to-[#051B5C]/60"
+        />
 
-        <div className="flex items-start gap-4">
-          <FacultyAvatar
-            name={profile.name}
-            photoUrl={profile.photo_url}
-            hasRealPhoto={profile.has_real_photo}
-            size="xl"
-            variant="brand"
-          />
-          <div className="flex-1 min-w-0">
-            <h1 className="text-[19px] font-extrabold text-white tracking-tight leading-snug">
-              {profile.name}
-            </h1>
-            <p className="text-[12.5px] font-bold text-blue-100 mt-0.5">
-              {profile.designation}
-            </p>
-            <p className="text-[11px] font-medium text-blue-100/85 mt-1">
-              {profile.isExternal
-                ? 'Visiting Faculty'
-                : `${profile.faculty_type}${
-                    profile.status === 'On Study Leave' ? ' · Study Leave' : ''
-                  }`}
-            </p>
-            {profile.degree && (
-              <p className="text-[11px] font-medium text-blue-50/90 mt-1.5 leading-snug">
-                {profile.degree}
+        <div className="relative z-10">
+          <div className="flex items-center justify-between gap-3 mb-5">
+            <button
+              type="button"
+              onClick={onBack}
+              className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer"
+              aria-label="Go back"
+            >
+              <ChevronLeft size={20} strokeWidth={2.2} />
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleShortlist}
+              className="w-10 h-10 rounded-[13px] bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white active:scale-90 transition-all cursor-pointer"
+              aria-label={isShortlisted ? 'Remove from shortlist' : 'Save to thesis shortlist'}
+              title={isShortlisted ? 'Saved' : 'Save'}
+            >
+              {isShortlisted ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+            </button>
+          </div>
+
+          <div className="flex items-start gap-4">
+            <FacultyAvatar
+              name={profile.name}
+              photoUrl={profile.photo_url}
+              hasRealPhoto={profile.has_real_photo}
+              size="xl"
+              variant="brand"
+            />
+            <div className="flex-1 min-w-0">
+              <h1 className="text-[19px] font-extrabold text-white tracking-tight leading-snug">
+                {profile.name}
+              </h1>
+              <p className="text-[12.5px] font-bold text-blue-100 mt-0.5">
+                {profile.designation}
               </p>
-            )}
+              <p className="text-[11px] font-medium text-blue-100/85 mt-1">
+                {profile.isExternal
+                  ? 'Visiting Faculty'
+                  : `${profile.faculty_type}${
+                      profile.status === 'On Study Leave' ? ' · Study Leave' : ''
+                    }`}
+              </p>
+              {profile.degree && (
+                <p className="text-[11px] font-medium text-blue-50/90 mt-1.5 leading-snug">
+                  {profile.degree}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Summary Stat Strip inside Brand Header */}
-        <div className="grid grid-cols-3 gap-2 mt-5">
-          <div className="rounded-[14px] bg-white/14 border border-white/20 px-3 py-2 text-center">
-            <p className="text-[16px] font-extrabold tabular-nums leading-tight">
-              {schedule.totalWeeklyClasses}
-            </p>
-            <p className="text-[10px] font-semibold text-blue-100/90 mt-0.5">Classes</p>
-          </div>
-          <div className="rounded-[14px] bg-white/14 border border-white/20 px-3 py-2 text-center">
-            <p className="text-[16px] font-extrabold tabular-nums leading-tight">
-              {schedule.totalFreeSlots}
-            </p>
-            <p className="text-[10px] font-semibold text-blue-100/90 mt-0.5">Free</p>
-          </div>
-          <div className="rounded-[14px] bg-white/14 border border-white/20 px-3 py-2 text-center">
-            <p className="text-[16px] font-extrabold tabular-nums leading-tight">
-              {profile.publication_count}
-            </p>
-            <p className="text-[10px] font-semibold text-blue-100/90 mt-0.5">Papers</p>
+          {/* Summary Stat Strip inside Brand Header */}
+          <div className="grid grid-cols-3 gap-2 mt-5">
+            <div className="rounded-[14px] bg-white/14 border border-white/20 px-3 py-2 text-center backdrop-blur-[2px]">
+              <p className="text-[16px] font-extrabold tabular-nums leading-tight">
+                {schedule.totalWeeklyClasses}
+              </p>
+              <p className="text-[10px] font-semibold text-blue-100/90 mt-0.5">Classes</p>
+            </div>
+            <div className="rounded-[14px] bg-white/14 border border-white/20 px-3 py-2 text-center backdrop-blur-[2px]">
+              <p className="text-[16px] font-extrabold tabular-nums leading-tight">
+                {schedule.totalFreeSlots}
+              </p>
+              <p className="text-[10px] font-semibold text-blue-100/90 mt-0.5">Free</p>
+            </div>
+            <div className="rounded-[14px] bg-white/14 border border-white/20 px-3 py-2 text-center backdrop-blur-[2px]">
+              <p className="text-[16px] font-extrabold tabular-nums leading-tight">
+                {profile.publication_count}
+              </p>
+              <p className="text-[10px] font-semibold text-blue-100/90 mt-0.5">Papers</p>
+            </div>
           </div>
         </div>
       </header>
@@ -336,6 +350,47 @@ export function TeacherProfileScreen({ teacherId, onBack }: TeacherProfileScreen
                     </div>
                   )}
                 </div>
+
+                {(() => {
+                  const phoneList =
+                    profile.phones && profile.phones.length > 0
+                      ? profile.phones
+                      : profile.phone
+                        ? [profile.phone]
+                        : [];
+                  if (phoneList.length === 0) return null;
+                  return (
+                    <div className="space-y-2">
+                      {phoneList.map((phoneNumber) => (
+                        <div
+                          key={phoneNumber}
+                          className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[13px] bg-[#F5F8FF] dark:bg-[#0D162D] border border-[#E6EEF9] dark:border-[#1E2E52]"
+                        >
+                          <div className="flex items-center gap-2 min-w-0 text-[12px] font-semibold text-[#1E293B] dark:text-slate-200 tabular-nums">
+                            <Phone size={14} className="text-[#1A64F0] dark:text-[#60A5FA] shrink-0" />
+                            <span className="truncate">{phoneNumber}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(phoneNumber, 'phone number')}
+                              className="p-1.5 rounded-lg bg-white dark:bg-[#13203E] border border-[#DCE8FA] dark:border-[#243E73] text-[#1A64F0] dark:text-[#60A5FA] cursor-pointer"
+                              title="Copy phone number"
+                            >
+                              <Copy size={12} />
+                            </button>
+                            <a
+                              href={`tel:${phoneNumber.replace(/[^+\d]/g, '')}`}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#1A64F0] text-white text-[11px] font-bold"
+                            >
+                              Call
+                            </a>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
 
                 {/* External Links */}
                 {(isValidSafeExternalUrl(profile.google_scholar) ||
