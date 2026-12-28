@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
     captureInput: true,
-    webContentsDebuggingEnabled: false,
+    webContentsDebuggingEnabled: process.env.CAP_DEBUG === 'true',
   },
   plugins: {
     StatusBar: {

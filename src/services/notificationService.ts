@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { getTodayRoutine } from './routineService';
+import { getRoutineForDay, getTodayRoutine } from './routineService';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { loadUserCompletionsMap } from '../lib/directoryCache';
@@ -19,6 +19,196 @@ let classCheckInterval: ReturnType<typeof setInterval> | null = null;
 let lastDeadlineCheck = 0;
 let nativeChannelReady = false;
 let nativeNotifSeq = 1000;
+let lastScheduledClassDateKey = '';
+
+const CLASS_NOTIF_ID_MIN = 100000;
+const CLASS_NOTIF_ID_SPAN = 90000;
+const CAL_NOTIF_ID_MIN = 200000;
+const CAL_NOTIF_ID_SPAN = 90000;
+const DHAKA_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+function hashNamespacedId(key: string, min: number, span: number): number {
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return min + (Math.abs(hash | 0) % span);
+}
+
+function dhakaDateMinutesToEpochMs(dateStr: string, totalMinutes: number): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+  const hh = Math.floor(totalMinutes / 60);
+  const mm = totalMinutes % 60;
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  const ms = Date.parse(
+    `${dateStr}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00+06:00`
+  );
+  return Number.isFinite(ms) ? ms : null;
+}
+
+async function cancelPendingInRange(minId: number, maxIdExclusive: number): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    const pending = await LocalNotifications.getPending();
+    const toCancel = (pending?.notifications || [])
+      .filter((n) => typeof n.id === 'number' && n.id >= minId && n.id < maxIdExclusive)
+      .map((n) => ({ id: n.id }));
+    if (toCancel.length > 0) {
+      await LocalNotifications.cancel({ notifications: toCancel });
+    }
+  } catch {
+    // ignore cancellation errors on unsupported environments
+  }
+}
+
+async function scheduleNativeClassReminders(userContext?: {
+  semester?: string;
+  section?: string;
+}): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  const settings = readSettings();
+  if (!settings.classReminders) {
+    await cancelPendingInRange(CLASS_NOTIF_ID_MIN, CLASS_NOTIF_ID_MIN + CLASS_NOTIF_ID_SPAN);
+    lastScheduledClassDateKey = '';
+    return;
+  }
+
+  const semester = normalizeSemester(userContext?.semester || localStorage.getItem('userSemester') || '');
+  const section = normalizeSection(userContext?.section || localStorage.getItem('userSection') || '');
+  if (!semester || !section) return;
+
+  try {
+    const perm = await LocalNotifications.checkPermissions();
+    if (perm.display !== 'granted') return;
+    await ensureNativeHighPriorityChannel();
+
+    await cancelPendingInRange(CLASS_NOTIF_ID_MIN, CLASS_NOTIF_ID_MIN + CLASS_NOTIF_ID_SPAN);
+
+    const nowMs = Date.now();
+    const todayParts = getDhakaNowParts(new Date(nowMs));
+    const tomorrowParts = getDhakaNowParts(new Date(nowMs + 24 * 60 * 60 * 1000));
+    const daysToSchedule: Array<{ dateStr: string; weekday: string }> = [
+      { dateStr: todayParts.dateStr, weekday: DHAKA_WEEKDAYS[todayParts.weekdayIndex] },
+      { dateStr: tomorrowParts.dateStr, weekday: DHAKA_WEEKDAYS[tomorrowParts.weekdayIndex] },
+    ];
+
+    const notifications: Array<{
+      id: number;
+      title: string;
+      body: string;
+      channelId: string;
+      smallIcon: string;
+      iconColor: string;
+      schedule: { at: Date; allowWhileIdle: boolean };
+      extra: { tag: string; kind: string };
+    }> = [];
+    const seenIds = new Set<number>();
+
+    for (const day of daysToSchedule) {
+      const classes = getRoutineForDay(day.weekday, semester, section);
+      if (!classes || classes.length === 0) continue;
+
+      for (const cls of classes) {
+        const startMins = parseStartMinutes(cls.time);
+        if (startMins === null) continue;
+        const triggerMins = startMins - 15;
+        if (triggerMins < 0) continue;
+        const triggerMs = dhakaDateMinutesToEpochMs(day.dateStr, triggerMins);
+        if (triggerMs === null || triggerMs <= nowMs + 10_000) continue;
+
+        const key = `class-${day.dateStr}-${cls.code}-${cls.time}-${cls.room}`;
+        const id = hashNamespacedId(key, CLASS_NOTIF_ID_MIN, CLASS_NOTIF_ID_SPAN);
+        if (seenIds.has(id)) continue;
+        seenIds.add(id);
+
+        notifications.push({
+          id,
+          title: 'Class Reminder (15 min)',
+          body: `${cls.title || cls.code} starts at ${cls.time} in Room ${cls.room || 'TBA'}.`,
+          channelId: 'academicx_alerts',
+          smallIcon: 'ic_launcher',
+          iconColor: '#1A64F0',
+          schedule: { at: new Date(triggerMs), allowWhileIdle: true },
+          extra: { tag: key, kind: 'class' },
+        });
+      }
+    }
+
+    if (notifications.length > 0) {
+      await LocalNotifications.schedule({ notifications });
+    }
+    lastScheduledClassDateKey = todayParts.dateStr;
+  } catch {
+    // non-fatal on native platforms without exact alarm permission
+  }
+}
+
+async function scheduleNativeCalendarReminders(events: UnifiedCalendarEvent[]): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  const settings = readSettings();
+  if (!settings.deadlineReminders && !settings.classReminders) {
+    await cancelPendingInRange(CAL_NOTIF_ID_MIN, CAL_NOTIF_ID_MIN + CAL_NOTIF_ID_SPAN);
+    return;
+  }
+
+  try {
+    const perm = await LocalNotifications.checkPermissions();
+    if (perm.display !== 'granted') return;
+    await ensureNativeHighPriorityChannel();
+
+    await cancelPendingInRange(CAL_NOTIF_ID_MIN, CAL_NOTIF_ID_MIN + CAL_NOTIF_ID_SPAN);
+
+    const nowMs = Date.now();
+    const maxHorizonMs = nowMs + 30 * 24 * 60 * 60 * 1000;
+    const notifications: Array<{
+      id: number;
+      title: string;
+      body: string;
+      channelId: string;
+      smallIcon: string;
+      iconColor: string;
+      schedule: { at: Date; allowWhileIdle: boolean };
+      extra: { tag: string; kind: string };
+    }> = [];
+    const seenIds = new Set<number>();
+
+    for (const evt of events) {
+      if (evt.source === 'routine' || evt.source === 'notice') continue;
+      if (evt.completed || evt.reminder === 'none') continue;
+      const triggerMs = getReminderTriggerEpochMs(evt.date, evt.startTime, evt.allDay, evt.reminder);
+      if (triggerMs === null || triggerMs <= nowMs + 10_000 || triggerMs > maxHorizonMs) continue;
+
+      const key = getCalendarNotifiedKey(evt);
+      const id = hashNamespacedId(key, CAL_NOTIF_ID_MIN, CAL_NOTIF_ID_SPAN);
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+
+      const categoryLabel = EVENT_CATEGORY_META[evt.type].label;
+      const timeLabel = evt.allDay ? 'All Day' : formatTime12h(evt.startTime) || 'Scheduled';
+      const body = [evt.course, timeLabel, evt.room ? `Room ${evt.room}` : '']
+        .filter(Boolean)
+        .join(' · ');
+
+      notifications.push({
+        id,
+        title: `${categoryLabel} Reminder: ${evt.title}`,
+        body: body || `Scheduled for ${evt.date}`,
+        channelId: 'academicx_alerts',
+        smallIcon: 'ic_launcher',
+        iconColor: '#1A64F0',
+        schedule: { at: new Date(triggerMs), allowWhileIdle: true },
+        extra: { tag: key, kind: 'calendar' },
+      });
+    }
+
+    if (notifications.length > 0) {
+      await LocalNotifications.schedule({ notifications: notifications.slice(0, 40) });
+    }
+  } catch {
+    // non-fatal on native platforms without exact alarm permission
+  }
+}
 
 export const NOTIFICATION_SETTINGS_EVENT = 'academicx-notification-settings-changed';
 
@@ -348,11 +538,16 @@ export function startClassReminderService(userContext?: { semester?: string; sec
   };
 
   runClassCheck();
+  void scheduleNativeClassReminders(userContext);
   checkUpcomingDeadlines(userContext);
   lastDeadlineCheck = Date.now();
 
   classCheckInterval = setInterval(() => {
     runClassCheck();
+    const todayKey = getDhakaNowParts().dateStr;
+    if (Capacitor.isNativePlatform() && todayKey !== lastScheduledClassDateKey) {
+      void scheduleNativeClassReminders(userContext);
+    }
     const nowTime = Date.now();
     if (nowTime - lastDeadlineCheck > 30 * 60 * 1000) {
       lastDeadlineCheck = nowTime;
@@ -366,6 +561,8 @@ export function stopClassReminderService() {
     clearInterval(classCheckInterval);
     classCheckInterval = null;
   }
+  lastScheduledClassDateKey = '';
+  void cancelPendingInRange(CLASS_NOTIF_ID_MIN, CLASS_NOTIF_ID_MIN + CLASS_NOTIF_ID_SPAN);
 }
 
 export function notifyNewNotice(title: string, body: string, tag?: string) {
@@ -505,6 +702,7 @@ export function syncCalendarEventReminders(events: UnifiedCalendarEvent[]) {
   cleanupOldCalendarReminderKeys(validKeys);
 
   evaluateCalendarReminders();
+  void scheduleNativeCalendarReminders(events);
 
   if (!calendarReminderTimer) {
     calendarReminderTimer = setInterval(evaluateCalendarReminders, 30000);
@@ -517,5 +715,6 @@ export function stopCalendarEventReminders() {
     clearInterval(calendarReminderTimer);
     calendarReminderTimer = null;
   }
+  void cancelPendingInRange(CAL_NOTIF_ID_MIN, CAL_NOTIF_ID_MIN + CAL_NOTIF_ID_SPAN);
 }
 

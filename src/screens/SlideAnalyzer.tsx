@@ -7,6 +7,7 @@ import { motion } from 'motion/react';
 import { ChevronLeft, Upload, File, FileText, ImageIcon, X, BookOpen, Download } from 'lucide-react';
 import { useState, useRef, useEffect, ChangeEvent } from 'react';
 import { generateStudyNotesPDF, buildStudyNotesPDFBlob } from '../utils/pdfGenerator';
+import { downloadTextFile } from '../utils/fileDownloader';
 import { SaveToDriveButton } from '../components/SaveToDriveButton';
 import { extractDocumentContent, MAX_EXTRACTED_FILE_BYTES } from '../utils/fileExtractor';
 import { compressImage, IMAGE_COMPRESSION_PRESETS } from '../utils/imageCompressor';
@@ -141,22 +142,19 @@ Generate a structured study summary, core concepts, and key learning points with
 
   const handleExportMarkdown = () => {
     if (!result) return;
-    const blob = new Blob([result], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Slide_Notes_${new Date().toISOString().split('T')[0]}.md`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const fileName = `Slide_Notes_${new Date().toISOString().split('T')[0]}.md`;
+    void downloadTextFile(result, fileName, 'text/markdown;charset=utf-8')
+      .then((outcome) => {
+        if (outcome === 'downloaded') showToast('Markdown notes downloaded!', 'success');
+      })
+      .catch(() => showToast('Could not export Markdown file.', 'error'));
   };
 
   const handleExportPDF = () => {
     if (!result) return;
     const fileNames = files.map(f => f.name);
     const title = fileNames[0] || 'Slides Notes';
-    generateStudyNotesPDF(title, result, fileNames);
+    void generateStudyNotesPDF(title, result, fileNames);
   };
 
   return (

@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { downloadTextFile } from '../utils/fileDownloader';
+
 /**
  * Research Hub Persistence Service
  * -------------------------------------------------------------------
@@ -259,21 +261,9 @@ export async function deleteFileFromDriveIfHosted(fileItem: ResearchFileItem): P
 }
 
 export function triggerDownloadJson(fileName: string, data: unknown): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void downloadTextFile(JSON.stringify(data, null, 2), fileName, 'application/json;charset=utf-8').catch(() => {});
 }
 
 export function triggerDownloadText(fileName: string, text: string, mime = 'text/plain'): void {
-  const blob = new Blob([text], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void downloadTextFile(text, fileName, `${mime};charset=utf-8`).catch(() => {});
 }

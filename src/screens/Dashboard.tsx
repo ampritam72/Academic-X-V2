@@ -170,6 +170,20 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   const [loadingRoutine, setLoadingRoutine] = useState<boolean>(true);
   const [loadingNotes, setLoadingNotes] = useState<boolean>(true);
   const [activeResearchWs, setActiveResearchWs] = useState<ResearchWorkspace | null>(null);
+  const [dhakaTomorrowStr, setDhakaTomorrowStr] = useState<string>(() => getDhakaNowParts().tomorrowStr);
+
+  useEffect(() => {
+    const syncDateKey = () => {
+      const next = getDhakaNowParts().tomorrowStr;
+      setDhakaTomorrowStr((prev) => (prev === next ? prev : next));
+    };
+    const timer = window.setInterval(syncDateKey, 60_000);
+    document.addEventListener('visibilitychange', syncDateKey);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncDateKey);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -195,15 +209,17 @@ export function Dashboard({ onNavigate }: DashboardProps) {
 
   useEffect(() => {
     if (!user?.id) return;
-    const { tomorrowStr } = getDhakaNowParts();
+    let cancelled = false;
+    let snapshotSeq = 0;
     const q = query(
       collection(db, 'assignments'),
-      where('deadline', '==', tomorrowStr),
+      where('deadline', '==', dhakaTomorrowStr),
       limit(25)
     );
-    return onSnapshot(
+    const unsub = onSnapshot(
       q,
       async (snapshot) => {
+        const mySeq = ++snapshotSeq;
         const userSection = normalizeSection(user.section);
         const userSemester = normalizeSemester(user.semester);
 
@@ -219,7 +235,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           });
 
         if (dueTomorrowDocs.length === 0) {
-          setUpcomingReminders([]);
+          if (!cancelled && mySeq === snapshotSeq) setUpcomingReminders([]);
           return;
         }
 
@@ -227,6 +243,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           user.id,
           dueTomorrowDocs.map((a) => a.id)
         );
+        if (cancelled || mySeq !== snapshotSeq) return;
 
         const pendingReminders = dueTomorrowDocs.filter((asgn) => {
           const done =
@@ -242,7 +259,11 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         console.warn('Upcoming assignments listener error:', err);
       }
     );
-  }, [user?.id, user?.section, user?.semester]);
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [user?.id, user?.section, user?.semester, dhakaTomorrowStr]);
 
   useEffect(() => {
     if (!user?.id) {

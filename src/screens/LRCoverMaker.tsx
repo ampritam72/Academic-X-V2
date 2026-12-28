@@ -9,6 +9,7 @@ import { ChevronLeft, Download, Plus, Trash2, FileText, CheckCircle2, Eye } from
 import { useAuth } from '../context/AuthContext';
 import { jsPDF } from 'jspdf';
 import { showToast } from '../components/Toast';
+import { saveJsPdfDoc } from '../utils/fileDownloader';
 import { SaveToDriveButton } from '../components/SaveToDriveButton';
 import { PageFeatureBanner } from '../components/PageFeatureBanner';
 import { PAGE_BANNERS } from '../data/banners';
@@ -348,11 +349,16 @@ export function LRCoverMaker({ onBack, initialPrefill }: LRCoverMakerProps) {
   const handleDownloadPDF = () => {
     const built = buildLabPdfDoc();
     if (!built) return;
-    built.pdf.save(built.fileName);
-    showToast(
-      docType === 'cover' ? 'Lab Report Cover PDF downloaded!' : 'Lab Index Page PDF downloaded!',
-      'success'
-    );
+    void saveJsPdfDoc(built.pdf, built.fileName)
+      .then((outcome) => {
+        if (outcome === 'downloaded') {
+          showToast(
+            docType === 'cover' ? 'Lab Report Cover PDF downloaded!' : 'Lab Index Page PDF downloaded!',
+            'success'
+          );
+        }
+      })
+      .catch(() => showToast('Could not save PDF file.', 'error'));
   };
 
   return (

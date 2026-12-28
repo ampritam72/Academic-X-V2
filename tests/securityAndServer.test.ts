@@ -22,6 +22,7 @@ import {
 import { encryptEmailForStudentLogin } from '../src/utils/studentLoginCrypto';
 import { formatAuthErrorMessage } from '../src/utils/authErrors';
 import { getEmbedPreviewUrl } from '../src/utils/questionBankUtils';
+import { isAiStudioProxyUrl } from '../src/utils/apiBase';
 
 describe('Server Security & Rate Limiting', () => {
   it('enforces sliding window rate limits and computes retryAfterSeconds', () => {
@@ -278,5 +279,17 @@ describe('Markdown XSS & URL Sanitization + Academic Normalization', () => {
     expect(parts.hours).toBe(2);
     expect(parts.minutes).toBe(30);
     expect(parts.weekday).toBe('Sat');
+  });
+
+  it('detects private AI Studio preview/dev proxy URLs accurately', () => {
+    expect(
+      isAiStudioProxyUrl('https://ais-pre-lwqb64ntqomrh2nusyrxsk-113423018580.asia-east1.run.app/api/ai')
+    ).toBe(true);
+    expect(
+      isAiStudioProxyUrl('https://ais-dev-abc123-113423018580.us-central1.run.app')
+    ).toBe(true);
+    expect(isAiStudioProxyUrl('https://academic-x-api.example.com/api/ai')).toBe(false);
+    expect(isAiStudioProxyUrl('https://my-service-xyz.a.run.app/api/ai')).toBe(false);
+    expect(isAiStudioProxyUrl('/api/ai')).toBe(false);
   });
 });

@@ -12,6 +12,7 @@ import { TapRippleButton, TiltCard } from './InteractivePrimitives';
 import { showToast } from './Toast';
 import { DefaultAvatar } from './DefaultAvatar';
 import { ImagePreviewModal } from './ImagePreviewModal';
+import { downloadBlobFile } from '../utils/fileDownloader';
 
 interface DigitalStudentIDProps {
   user: UserProfile;
@@ -135,15 +136,12 @@ export function DigitalStudentID({ user, onEdit }: DigitalStudentIDProps) {
         showToast('Could not generate QR image', 'error');
         return;
       }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `AcademicX-QR-${user.studentId || 'student'}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast('QR pass saved to your device!', 'success');
+      const outcome = await downloadBlobFile(blob, `AcademicX-QR-${user.studentId || 'student'}.png`);
+      if (outcome === 'downloaded') {
+        showToast('QR pass saved to your device!', 'success');
+      }
+    } catch {
+      showToast('Could not save QR pass right now.', 'error');
     } finally {
       setBusyAction(null);
     }
@@ -170,16 +168,10 @@ export function DigitalStudentID({ user, onEdit }: DigitalStudentIDProps) {
         });
         return;
       }
-      // Graceful fallback if device does not support file sharing
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast('QR downloaded — ready to share from Gallery', 'info');
+      const outcome = await downloadBlobFile(blob, fileName);
+      if (outcome === 'downloaded') {
+        showToast('QR downloaded — ready to share from Gallery', 'info');
+      }
     } catch (err: any) {
       if (err?.name !== 'AbortError') {
         showToast('Sharing cancelled or unavailable', 'info');

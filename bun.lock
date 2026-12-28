@@ -10,7 +10,9 @@
         "@capacitor/app": "^9.0.2",
         "@capacitor/cli": "^9.2.0",
         "@capacitor/core": "^9.2.0",
+        "@capacitor/filesystem": "^9.0.0",
         "@capacitor/local-notifications": "^9.0.1",
+        "@capacitor/share": "^9.0.3",
         "@capacitor/status-bar": "^9.0.2",
         "@firebase/eslint-plugin-security-rules": "^0.0.2",
         "@google/genai": "^2.6.0",
@@ -297,9 +299,15 @@
 
     "@capacitor/core": ["@capacitor/core@9.2.0", "", { "dependencies": { "tslib": "^2.1.0" } }, "sha512-9vQsUqeDrHHhfZPcqbgcg2X/0QEy3rzIlt6UxL2ozgSnET3ELJBDxJedMl9bHyfeCrOnEmdYBLDyuGPgEVUiWA=="],
 
+    "@capacitor/filesystem": ["@capacitor/filesystem@9.0.0", "", { "dependencies": { "@capacitor/synapse": "^1.0.4" }, "peerDependencies": { "@capacitor/core": ">=9.0.0" } }, "sha512-+vyUuzuWFpBAhzOUF1AbfX4BqnUhRZBRrIDyYsBMjwoW9Y9PgJ/4RXDVQTm8pADasdvpGV6qF9jMJgSV+/GXCg=="],
+
     "@capacitor/local-notifications": ["@capacitor/local-notifications@9.0.1", "", { "peerDependencies": { "@capacitor/core": ">=9.0.0" } }, "sha512-21n+SrtB7Oh19QYFgmQg3fIYhBlCqYyav2HnCNxqdpovIv4JYxAeEQK+OrXOXLLbcXuo8g2bFeZvxsAqFaY+5A=="],
 
+    "@capacitor/share": ["@capacitor/share@9.0.3", "", { "peerDependencies": { "@capacitor/core": ">=9.0.0" } }, "sha512-0vpyFfZob0f0dLu2ZnDkVwBb926eqMPg6hrHM2/fJ32XpVMO90PXJZt6QHOjtmU1c8RjM2hSjzLIMlHBi1n0EA=="],
+
     "@capacitor/status-bar": ["@capacitor/status-bar@9.0.2", "", { "peerDependencies": { "@capacitor/core": ">=9.0.0" } }, "sha512-hfk/eZ6B6BolsfbR6mtZmzf/5gNoCKsMb2Bn0gg8fDNLcCLoxETOFv5LcWH9VnptlkNQNrPcdGlYv+vdTc8eng=="],
+
+    "@capacitor/synapse": ["@capacitor/synapse@1.0.4", "", {}, "sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw=="],
 
     "@esbuild/aix-ppc64": ["@esbuild/aix-ppc64@0.28.2", "", { "os": "aix", "cpu": "ppc64" }, "sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ=="],
 

@@ -32,7 +32,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
 import { useState, ReactNode, useEffect, useRef, ChangeEvent, FormEvent, useMemo } from 'react';
 import { auth, db } from '../lib/firebase';
-import { collection, limit, onSnapshot, query } from 'firebase/firestore';
+import { collection, doc, getCountFromServer, getDoc, limit, onSnapshot, query } from 'firebase/firestore';
 import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { useTheme } from '../context/ThemeContext';
 import { AboutCSE } from './AboutCSE';
@@ -174,8 +174,10 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
     }
   };
 
-  const attendancePct = useMemo(() => {
-    if (!user?.id) return 0;
+  const [remoteAttendancePct, setRemoteAttendancePct] = useState<number | null>(null);
+
+  const localAttendancePct = useMemo(() => {
+    if (!user?.id) return null;
     try {
       const raw = localStorage.getItem(`academicx_attendance_${user.id}`);
       if (raw) {
@@ -187,8 +189,36 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
         }
       }
     } catch {}
-    return 0;
+    return null;
   }, [user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id || localAttendancePct !== null) {
+      setRemoteAttendancePct(null);
+      return;
+    }
+    getDoc(doc(db, 'users', user.id, 'academicRecords', 'attendance'))
+      .then((snap) => {
+        if (!active || !snap.exists()) return;
+        const courses = snap.data()?.courses;
+        if (!Array.isArray(courses) || courses.length === 0) return;
+        const att = courses.reduce((a: number, c: any) => a + Math.max(0, Number(c.attended) || 0), 0);
+        const tot = courses.reduce((a: number, c: any) => a + Math.max(0, Number(c.total) || 0), 0);
+        if (tot > 0) {
+          setRemoteAttendancePct(Math.round((Math.min(att, tot) / tot) * 100));
+          try {
+            localStorage.setItem(`academicx_attendance_${user.id}`, JSON.stringify(courses));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id, localAttendancePct]);
+
+  const attendancePct = localAttendancePct ?? remoteAttendancePct ?? 0;
 
   const cgpaValue = useMemo(() => {
     if (user?.cgpa && Number(user.cgpa) > 0) return Number(user.cgpa);
@@ -213,12 +243,36 @@ export function ProfileScreen({ onNavigate }: ProfileScreenProps) {
       setLiveNotesCount(null);
       return;
     }
-    const notesQuery = query(collection(db, 'users', user.id, 'studyNotes'), limit(100));
-    return onSnapshot(
+    let active = true;
+    const notesCol = collection(db, 'users', user.id, 'studyNotes');
+    const refreshServerCount = () => {
+      getCountFromServer(notesCol)
+        .then((agg) => {
+          if (active) setLiveNotesCount(agg.data().count);
+        })
+        .catch(() => {});
+    };
+    refreshServerCount();
+
+    const notesQuery = query(notesCol, limit(100));
+    const unsub = onSnapshot(
       notesQuery,
-      (snap) => setLiveNotesCount(snap.size),
-      () => setLiveNotesCount(null)
+      (snap) => {
+        if (!active) return;
+        if (snap.size < 100) {
+          setLiveNotesCount(snap.size);
+        } else {
+          refreshServerCount();
+        }
+      },
+      () => {
+        if (active) setLiveNotesCount(null);
+      }
     );
+    return () => {
+      active = false;
+      unsub();
+    };
   }, [user?.id]);
 
   const aiNotesCount =

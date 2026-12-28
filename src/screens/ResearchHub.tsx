@@ -6,6 +6,7 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { saveJsPdfDoc } from '../utils/fileDownloader';
 import {
   ArrowLeft,
   Plus,
@@ -584,8 +585,11 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
     try {
       const doc = generateSupervisorBriefPdf(activeWorkspace);
       const safeName = activeWorkspace.title.replace(/[^a-z0-9]+/gi, '_').slice(0, 32) || 'research';
-      doc.save(`${safeName}_Meeting_Brief.pdf`);
-      showToast('Supervisor Meeting Brief PDF downloaded!', 'success');
+      void saveJsPdfDoc(doc, `${safeName}_Meeting_Brief.pdf`)
+        .then((outcome) => {
+          if (outcome === 'downloaded') showToast('Supervisor Meeting Brief PDF downloaded!', 'success');
+        })
+        .catch(() => showToast('Could not save PDF file.', 'error'));
     } catch (err: any) {
       showToast(err?.message || 'Could not generate PDF', 'error');
     }
@@ -611,8 +615,11 @@ export function ResearchHub({ onBack }: ResearchHubProps) {
     try {
       const doc = generateDefenseSlideOutlinePdf(activeWorkspace);
       const safeName = activeWorkspace.title.replace(/[^a-z0-9]+/gi, '_').slice(0, 32) || 'defense';
-      doc.save(`${safeName}_Defense_Slides_Outline.pdf`);
-      showToast('10-slide Defense Outline PDF downloaded!', 'success');
+      void saveJsPdfDoc(doc, `${safeName}_Defense_Slides_Outline.pdf`)
+        .then((outcome) => {
+          if (outcome === 'downloaded') showToast('10-slide Defense Outline PDF downloaded!', 'success');
+        })
+        .catch(() => showToast('Could not save slides PDF.', 'error'));
     } catch (err: any) {
       showToast(err?.message || 'Could not generate slides PDF', 'error');
     }

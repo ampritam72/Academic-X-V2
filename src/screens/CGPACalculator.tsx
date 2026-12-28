@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'motion/react';
+import { saveJsPdfDoc } from '../utils/fileDownloader';
 import {
   ChevronLeft,
   Plus,
@@ -380,8 +381,11 @@ export function CGPACalculator({ onBack }: CGPACalculatorProps) {
   const handleDownloadTranscript = () => {
     const pdf = buildTranscriptPdfDoc();
     if (!pdf) return;
-    pdf.save(`${(user?.fullName || 'Student').replace(/\s+/g, '_')}_CGPA_Report.pdf`);
-    showToast('CGPA Grade Summary PDF downloaded!', 'success');
+    void saveJsPdfDoc(pdf, `${(user?.fullName || 'Student').replace(/\s+/g, '_')}_CGPA_Report.pdf`)
+      .then((outcome) => {
+        if (outcome === 'downloaded') showToast('CGPA Grade Summary PDF downloaded!', 'success');
+      })
+      .catch(() => showToast('Could not save CGPA PDF.', 'error'));
   };
 
   return (

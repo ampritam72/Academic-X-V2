@@ -364,16 +364,18 @@ export function WritingStudio({ onBack }: WritingStudioProps) {
 
   const handleQuickPaste = async () => {
     try {
-      const text = await navigator.clipboard.readText();
-      if (text.trim()) {
-        handleCreateDocument('paraphraser', text.trim());
-        return;
+      if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+        const text = await navigator.clipboard.readText();
+        if (text.trim()) {
+          handleCreateDocument('paraphraser', text.trim());
+          return;
+        }
       }
     } catch {
-      // clipboard permission may be denied in iframe
+      // clipboard permission may be denied in iframe or Android WebView
     }
     handleCreateDocument('paraphraser', '');
-    showToast('Ready — paste your text inside the Paraphraser tab.', 'info');
+    showToast('Ready — long-press inside the Paraphraser box and tap Paste.', 'info');
   };
 
   const handleQuickUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {

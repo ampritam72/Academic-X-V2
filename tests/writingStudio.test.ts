@@ -23,6 +23,13 @@ import {
   replaceFirstOccurrence,
 } from '../src/utils/writingFileIO';
 import {
+  buildPlainTextPositionMap,
+  reanchorSuggestionsToDoc,
+  resolveRangeInPositionMap,
+  shiftSuggestionsAfterEdit,
+  type MinimalProseMirrorNode,
+} from '../src/utils/grammarOffsetUtils';
+import {
   WRITING_DRIVE_FOLDERS,
   WRITING_TOOLS_CATALOG,
   type GrammarSuggestion,
@@ -146,5 +153,82 @@ describe('Writing Studio Utilities & Schema', () => {
 
     const bn = splitIntoSentences('প্রথম বাক্য এখানে শেষ। দ্বিতীয় বাক্য শুরু হলো!');
     expect(bn).toEqual(['প্রথম বাক্য এখানে শেষ।', 'দ্বিতীয় বাক্য শুরু হলো!']);
+  });
+
+  it('maps multi-paragraph ProseMirror offsets accurately, rejects cross-block spans, and shifts suggestions after edits', () => {
+    // Simulated doc: <p>First line</p><p>Second bad word</p>
+    // ProseMirror positions: p1 opens at 0, "First line" at 1..10, p1 closes at 11, p2 opens at 12, "Second bad word" at 13..27
+    const nodes: Array<{ node: MinimalProseMirrorNode; pos: number }> = [
+      { node: { type: { name: 'paragraph' }, isBlock: true }, pos: 0 },
+      { node: { type: { name: 'text' }, isText: true, text: 'First line' }, pos: 1 },
+      { node: { type: { name: 'paragraph' }, isBlock: true }, pos: 12 },
+      { node: { type: { name: 'text' }, isText: true, text: 'Second bad word' }, pos: 13 },
+    ];
+    const fakeDoc: MinimalProseMirrorNode = {
+      descendants(cb) {
+        for (const entry of nodes) {
+          cb(entry.node, entry.pos);
+        }
+      },
+    };
+
+    const plain = buildPlainTextPositionMap(fakeDoc);
+    expect(plain.text).toBe('First line\nSecond bad word');
+
+    // Exact match inside second paragraph starts at PM pos 20 ("bad" = 13 + 7)
+    const badRange = resolveRangeInPositionMap(plain, 'bad');
+    expect(badRange).toEqual({ from: 20, to: 23, matchIdx: 18 });
+
+    // Cross-block substring must be rejected
+    expect(resolveRangeInPositionMap(plain, 'line\nSecond')).toBeNull();
+
+    const suggestions: GrammarSuggestion[] = [
+      {
+        id: 's1',
+        category: 'clarity',
+        issue: 'Weak word',
+        original: 'First',
+        suggested: 'Opening',
+        explanation: 'More descriptive.',
+        from: 99,
+        to: 104,
+        status: 'open',
+      },
+      {
+        id: 's2',
+        category: 'grammar',
+        issue: 'Word choice',
+        original: 'bad',
+        suggested: 'poor',
+        explanation: 'More formal.',
+        from: 1,
+        to: 2,
+        status: 'open',
+      },
+      {
+        id: 's3',
+        category: 'clarity',
+        issue: 'Overlap',
+        original: 'First line',
+        suggested: 'Intro',
+        explanation: 'Test overlap.',
+        from: 1,
+        to: 11,
+        status: 'open',
+      },
+    ];
+
+    const anchored = reanchorSuggestionsToDoc(suggestions, fakeDoc);
+    expect(anchored[0].from).toBe(1);
+    expect(anchored[0].to).toBe(6);
+    expect(anchored[1].from).toBe(20);
+    expect(anchored[1].to).toBe(23);
+
+    // Replacing "First" (1..6, len 5) with "Opening" (len 7) shifts s2 by +2 and dismisses overlapping s3
+    const shifted = shiftSuggestionsAfterEdit(anchored, 's1', 1, 6, 7);
+    expect(shifted.find((s) => s.id === 's1')?.status).toBe('accepted');
+    expect(shifted.find((s) => s.id === 's2')?.from).toBe(22);
+    expect(shifted.find((s) => s.id === 's2')?.to).toBe(25);
+    expect(shifted.find((s) => s.id === 's3')?.status).toBe('dismissed');
   });
 });

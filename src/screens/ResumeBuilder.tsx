@@ -9,6 +9,7 @@ import { ChevronLeft, PenLine, Download, Plus, Trash2, Briefcase, GraduationCap,
 import { useAuth } from '../context/AuthContext';
 import { jsPDF } from 'jspdf';
 import { showToast } from '../components/Toast';
+import { saveJsPdfDoc } from '../utils/fileDownloader';
 import { SaveToDriveButton } from '../components/SaveToDriveButton';
 import { PageFeatureBanner } from '../components/PageFeatureBanner';
 import { PAGE_BANNERS } from '../data/banners';
@@ -364,8 +365,11 @@ export function ResumeBuilder({ onBack }: ResumeBuilderProps) {
   const handleExportPDF = () => {
     const pdf = buildResumePdfDoc();
     if (!pdf) return;
-    pdf.save(`${profile.fullName.trim().replace(/\s+/g, '_')}_Resume.pdf`);
-    showToast('ATS-Ready Resume PDF downloaded!', 'success');
+    void saveJsPdfDoc(pdf, `${profile.fullName.trim().replace(/\s+/g, '_')}_Resume.pdf`)
+      .then((outcome) => {
+        if (outcome === 'downloaded') showToast('ATS-Ready Resume PDF downloaded!', 'success');
+      })
+      .catch(() => showToast('Could not save Resume PDF.', 'error'));
   };
 
   return (

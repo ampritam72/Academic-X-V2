@@ -172,7 +172,7 @@ export function ResearchXyraTab({
         .slice(-6, -1)
         .map((m) => ({
           role: m.role === 'user' ? 'user' : 'model',
-          text: m.text,
+          parts: [{ text: m.text }],
         }));
 
       const reply = await generateContent(finalPrompt, undefined, historyPayload, 'general', controller.signal);

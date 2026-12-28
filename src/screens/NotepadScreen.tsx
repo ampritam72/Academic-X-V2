@@ -5,6 +5,7 @@
 
 import { useMemo, useState, type MouseEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { downloadTextFile } from '../utils/fileDownloader';
 import {
   ArrowLeft,
   Check,
@@ -261,21 +262,16 @@ export function NotepadScreen({ onBack }: NotepadScreenProps) {
       updatedEpoch: Date.now(),
     };
     const text = formatNoteForExport(tempNote);
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
     const safeName = (form.title || 'academic-x-note')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 48);
-    a.href = url;
-    a.download = `${safeName || 'note'}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    showToast('Exported note as .txt', 'success');
+    void downloadTextFile(text, `${safeName || 'note'}.txt`, 'text/plain;charset=utf-8')
+      .then((outcome) => {
+        if (outcome === 'downloaded') showToast('Exported note as .txt', 'success');
+      })
+      .catch(() => showToast('Could not export note file.', 'error'));
   };
 
   const filterTabs: NoteFilter[] = ['All', 'Pinned', ...NOTE_CATEGORIES];

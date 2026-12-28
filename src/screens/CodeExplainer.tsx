@@ -18,6 +18,7 @@ interface CodeExplainerProps {
 }
 
 const LANGUAGES = ['C', 'C++', 'Java', 'Python', 'JavaScript'];
+const MAX_CODE_CHARS = 11500;
 
 function splitExplanationAndFlowchart(markdown: string): {
   explanationBody: string;
@@ -86,8 +87,11 @@ export function CodeExplainer({ onBack }: CodeExplainerProps) {
       showToast('Paste source code first before analyzing.', 'error');
       return;
     }
-    if (trimmedCode.length > 15000) {
-      showToast('Code exceeds 15,000 characters limit. Please split into smaller snippets.', 'error');
+    if (trimmedCode.length > MAX_CODE_CHARS) {
+      showToast(
+        `Code exceeds ${MAX_CODE_CHARS.toLocaleString()} characters limit. Please split into smaller snippets.`,
+        'error'
+      );
       return;
     }
     abortControllerRef.current?.abort();
@@ -233,13 +237,22 @@ ${trimmedCode}
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/85" />
                     <span className="ml-2 text-[10.5px] font-mono text-[#A5F3FC] font-bold">{activeLang}</span>
                   </div>
-                  <button
-                    onClick={handleCopy}
-                    className="px-2.5 py-1 rounded-lg bg-[#1A64F0]/35 hover:bg-[#1A64F0]/55 border border-[#60A5FA]/40 text-white text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    {copied ? <Check size={12} className="text-emerald-300" /> : <Copy size={12} />}
-                    {copied ? 'Copied' : 'Copy'}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[10px] font-mono font-bold tabular-nums ${
+                        code.trim().length > MAX_CODE_CHARS ? 'text-rose-300' : 'text-blue-200/80'
+                      }`}
+                    >
+                      {code.trim().length.toLocaleString()}/{MAX_CODE_CHARS.toLocaleString()}
+                    </span>
+                    <button
+                      onClick={handleCopy}
+                      className="px-2.5 py-1 rounded-lg bg-[#1A64F0]/35 hover:bg-[#1A64F0]/55 border border-[#60A5FA]/40 text-white text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      {copied ? <Check size={12} className="text-emerald-300" /> : <Copy size={12} />}
+                      {copied ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
                 </div>
 
                 <textarea

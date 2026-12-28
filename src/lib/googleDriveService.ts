@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import {
   GoogleAuthProvider,
   linkWithPopup,
@@ -130,6 +132,32 @@ function buildDriveProvider(): GoogleAuthProvider {
  */
 export async function connectGoogleDrive(): Promise<string> {
   const currentUser = auth.currentUser;
+
+  // Native Capacitor APK: use native Google Sign-In plugin with Drive scope
+  // because web OAuth popups fail or get blocked inside Android WebView.
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const nativeResult = await FirebaseAuthentication.signInWithGoogle({
+        skipNativeAuth: true,
+        scopes: [...DRIVE_SCOPES],
+      });
+      const accessToken = nativeResult.credential?.accessToken;
+      if (!accessToken) {
+        throw new Error(
+          'Google Drive permission token was not granted. Make sure Drive API scope and SHA-1 are configured for com.academicx.vucse.'
+        );
+      }
+      setDriveAccessToken(accessToken, currentUser?.uid || 'native');
+      return accessToken;
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('cancel')) {
+        throw new Error('Google Drive sign-in was cancelled.');
+      }
+      throw new Error(msg || 'Could not connect to Google Drive on this device.');
+    }
+  }
+
   const provider = buildDriveProvider();
 
   if (!currentUser) {

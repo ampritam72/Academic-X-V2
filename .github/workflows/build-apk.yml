@@ -102,12 +102,36 @@ jobs:
       - name: Add & sync Capacitor Android platform
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          CAP_DEBUG: ${{ env.BUILD_TYPE == 'debug' && 'true' || 'false' }}
         run: |
           if [ ! -d android ]; then
             npx cap add android
           fi
           npx cap sync android
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+
+          # Idempotently inject required Android permissions (voice, exact alarms, notifications)
+          MANIFEST_XML="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST_XML" ]; then
+            node -e "
+              const fs = require('fs');
+              const p = '$MANIFEST_XML';
+              let s = fs.readFileSync(p, 'utf8');
+              const perms = [
+                'android.permission.RECORD_AUDIO',
+                'android.permission.MODIFY_AUDIO_SETTINGS',
+                'android.permission.POST_NOTIFICATIONS',
+                'android.permission.SCHEDULE_EXACT_ALARM',
+              ];
+              const toAdd = perms.filter((perm) => !s.includes(perm));
+              if (toAdd.length > 0) {
+                const lines = toAdd.map((perm) => '    <uses-permission android:name=\"' + perm + '\" />').join('\n');
+                s = s.replace(/<application\b/, lines + '\n\n    <application');
+                fs.writeFileSync(p, s);
+                console.log('Injected permissions:', toAdd.join(', '));
+              }
+            "
+          fi
 
           # Enable Google Sign-In native deps in @capacitor-firebase/authentication
           if [ -f android/variables.gradle ] && ! grep -q "rgcfaIncludeGoogle" android/variables.gradle; then

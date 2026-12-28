@@ -4,6 +4,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
@@ -504,10 +505,16 @@ export function AskAIModal({
       return;
     }
 
+    const isNative = Capacitor.isNativePlatform();
     const SpeechRec =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRec) {
-      showToast('Voice input is not supported in this browser. Please type your prompt.', 'error');
+      showToast(
+        isNative
+          ? 'Voice typing is unavailable in this Android WebView. Use your keyboard mic button or type directly.'
+          : 'Voice input is not supported in this browser. Please type your prompt.',
+        'error'
+      );
       return;
     }
 
@@ -532,9 +539,19 @@ export function AskAIModal({
         setIsRecordingAudio(false);
         const code = event?.error;
         if (code === 'not-allowed' || code === 'service-not-allowed') {
-          showToast('Microphone permission denied. Enable mic access in settings.', 'error');
+          showToast(
+            isNative
+              ? 'Microphone access denied. Enable Microphone permission for Academic X in Android Settings, or use your keyboard mic.'
+              : 'Microphone permission denied. Enable mic access in settings.',
+            'error'
+          );
         } else if (code !== 'aborted') {
-          showToast(`Voice capture error: ${code || 'unavailable'}`, 'error');
+          showToast(
+            isNative
+              ? 'Voice input unavailable right now. You can use your keyboard mic button instead.'
+              : `Voice capture error: ${code || 'unavailable'}`,
+            'error'
+          );
         }
       };
 
@@ -547,7 +564,12 @@ export function AskAIModal({
       recognition.start();
     } catch {
       setIsRecordingAudio(false);
-      showToast('Could not start microphone speech recognition.', 'error');
+      showToast(
+        isNative
+          ? 'Could not start voice capture in WebView. Try your keyboard mic button.'
+          : 'Could not start microphone speech recognition.',
+        'error'
+      );
     }
   }, [isRecordingAudio, studyMode]);
 

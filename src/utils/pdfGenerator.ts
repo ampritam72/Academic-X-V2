@@ -4,6 +4,142 @@
  */
 
 import { jsPDF } from 'jspdf';
+import { saveJsPdfDoc } from './fileDownloader';
+
+const NON_LATIN1_RE = /[^\u0000-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026]/;
+
+function buildUnicodeStudyNotesPDF(
+  title: string,
+  rawMarkdown: string,
+  fileNames: string[]
+): jsPDF | null {
+  if (typeof document === 'undefined') return null;
+
+  const pageWidthPx = 1240; // ~150 DPI A4 width
+  const pageHeightPx = 1754; // ~150 DPI A4 height
+  const padX = 96;
+  const padTop = 96;
+  const padBottom = 100;
+  const maxTextW = pageWidthPx - padX * 2;
+
+  const pages: HTMLCanvasElement[] = [];
+  let canvas = document.createElement('canvas');
+  canvas.width = pageWidthPx;
+  canvas.height = pageHeightPx;
+  let ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const startNewPage = (isFirst: boolean) => {
+    canvas = document.createElement('canvas');
+    canvas.width = pageWidthPx;
+    canvas.height = pageHeightPx;
+    ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, pageWidthPx, pageHeightPx);
+    // Accent strip
+    ctx.fillStyle = '#0EA5E9';
+    ctx.fillRect(0, 0, 14, pageHeightPx);
+    if (isFirst) {
+      ctx.fillRect(0, 0, pageWidthPx, 16);
+    }
+    pages.push(canvas);
+  };
+
+  startNewPage(true);
+  let y = padTop;
+
+  // Title header card
+  ctx!.fillStyle = '#F8FAFC';
+  ctx!.fillRect(padX, y, maxTextW, 130);
+  ctx!.fillStyle = '#0EA5E9';
+  ctx!.fillRect(padX, y, 10, 130);
+  ctx!.fillStyle = '#0F172A';
+  ctx!.font = 'bold 34px "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif';
+  ctx!.fillText('AI Study Notes', padX + 30, y + 50);
+  ctx!.fillStyle = '#475569';
+  ctx!.font = '22px "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif';
+  ctx!.fillText(`Topic: ${title}`.slice(0, 90), padX + 30, y + 86);
+  if (fileNames.length > 0) {
+    ctx!.fillStyle = '#64748B';
+    ctx!.font = '18px system-ui, sans-serif';
+    ctx!.fillText(`Source: ${fileNames.join(', ')}`.slice(0, 95), padX + 30, y + 114);
+  }
+  y += 170;
+
+  const wrapAndDraw = (text: string, font: string, color: string, lineH: number, indent = 0) => {
+    ctx!.font = font;
+    ctx!.fillStyle = color;
+    const availW = maxTextW - indent;
+    const words = text.split(/\s+/);
+    let line = '';
+    const lines: string[] = [];
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx!.measureText(test).width > availW && line) {
+        lines.push(line);
+        line = w;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+
+    for (const l of lines) {
+      if (y + lineH > pageHeightPx - padBottom) {
+        startNewPage(false);
+        y = padTop;
+        ctx!.font = font;
+        ctx!.fillStyle = color;
+      }
+      ctx!.fillText(l, padX + indent, y);
+      y += lineH;
+    }
+  };
+
+  for (const rawLine of rawMarkdown.split('\n')) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      y += 16;
+      continue;
+    }
+    if (trimmed.startsWith('### ')) {
+      y += 10;
+      wrapAndDraw(trimmed.replace(/^###\s+/, ''), 'bold 26px "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif', '#0F172A', 36);
+      y += 6;
+    } else if (trimmed.startsWith('## ')) {
+      y += 14;
+      wrapAndDraw(trimmed.replace(/^##\s+/, ''), 'bold 30px "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif', '#0369A1', 42);
+      y += 8;
+    } else if (trimmed.startsWith('# ')) {
+      y += 16;
+      wrapAndDraw(trimmed.replace(/^#\s+/, ''), 'bold 34px "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif', '#0F172A', 48);
+      y += 10;
+    } else if (/^[-*]\s+/.test(trimmed)) {
+      const clean = trimmed.replace(/^[-*]\s+/, '').replace(/\*\*([^*]+)\*\*/g, '$1');
+      wrapAndDraw(`• ${clean}`, '23px "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif', '#334155', 34, 24);
+      y += 4;
+    } else {
+      const clean = trimmed.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1');
+      wrapAndDraw(clean, '23px "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif', '#334155', 34);
+      y += 6;
+    }
+  }
+
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const wMm = pdf.internal.pageSize.getWidth();
+  const hMm = pdf.internal.pageSize.getHeight();
+  pages.forEach((pCanvas, idx) => {
+    const pCtx = pCanvas.getContext('2d')!;
+    pCtx.fillStyle = '#94A3B8';
+    pCtx.font = '18px system-ui, sans-serif';
+    pCtx.fillText(`Academic X Study Notes`, padX, pageHeightPx - 44);
+    const label = `Page ${idx + 1} of ${pages.length}`;
+    pCtx.fillText(label, pageWidthPx - padX - pCtx.measureText(label).width, pageHeightPx - 44);
+    if (idx > 0) pdf.addPage();
+    pdf.addImage(pCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, wMm, hMm);
+  });
+  return pdf;
+}
 
 /**
  * Generates a clean, beautifully styled PDF of the AI study notes.
@@ -239,11 +375,15 @@ export function buildStudyNotesPDFDoc(
 }
 
 export function generateStudyNotesPDF(title: string, rawMarkdown: string | null, fileNames: string[]): boolean {
-  const doc = buildStudyNotesPDFDoc(title, rawMarkdown, fileNames);
+  if (!rawMarkdown || !rawMarkdown.trim()) return false;
+  const needsUnicode = NON_LATIN1_RE.test(title) || NON_LATIN1_RE.test(rawMarkdown);
+  const doc = needsUnicode
+    ? buildUnicodeStudyNotesPDF(title, rawMarkdown, fileNames) || buildStudyNotesPDFDoc(title, rawMarkdown, fileNames)
+    : buildStudyNotesPDFDoc(title, rawMarkdown, fileNames);
   if (!doc) return false;
   const dateStr = new Date().toISOString().split('T')[0];
   const safeFilename = title.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-  doc.save(`StudyNotes_${safeFilename || 'guide'}_${dateStr}.pdf`);
+  void saveJsPdfDoc(doc, `StudyNotes_${safeFilename || 'guide'}_${dateStr}.pdf`);
   return true;
 }
 
@@ -252,7 +392,11 @@ export function buildStudyNotesPDFBlob(
   rawMarkdown: string | null,
   fileNames: string[] = []
 ): Blob | null {
-  const doc = buildStudyNotesPDFDoc(title, rawMarkdown, fileNames);
+  if (!rawMarkdown || !rawMarkdown.trim()) return null;
+  const needsUnicode = NON_LATIN1_RE.test(title) || NON_LATIN1_RE.test(rawMarkdown);
+  const doc = needsUnicode
+    ? buildUnicodeStudyNotesPDF(title, rawMarkdown, fileNames) || buildStudyNotesPDFDoc(title, rawMarkdown, fileNames)
+    : buildStudyNotesPDFDoc(title, rawMarkdown, fileNames);
   return doc ? doc.output('blob') : null;
 }
 

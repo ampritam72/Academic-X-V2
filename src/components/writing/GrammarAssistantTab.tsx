@@ -75,6 +75,12 @@ import {
   extractWritingFile,
   replaceFirstOccurrence,
 } from '../../utils/writingFileIO';
+import {
+  buildPlainTextPositionMap,
+  reanchorSuggestionsToDoc,
+  resolveRangeInPositionMap,
+  shiftSuggestionsAfterEdit,
+} from '../../utils/grammarOffsetUtils';
 import { runGrammarCheckRequest } from '../../services/writing/grammar.service';
 import { uploadSourceToWritingDrive } from '../../services/writing/writingStorage.service';
 import { loadLocalWorkspaces, saveLocalWorkspaces } from '../../services/researchHubService';
@@ -367,7 +373,8 @@ export function GrammarAssistantTab({
 
   const handleRunGrammarCheck = async () => {
     if (isChecking) return;
-    const plain = (editor?.getText({ blockSeparator: '\n' }) ?? doc.inputText).trim();
+    const plainFromEditor = editor ? buildPlainTextPositionMap(editor.state.doc) : null;
+    const plain = (plainFromEditor?.text ?? doc.inputText).trim();
     if (!plain) {
       showToast('Write or upload a document first.', 'info');
       return;
@@ -388,17 +395,30 @@ export function GrammarAssistantTab({
       );
       if (controller.signal.aborted) return;
       if (res.status === 'ok') {
+        const anchoredSuggestions = editor
+          ? reanchorSuggestionsToDoc(res.suggestions, editor.state.doc)
+          : res.suggestions;
         commitMetaPatch({
-          suggestions: res.suggestions,
+          suggestions: anchoredSuggestions,
           score: res.score,
           status: 'saved',
         });
-        showToast(
-          res.suggestions.length > 0
-            ? `Found ${res.suggestions.length} suggestion${res.suggestions.length > 1 ? 's' : ''}!`
-            : 'Great writing — no issues found!',
-          'success'
-        );
+        if (res.truncated) {
+          showToast(
+            `Draft exceeds 9,000 characters — analyzed the first ${(res.analyzedChars ?? 9000).toLocaleString()} characters.`,
+            'info'
+          );
+          setPreviewMessage(
+            `This draft is longer than 9,000 characters. Only the first ${(res.analyzedChars ?? 9000).toLocaleString()} characters were analyzed.`
+          );
+        } else {
+          showToast(
+            anchoredSuggestions.length > 0
+              ? `Found ${anchoredSuggestions.length} suggestion${anchoredSuggestions.length > 1 ? 's' : ''}!`
+              : 'Great writing — no issues found!',
+            'success'
+          );
+        }
       } else {
         setPreviewMessage(res.message || 'Could not complete grammar analysis.');
       }
@@ -414,15 +434,40 @@ export function GrammarAssistantTab({
   };
 
   const handleAcceptSuggestion = (item: GrammarSuggestion) => {
+    let nextSuggestions: GrammarSuggestion[] | null = null;
     if (editor) {
-      const docSize = editor.state.doc.content.size;
-      const from = Math.max(1, Math.min(item.from, docSize));
-      const to = Math.max(from, Math.min(item.to, docSize));
-      if (to > from) {
-        editor.chain().focus().insertContentAt({ from, to }, item.suggested).run();
+      const docNode = editor.state.doc;
+      const docSize = docNode.content.size;
+      let from = Math.max(1, Math.min(item.from, docSize));
+      let to = Math.max(from, Math.min(item.to, docSize));
+      const sliceMatches = to > from && docNode.textBetween(from, to, '\n', '\n') === item.original;
+
+      if (!sliceMatches) {
+        const plainMap = buildPlainTextPositionMap(docNode);
+        const resolved = resolveRangeInPositionMap(plainMap, item.original, 0);
+        if (!resolved) {
+          commitMetaPatch({ suggestions: applySuggestionStatus(suggestions, item.id, 'dismissed') });
+          if (activeSuggestionId === item.id) setActiveSuggestionId(null);
+          showToast('Text changed — suggestion dismissed to avoid corrupting your draft.', 'info');
+          return;
+        }
+        from = resolved.from;
+        to = resolved.to;
       }
+
+      editor.chain().focus().insertContentAt({ from, to }, item.suggested).run();
+      nextSuggestions = shiftSuggestionsAfterEdit(
+        suggestions,
+        item.id,
+        from,
+        to,
+        item.suggested.length
+      );
     }
-    commitMetaPatch({ suggestions: applySuggestionStatus(suggestions, item.id, 'accepted') });
+
+    commitMetaPatch({
+      suggestions: nextSuggestions ?? applySuggestionStatus(suggestions, item.id, 'accepted'),
+    });
     if (activeSuggestionId === item.id) setActiveSuggestionId(null);
     showToast('Suggestion applied.', 'success');
   };
@@ -434,24 +479,54 @@ export function GrammarAssistantTab({
 
   const handleAcceptAll = () => {
     if (openSuggestions.length === 0) return;
+    let appliedIds = new Set<string>();
     if (editor) {
-      const ordered = [...openSuggestions].sort((a, b) => b.from - a.from);
-      let chain = editor.chain().focus();
-      const docSize = editor.state.doc.content.size;
-      for (const item of ordered) {
+      const docNode = editor.state.doc;
+      const anchored = reanchorSuggestionsToDoc(openSuggestions, docNode)
+        .filter((s) => s.status === 'open')
+        .sort((a, b) => b.from - a.from);
+
+      const nonOverlapping: GrammarSuggestion[] = [];
+      let lastFrom = Infinity;
+      for (const item of anchored) {
+        if (item.to > lastFrom) continue;
+        const docSize = docNode.content.size;
         const from = Math.max(1, Math.min(item.from, docSize));
         const to = Math.max(from, Math.min(item.to, docSize));
-        if (to > from) chain = chain.insertContentAt({ from, to }, item.suggested);
+        if (to <= from) continue;
+        if (docNode.textBetween(from, to, '\n', '\n') !== item.original) continue;
+        nonOverlapping.push({ ...item, from, to });
+        lastFrom = from;
+      }
+
+      if (nonOverlapping.length === 0) {
+        showToast('Could not match open suggestions to the current draft. Please re-check.', 'info');
+        return;
+      }
+
+      let chain = editor.chain().focus();
+      for (const item of nonOverlapping) {
+        chain = chain.insertContentAt({ from: item.from, to: item.to }, item.suggested);
+        appliedIds.add(item.id);
       }
       chain.run();
+    } else {
+      appliedIds = new Set(openSuggestions.map((s) => s.id));
     }
+
     commitMetaPatch({
-      suggestions: suggestions.map((s) =>
-        s.status === 'open' ? { ...s, status: 'accepted' as const } : s
-      ),
+      suggestions: suggestions.map((s) => {
+        if (s.status !== 'open') return s;
+        return appliedIds.has(s.id)
+          ? { ...s, status: 'accepted' as const }
+          : { ...s, status: 'dismissed' as const };
+      }),
     });
     setActiveSuggestionId(null);
-    showToast(`Applied ${openSuggestions.length} suggestions!`, 'success');
+    showToast(
+      `Applied ${appliedIds.size} suggestion${appliedIds.size === 1 ? '' : 's'}!`,
+      'success'
+    );
   };
 
   const handleSendToResearchHub = async () => {

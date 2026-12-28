@@ -25,8 +25,11 @@ export interface GrammarCheckResponse {
   suggestions: GrammarSuggestion[];
   score: WritingPerformanceScore;
   message?: string;
+  truncated?: boolean;
+  analyzedChars?: number;
 }
 
+export const GRAMMAR_MAX_CHARS = 9000;
 export const GRAMMAR_ENGINE_READY = true;
 
 const VALID_CATEGORIES = new Set<GrammarCategory>(
@@ -68,6 +71,8 @@ export async function runGrammarCheckRequest(
   }
 
   const languageLabel = WRITING_LANGUAGE_LABELS[req.goals.language] || req.goals.language;
+  const truncated = sourceText.length > GRAMMAR_MAX_CHARS;
+  const analyzedText = truncated ? sourceText.slice(0, GRAMMAR_MAX_CHARS) : sourceText;
   const prompt = [
     `Analyze the following ${languageLabel} draft using these writing goals:`,
     `Domain: ${req.goals.domain}, Audience: ${req.goals.audience}, Formality: ${req.goals.formality}, Intent: ${req.goals.intent}.`,
@@ -87,7 +92,7 @@ export async function runGrammarCheckRequest(
     'Rules: Include at most 12 high-value suggestions. Every "original" MUST match an exact substring in the text.',
     '',
     'TEXT TO ANALYZE:',
-    sourceText.slice(0, 9000),
+    analyzedText,
   ].join('\n');
 
   const rawOutput = await generateContent(
@@ -166,5 +171,7 @@ export async function runGrammarCheckRequest(
     status: 'ok',
     suggestions,
     score,
+    truncated,
+    analyzedChars: analyzedText.length,
   };
 }

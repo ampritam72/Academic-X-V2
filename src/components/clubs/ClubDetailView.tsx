@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { downloadTextFile } from '../../utils/fileDownloader';
 import {
   ChevronLeft,
   BadgeCheck,
@@ -616,21 +617,18 @@ export function ClubDetailView({
     const list = filteredMembers.length > 0 ? filteredMembers : members;
     if (list.length === 0) return;
     const csv = buildMembersCsv(club.name, list);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
     const safeFileName = club.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '')
       .slice(0, 48);
-    a.href = url;
-    a.download = `${safeFileName || 'club'}-members.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    showToast(`Exported ${list.length} member${list.length === 1 ? '' : 's'} to CSV.`, 'success');
+    void downloadTextFile(csv, `${safeFileName || 'club'}-members.csv`, 'text/csv;charset=utf-8;')
+      .then((outcome) => {
+        if (outcome === 'downloaded') {
+          showToast(`Exported ${list.length} member${list.length === 1 ? '' : 's'} to CSV.`, 'success');
+        }
+      })
+      .catch(() => showToast('Could not export CSV file.', 'error'));
   };
 
   const openEditor = (tab: ClubEditorTab = 'info') => {

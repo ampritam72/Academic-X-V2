@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Download, ExternalLink, FileText, X } from 'lucide-react';
 import { ModalPortal } from './ModalPortal';
+import { downloadDataUrlOrUrl } from '../utils/fileDownloader';
+import { showToast } from './Toast';
 
 export interface PreviewItem {
   url: string;
@@ -65,14 +67,15 @@ export function ImagePreviewModal({ item, onClose }: ImagePreviewModalProps) {
     setPdfBlobUrl(item.url);
   }, [item]);
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!item) return;
-    const a = document.createElement('a');
-    a.href = pdfBlobUrl || item.url;
-    a.download = item.fileName || item.title || (item.type === 'pdf' ? 'document.pdf' : 'photo.png');
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const fileName = item.fileName || item.title || (item.type === 'pdf' ? 'document.pdf' : 'photo.png');
+    try {
+      const outcome = await downloadDataUrlOrUrl(pdfBlobUrl || item.url, fileName);
+      if (outcome === 'downloaded') showToast('Saved to your device!', 'success');
+    } catch {
+      showToast('Could not save this file. Try opening it externally.', 'error');
+    }
   };
 
   return (

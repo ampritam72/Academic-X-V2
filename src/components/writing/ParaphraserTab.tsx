@@ -182,6 +182,10 @@ export function ParaphraserTab({
 
   const handlePaste = async () => {
     try {
+      if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+        showToast('Long-press inside the text box and tap Paste.', 'info');
+        return;
+      }
       const text = await navigator.clipboard.readText();
       if (!text.trim()) {
         showToast('Clipboard is empty.', 'info');
@@ -190,7 +194,7 @@ export function ParaphraserTab({
       commitDocPatch({ inputText: text }, true);
       showToast('Pasted from clipboard!', 'success');
     } catch {
-      showToast('Clipboard blocked — paste directly inside the text box (Ctrl/Cmd+V).', 'info');
+      showToast('Clipboard blocked — long-press inside the text box and tap Paste (or Ctrl/Cmd+V).', 'info');
     }
   };
 

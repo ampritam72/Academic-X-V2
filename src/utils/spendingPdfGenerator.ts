@@ -4,6 +4,7 @@
  */
 
 import { jsPDF } from 'jspdf';
+import { saveJsPdfDoc } from './fileDownloader';
 import {
   formatMonthYear,
   formatReadableDate,
@@ -363,6 +364,6 @@ export async function generateSpendingReportPDF(
     doc.text(`Page ${p} of ${pageCount}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
   }
 
-  doc.save(fileName);
+  void saveJsPdfDoc(doc, fileName);
   return fileName;
 }
