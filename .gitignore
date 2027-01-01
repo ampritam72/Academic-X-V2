@@ -14,3 +14,14 @@ coverage/
 android/keystore.properties
 google-services.json
 android/app/google-services.json
+
+server-build/
+android/
+.ax-local/
+*.p12
+*.pem
+*.apk
+*.aab
+*.jks.b64
+__pycache__/
+*.pyc

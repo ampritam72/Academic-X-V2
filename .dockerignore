@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!package.json
+!package-lock.json
+!server.ts
+!server/
+!server/*.ts
+!firebase-applet-config.json

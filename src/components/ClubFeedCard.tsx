@@ -203,7 +203,8 @@ export function ClubFeedCard({
   const activeImageSrc = useMemo(() => {
     if (!normalizedImageUrl) return '';
     if (usedProxy && isFbCdnHost(normalizedImageUrl)) {
-      return getApiUrl(`/api/fb-image?url=${encodeURIComponent(normalizedImageUrl)}`);
+      try { return getApiUrl(`/api/fb-image?url=${encodeURIComponent(normalizedImageUrl)}`); }
+      catch { return ''; }
     }
     return normalizedImageUrl;
   }, [normalizedImageUrl, usedProxy]);

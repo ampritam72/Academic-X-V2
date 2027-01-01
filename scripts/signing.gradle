@@ -1,0 +1,30 @@
+// The same key must be used on every run to keep the registered Google OAuth fingerprint.
+def debugFile = System.getenv('AX_DEBUG_STORE')
+def releaseFile = System.getenv('ANDROID_KEYSTORE_PATH')
+android {
+    signingConfigs {
+        if (debugFile) {
+            debug {
+                storeFile file(debugFile)
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+        if (releaseFile) {
+            release {
+                storeFile file(releaseFile)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    if (releaseFile) {
+        buildTypes.release.signingConfig = signingConfigs.release
+    }
+}
+
+if (!file('google-services.json').isFile() || !plugins.hasPlugin('com.google.gms.google-services')) {
+    throw new GradleException('Missing Google Services config. Run npm run android:prepare first.')
+}

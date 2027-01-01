@@ -1219,6 +1219,7 @@ export async function syncClubsFacebookPostsViaApify(params: {
 
   const idToken = await currentUser.getIdToken();
   const response = await fetch(getApiUrl('/api/clubs/sync-fb'), {
+    redirect: 'error',
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

@@ -318,9 +318,9 @@ export function buildProviderPlan(
     }
   };
 
-  // Vision routing: Groq Llama 4 Scout -> Gemini Interactions API multimodal
+  // Vision routing: Groq Qwen 3.8 -> Gemini Interactions API multimodal
   if (hasImage) {
-    pushGroq('meta-llama/llama-4-scout-17b-16e-instruct', true);
+    pushGroq('qwen/qwen3.8-27b', true);
     for (const model of GEMINI_MODELS) {
       pushGemini(model, true);
     }
@@ -328,30 +328,32 @@ export function buildProviderPlan(
   }
 
   // Complexity-aware routing:
-  // - simple: ultra-fast & low-cost Gemini Flash-Lite / Groq 8B first
-  // - standard: fast llama-3.3-70b -> Flash-Lite -> Hydrogen -> 8B
-  // - deep: high-accuracy llama-3.3-70b -> Hydrogen -> Flash-Lite -> Qwen3-32B -> 8B
+  // - simple: ultra-fast & low-cost Gemini Flash-Lite / Groq GPT-OSS 20B first
+  // - standard: fast GPT-OSS 120B -> Flash-Lite -> Hydrogen -> GPT-OSS 20B
+  // - deep: high-accuracy GPT-OSS 120B -> Hydrogen -> Flash-Lite -> Qwen 3.8 27B -> GPT-OSS 20B
   if (effectiveComplexity === 'simple') {
     pushGemini('gemini-3.5-flash-lite', true);
-    pushGroq('llama-3.1-8b-instant');
-    pushGroq('llama-3.3-70b-versatile');
+    pushGroq('openai/gpt-oss-20b');
+    pushGroq('openai/gpt-oss-120b');
     pushGemini('gemini-4-hydrogen', true);
+    pushGroq('qwen/qwen3.8-27b', true);
     return attempts;
   }
 
   if (effectiveComplexity === 'standard') {
-    pushGroq('llama-3.3-70b-versatile');
+    pushGroq('openai/gpt-oss-120b');
     pushGemini('gemini-3.5-flash-lite', true);
     pushGemini('gemini-4-hydrogen', true);
-    pushGroq('llama-3.1-8b-instant');
+    pushGroq('openai/gpt-oss-20b');
+    pushGroq('qwen/qwen3.8-27b', true);
     return attempts;
   }
 
-  pushGroq('llama-3.3-70b-versatile');
+  pushGroq('openai/gpt-oss-120b');
   pushGemini('gemini-4-hydrogen', true);
   pushGemini('gemini-3.5-flash-lite', true);
-  pushGroq('qwen/qwen3-32b');
-  pushGroq('llama-3.1-8b-instant');
+  pushGroq('qwen/qwen3.8-27b', true);
+  pushGroq('openai/gpt-oss-20b');
 
   return attempts;
 }

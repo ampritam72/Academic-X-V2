@@ -55,6 +55,15 @@ export function formatAuthErrorMessage(
   err: unknown,
   context: AuthErrorContext = 'signin'
 ): string {
+  if (context === 'google' && typeof err === 'object' && err) {
+    const native = err as { code?: string; message?: string };
+    if (native.code === 'UNIMPLEMENTED' || /FirebaseAuthentication.+not implemented/i.test(native.message || '')) {
+      return 'Google sign-in is missing from this build. Update Academic X or sign in with your email.';
+    }
+    if (/DEVELOPER_ERROR|\b28444\b|not correctly configured/i.test(native.message || '')) {
+      return 'Google sign-in is not configured for this Android build. Please contact the app developer.';
+    }
+  }
   const code = extractAuthCode(err);
   if (code && CODE_MESSAGES[code]) {
     if (context === 'signin' && code === 'auth/invalid-credential') {

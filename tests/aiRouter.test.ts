@@ -31,18 +31,18 @@ describe('AI Router (Groq & Gemini Only)', () => {
   it('routes normal study prompts strictly through Groq and Gemini in fast TTFT order', () => {
     const plan = buildProviderPlan(makePayload({ mode: 'code' }), ALL_KEYS);
     expect(plan.every((p) => p.provider === 'groq' || p.provider === 'gemini')).toBe(true);
-    expect(plan[0]).toMatchObject({ provider: 'groq', model: 'llama-3.3-70b-versatile' });
+    expect(plan[0]).toMatchObject({ provider: 'groq', model: 'openai/gpt-oss-120b' });
     expect(plan.some((p) => p.provider === 'gemini' && p.model === 'gemini-3.5-flash-lite')).toBe(
       true
     );
   });
 
-  it('routes simple quick-Q&A prompts to fastest low-cost Flash-Lite and 8B models first', () => {
+  it('routes simple quick-Q&A prompts to fastest low-cost Flash-Lite and GPT-OSS 20B models first', () => {
     const simplePayload = makePayload({ prompt: 'What is DNS?' });
     expect(classifyQueryComplexity(simplePayload)).toBe('simple');
     const plan = buildProviderPlan(simplePayload, ALL_KEYS, 'simple');
     expect(plan[0]).toMatchObject({ provider: 'gemini', model: 'gemini-3.5-flash-lite' });
-    expect(plan.some((p) => p.provider === 'groq' && p.model === 'llama-3.1-8b-instant')).toBe(true);
+    expect(plan.some((p) => p.provider === 'groq' && p.model === 'openai/gpt-oss-20b')).toBe(true);
   });
 
   it('rotates evenly across all configured Gemini keys including GEMINI_API_KEY_X', () => {
@@ -69,7 +69,7 @@ describe('AI Router (Groq & Gemini Only)', () => {
     expect(plan.every((p) => p.supportsVision)).toBe(true);
     expect(plan[0]).toMatchObject({
       provider: 'groq',
-      model: 'meta-llama/llama-4-scout-17b-16e-instruct',
+      model: 'qwen/qwen3.8-27b',
     });
     expect(plan.some((p) => p.provider === 'gemini' && p.model === 'gemini-3.5-flash-lite')).toBe(
       true
@@ -81,7 +81,8 @@ describe('AI Router (Groq & Gemini Only)', () => {
       groqKey: 'gsk-only',
       geminiKey: '',
     });
-    expect(groqOnly.length).toBeGreaterThanOrEqual(2);
+    expect(groqOnly.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(groqOnly.map(p=>p.model))).toEqual(new Set(['openai/gpt-oss-20b','openai/gpt-oss-120b','qwen/qwen3.8-27b']));
     expect(groqOnly.every((p) => p.provider === 'groq')).toBe(true);
 
     const geminiOnly = buildProviderPlan(makePayload({ mode: 'exam' }), {

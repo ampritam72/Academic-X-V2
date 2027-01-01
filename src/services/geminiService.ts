@@ -5,7 +5,8 @@
 
 import { Capacitor } from '@capacitor/core';
 import { auth } from '../lib/firebase';
-import { getApiUrl, isAiStudioProxyUrl } from '../utils/apiBase';
+import { getActiveApiBase, getApiUrl, isAiStudioProxyUrl } from '../utils/apiBase';
+import { isRenderUrl, waitForRenderHealth } from '../utils/apiOrigin.mjs';
 
 export type AiStudyMode = 'general' | 'exam' | 'code' | 'bilingual';
 export type AiStreamStage = 'analyzing' | 'reading_image' | 'reasoning' | 'writing';
@@ -27,11 +28,37 @@ export function isAbortError(error: unknown): boolean {
 }
 
 const PROXY_UNREACHABLE_MESSAGE =
-  'This APK is pointing at a private AI Studio preview URL that blocks mobile app requests. Publish/deploy the backend to a public URL, set VITE_API_BASE_URL, and rebuild the APK.';
+  'Xyra received a preview or sign-in page. Use the deployed API address and rebuild the Android app.';
+
+async function getAiRequestContext(path: '/api/ai' | '/api/ai/stream') {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Please sign in to use AI study tools.');
+  }
+  const isNative = Capacitor.isNativePlatform();
+  if (isNative && !getActiveApiBase()) {
+    throw new Error('This build has no valid Xyra server. Please install the updated app.');
+  }
+  const endpointUrl = getApiUrl(path);
+  try {
+    const idToken = await currentUser.getIdToken();
+    if (!idToken) throw new Error('Empty ID token');
+    return { endpointUrl, idToken };
+  } catch (error: unknown) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code === 'auth/network-request-failed' || error instanceof TypeError ||
+        (error instanceof Error && /failed to fetch|networkerror|load failed/i.test(error.message))) {
+      throw new Error('Could not reach Firebase to refresh your sign-in. Check the connection and retry. Your message was not sent to Xyra.');
+    }
+    throw new Error('Could not verify your Firebase session. Sign in again and retry.');
+  }
+}
 
 function isCookieGateResponse(response: Response): boolean {
   const url = response.url || '';
   return (
+    response.type === 'opaqueredirect' ||
+    (response.status >= 300 && response.status < 400) ||
     response.redirected ||
     url.includes('__cookie_check') ||
     url.includes('accounts.google.com')
@@ -39,16 +66,18 @@ function isCookieGateResponse(response: Response): boolean {
 }
 
 function formatAiNetworkError(error: unknown, endpointUrl: string): Error {
-  const isNative = typeof window !== 'undefined' && Capacitor.isNativePlatform();
+  const isNative = Capacitor.isNativePlatform();
   const isFetchFailure =
     error instanceof TypeError ||
     (error instanceof Error && /failed to fetch|networkerror|load failed/i.test(error.message));
 
-  if (isFetchFailure && isNative && isAiStudioProxyUrl(endpointUrl)) {
+  if (isFetchFailure && isAiStudioProxyUrl(endpointUrl)) {
     return new Error(PROXY_UNREACHABLE_MESSAGE);
   }
   if (isFetchFailure) {
-    return new Error('Cannot reach Xyra AI right now. Check your internet connection and try again.');
+    return new Error(isNative
+      ? 'The connection to the Xyra API failed. Check the Android network, deployed API and CORS settings.'
+      : 'Cannot reach Xyra AI right now. Check your internet connection and try again.');
   }
   return error instanceof Error ? error : new Error('Failed to connect to Xyra AI.');
 }
@@ -66,28 +95,27 @@ export async function generateContent(
     throw abortErr;
   }
 
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
-    throw new Error('Please sign in to use AI study tools.');
-  }
-
-  const idToken = await currentUser.getIdToken();
+  const { endpointUrl, idToken } = await getAiRequestContext('/api/ai');
+  if (signal?.aborted) throw Object.assign(new Error('Request cancelled'), { name: 'AbortError' });
   const internalController = new AbortController();
   let timedOut = false;
 
   const timer = setTimeout(() => {
     timedOut = true;
     internalController.abort();
-  }, 35000);
+  }, isRenderUrl(endpointUrl) ? 155000 : 35000);
 
   const onExternalAbort = () => internalController.abort();
   signal?.addEventListener('abort', onExternalAbort, { once: true });
 
-  const endpointUrl = getApiUrl('/api/ai');
-
   try {
+    if (isRenderUrl(endpointUrl)) {
+      await waitForRenderHealth(endpointUrl, fetch, internalController.signal);
+    }
+    if (internalController.signal.aborted) throw Object.assign(new Error('Request cancelled'), { name: 'AbortError' });
     const response = await fetch(endpointUrl, {
       method: 'POST',
+      redirect: 'manual',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${idToken}`,
@@ -129,7 +157,8 @@ export async function generateContent(
     }
 
     const data = await response.json();
-    return data.text || '';
+    if (typeof data?.text !== 'string' || !data.text.trim()) throw new Error('Xyra returned an empty answer. Please try again.');
+    return data.text;
   } catch (error: any) {
     if (error?.name === 'AbortError' || signal?.aborted) {
       if (timedOut && !signal?.aborted) {
@@ -157,19 +186,15 @@ export async function streamAiContent({
   onDelta,
   onStage,
 }: StreamAiOptions): Promise<{ text: string; aborted: boolean }> {
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
-    throw new Error('Please sign in to use AI study tools.');
-  }
-
-  const idToken = await currentUser.getIdToken();
+  if (signal?.aborted) return { text: '', aborted: true };
+  const { endpointUrl, idToken } = await getAiRequestContext('/api/ai/stream');
   const internalController = new AbortController();
   let timedOut = false;
 
   const timer = setTimeout(() => {
     timedOut = true;
     internalController.abort();
-  }, 65000);
+  }, isRenderUrl(endpointUrl) ? 185000 : 65000);
 
   const onExternalAbort = () => internalController.abort();
   if (signal) {
@@ -181,11 +206,15 @@ export async function streamAiContent({
   }
 
   let accumulated = '';
-  const endpointUrl = getApiUrl('/api/ai/stream');
 
   try {
+    if (isRenderUrl(endpointUrl)) {
+      await waitForRenderHealth(endpointUrl, fetch, internalController.signal);
+    }
+    if (internalController.signal.aborted) throw Object.assign(new Error('Request cancelled'), { name: 'AbortError' });
     const response = await fetch(endpointUrl, {
       method: 'POST',
+      redirect: 'manual',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${idToken}`,
@@ -236,8 +265,7 @@ export async function streamAiContent({
 
     while (true) {
       const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
+      buffer += done ? decoder.decode() + '\n' : decoder.decode(value, { stream: true });
 
       const lines = buffer.split('\n');
       buffer = lines.pop() ?? '';
@@ -271,8 +299,9 @@ export async function streamAiContent({
           onDelta(parsed.delta, accumulated);
         }
       }
+      if (done) break;
     }
-
+    if (!accumulated.trim()) throw new Error('Xyra closed the stream without an answer. Please try again.');
     return { text: accumulated, aborted: false };
   } catch (error: any) {
     if (signal?.aborted) {
